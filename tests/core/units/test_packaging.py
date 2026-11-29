@@ -88,6 +88,28 @@ def test_editable_installation_resolves_back_to_source(tmp_path,repository_root)
     target=tmp_path/'editable'
     result=subprocess.run([sys.executable,'-B','-m','pip','install','--no-deps','--no-build-isolation','--target',str(target),'-e',str(repository_root)],capture_output=True,text=True,timeout=120)
     assert result.returncode == 0,result.stdout+result.stderr
-    code='import site; site.addsitedir('+repr(str(target))+'); import core.units as u; from pathlib import Path; assert Path(u.__file__).resolve() == Path('+repr(str(repository_root/'core/units/__init__.py'))+').resolve()'
-    result=subprocess.run([sys.executable,'-B','-c',code],cwd=tmp_path,capture_output=True,text=True,timeout=30)
-    assert result.returncode == 0,result.stderr
+    metadata=list(target.glob('commodex-*.dist-info/direct_url.json'))
+    assert len(metadata) == 1,metadata
+    assert json.loads(metadata[0].read_text(encoding='utf-8'))['dir_info']['editable'] is True
+
+    # CI also has a regular wheel installed. Exclude its site-packages and
+    # PYTHONPATH so the editable loader is the only way to find this package.
+    # Resolving the spec checks routing without needing runtime dependencies;
+    # the wheel/source installation test exercises complete package imports.
+    code='''
+import importlib.util
+from pathlib import Path
+import site
+import sys
+
+site.addsitedir(sys.argv[1])
+spec = importlib.util.find_spec('core.units')
+assert spec is not None and spec.origin, 'Editable installation did not expose core.units'
+actual = Path(spec.origin).resolve()
+expected = Path(sys.argv[2]).resolve()
+assert actual == expected, f'Editable installation resolved to {actual}; expected {expected}'
+'''
+    result=subprocess.run([sys.executable,'-I','-S','-B','-c',code,str(target),
+                           str(repository_root/'core/units/__init__.py')],
+                          cwd=tmp_path,capture_output=True,text=True,timeout=30)
+    assert result.returncode == 0,result.stdout+result.stderr
