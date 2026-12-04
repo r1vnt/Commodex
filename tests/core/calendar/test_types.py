@@ -23,9 +23,19 @@ def test_calendar_identifiers_weekmask_and_provenance():
     assert ct.CalendarID.coerce(cid) is cid
     assert ct.CalendarID.coerce("CME_NYMEX") == ct.CalendarID("CME_NYMEX")
 
-    ver = ct.CalendarVersion("2026.1")
+    ver = ct.CalendarVersion(
+        calendar_id="ICE_IFEU",
+        version_id="2026.1",
+        effective_from=date(2026, 1, 1),
+        effective_to=None,
+        published_at=datetime(2025, 11, 15, 12, 0, tzinfo=timezone.utc),
+        recorded_at=datetime(2025, 11, 16, 8, 0, tzinfo=timezone.utc),
+        superseded_at=None,
+        status="confirmed",
+        content_hash="a" * 64,
+    )
     assert str(ver) == "2026.1"
-    assert ct.CalendarVersion.coerce(ver) is ver
+    assert ver.version_id == "2026.1"
 
     with pytest.raises(FrozenInstanceError):
         cid.value = "OTHER"  # type: ignore[misc]

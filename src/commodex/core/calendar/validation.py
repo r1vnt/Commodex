@@ -752,19 +752,32 @@ def validate_override(
 
 
 def validate_calendar_version(
-    version: Any,
+    version: CalendarVersion | str,
     *,
     valid_from: date | None = None,
     valid_to: date | None = None,
     published_at: UTCTimestamp | datetime | None = None,
+    recorded_at: UTCTimestamp | datetime | None = None,
     expected_version: CalendarVersion | str | None = None,
     calendar_id: str | None = None,
-) -> CalendarVersion:
-    """Validate a :class:`CalendarVersion`, effective period, publication timestamp, and version match."""
-    try:
-        cv = CalendarVersion.coerce(version)
-    except (TypeError, ValueError) as exc:
-        raise InvalidCalendarError(f"Invalid calendar version {version!r}: {exc}", calendar_id=calendar_id, cause=exc) from exc
+) -> CalendarVersion | str:
+    """Validate a :class:`CalendarVersion` (or version_id string) and its temporal invariants."""
+    if isinstance(version, CalendarVersion):
+        validate_date(version.effective_from)
+        if version.effective_to is not None:
+            validate_date(version.effective_to)
+        if version.published_at is not None:
+            validate_datetime(version.published_at, require_aware=True)
+        validate_datetime(version.recorded_at, require_aware=True)
+        if version.superseded_at is not None:
+            validate_datetime(version.superseded_at, require_aware=True)
+        ver_id = version.version_id
+        cal_ref = calendar_id or version.calendar_id
+    elif isinstance(version, str) and version.strip():
+        ver_id = version.strip()
+        cal_ref = calendar_id
+    else:
+        raise InvalidCalendarError(f"Invalid calendar version {version!r}.", calendar_id=calendar_id)
 
     if valid_from is not None:
         vf = validate_date(valid_from)
@@ -772,26 +785,28 @@ def validate_calendar_version(
             vt = validate_date(valid_to)
             if vf > vt:
                 raise InvalidCalendarError(
-                    f"Version {cv.value!r} valid_from ({vf.isoformat()}) exceeds valid_to ({vt.isoformat()}).",
-                    calendar_id=calendar_id,
-                    version=cv,
+                    f"Version {ver_id!r} valid_from ({vf.isoformat()}) exceeds valid_to ({vt.isoformat()}).",
+                    calendar_id=cal_ref,
+                    version=ver_id,
                 )
     elif valid_to is not None:
         validate_date(valid_to)
 
     if published_at is not None:
         validate_datetime(published_at, require_aware=True)
+    if recorded_at is not None:
+        validate_datetime(recorded_at, require_aware=True)
 
     if expected_version is not None:
-        exp = CalendarVersion.coerce(expected_version)
-        if cv != exp:
+        exp_id = expected_version.version_id if isinstance(expected_version, CalendarVersion) else str(expected_version).strip()
+        if ver_id != exp_id:
             raise CalendarVersionMismatchError(
-                f"Calendar version mismatch: expected {exp.value!r}, got {cv.value!r}.",
-                calendar_id=calendar_id,
-                version=cv,
-                details={"expected_version": exp.value, "actual_version": cv.value},
+                f"Calendar version mismatch: expected {exp_id!r}, got {ver_id!r}.",
+                calendar_id=cal_ref,
+                version=ver_id,
+                details={"expected_version": exp_id, "actual_version": ver_id},
             )
-    return cv
+    return version if isinstance(version, CalendarVersion) else ver_id
 
 
 def validate_calendar_definition(

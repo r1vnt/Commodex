@@ -78,6 +78,8 @@ class CalendarType(CalendarEnum):
     PRICING = "pricing"
     FIXING = "fixing"
     COMPOSITE = "composite"
+    PUBLIC = "public"
+    EXCHANGE = "exchange"
 
 
 class BusinessDayConvention(CalendarEnum):
@@ -154,6 +156,26 @@ class HolidayType(CalendarEnum):
     EXCHANGE = "exchange"
     BANKING = "banking"
     EMERGENCY = "emergency"
+    SETTLEMENT = "settlement"
+    DELIVERY = "delivery"
+    ELECTION = "election"
+    LUNAR = "lunar"
+    OBSERVATIONAL = "observational"
+    WORKING_DAY = "working_day"
+
+
+class HolidayObservance(CalendarEnum):
+    """Holiday observance; named weekdays are literal, workday policies use the effective weekmask."""
+
+    NONE = "none"
+    FOLLOWING = "following"
+    PRECEDING = "preceding"
+    NEAREST = "nearest"
+    MONDAY_IF_WEEKEND = "monday_if_weekend"
+    FRIDAY_IF_SATURDAY = "friday_if_saturday"
+    MONDAY_IF_SUNDAY = "monday_if_sunday"
+    SUBSTITUTE_WORKDAY = "substitute_workday"
+    CUSTOM = "custom"
 
 
 class ObservancePolicy(CalendarEnum):
@@ -190,6 +212,16 @@ class DurationBasis(CalendarEnum):
     BUSINESS_DAYS = "business_days"
     DELIVERY_DAYS = "delivery_days"
     TRADING_TIME = "trading_time"
+    CALENDAR_DAYS = "calendar_days"
+    TRADING_DAYS = "trading_days"
+    TRADING_HOURS = "trading_hours"
+    SETTLEMENT_DAYS = "settlement_days"
+    DELIVERY_HOURS = "delivery_hours"
+    PEAK_HOURS = "peak_hours"
+    OFF_PEAK_HOURS = "off_peak_hours"
+    PRICING_DAYS = "pricing_days"
+    CALENDAR_MONTHS = "calendar_months"
+    CONTRACTUAL_PERIODS = "contractual_periods"
 
 
 class CalendarCombination(CalendarEnum):
@@ -199,6 +231,8 @@ class CalendarCombination(CalendarEnum):
     UNION = "union"
     DIFFERENCE = "difference"
     SYMMETRIC_DIFFERENCE = "symmetric_difference"
+    K_OF_N = "k_of_n"
+    CUSTOM = "custom"
 
 
 class CalendarStatus(CalendarEnum):
@@ -279,6 +313,7 @@ ALL_CALENDAR_ENUMS: tuple[type[CalendarEnum], ...] = (
     SessionState,
     SessionEventType,
     HolidayType,
+    HolidayObservance,
     ObservancePolicy,
     AmbiguousTimePolicy,
     NonexistentTimePolicy,
@@ -321,6 +356,7 @@ __all__ = (
     "DurationBasis",
     "EndOfMonthPolicy",
     "HolidayType",
+    "HolidayObservance",
     "IntervalBoundary",
     "MissingDataPolicy",
     "NonexistentTimePolicy",

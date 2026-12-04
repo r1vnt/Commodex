@@ -99,8 +99,8 @@ def test_cross_exchange_session_intersection_merge_split_clip_shift_expand_contr
     )
 
     lon_ny = ci.intersection(lon_sess, ny_sess)
-    assert lon_ny.total_duration() == timedelta(hours=3)  # 13:00Z to 17:00Z? Wait: 09:00 EDT = 13:00Z, 18:00 BST = 17:00Z -> 4h!
-    # Wait: let's check exact UTC: 08:00 BST = 07:00Z..17:00Z; 09:00 EDT = 13:00Z..21:00Z -> overlap 13:00Z..17:00Z = 4h!
+    assert lon_ny.total_duration() == timedelta(hours=4)  # 13:00Z..17:00Z.
+    assert ci.intersection(lon_sess, ny_sess, sg_sess).is_empty()
 
     # Merge across a 15-minute maintenance break when bridge_gaps_up_to=timedelta(minutes=15)
     seg1 = ct.TimeInterval(
@@ -155,8 +155,8 @@ def test_align_and_resample_intervals_for_contracts_and_ttf_gas_days():
     )
     gas_days = ci.resample_intervals(ttf_window, "local_day", tz="Europe/Amsterdam", day_start=time(6, 0), mode="contained")
     assert len(gas_days) == 2
-    assert gas_days[0].duration_hours() == 24.0
-    assert gas_days[1].duration_hours() == 23.0
+    assert gas_days[0].duration_hours() == 23.0
+    assert gas_days[1].duration_hours() == 24.0
 
 
 def test_incompatible_kind_and_invalid_parameter_error_contracts():

@@ -9,6 +9,8 @@ from commodex.core.units.exceptions import RegistryFrozenError
 
 
 def test_registry_selection_requires_a_registry():
+    with pytest.raises(ValueError, match='valid identifier'):
+        r._validate_identifier_token('', label='unit')
     with pytest.raises(TypeError):
         with r.use_registry(None):
             pass

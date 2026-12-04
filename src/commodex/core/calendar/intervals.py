@@ -5,6 +5,13 @@ All set-algebraic operations (``union``, ``intersection``, ``difference``,
 and ``find_gaps``) operate over canonical half-open intervals ``[start, end)`` and return
 normalised :class:`IntervalSet` instances so disjoint unions never fabricate artificial
 bridging spans across gaps.
+
+Date ranges use whole calendar days; timestamp ranges use aware UTC instants.
+Clock shifts and fixed-duration grids measure elapsed time, while ``local_day``
+grids follow civil day boundaries, including DST and skipped dates. Splitting
+and resampling return tuples to preserve bucket boundaries; normalising those
+pieces deliberately coalesces adjacent intervals again. Complements require an
+explicit bounded domain.
 """
 from __future__ import annotations
 
@@ -32,7 +39,6 @@ from commodex.core.calendar.timezones import (
     get_timezone,
     local_day_bounds,
     localise,
-    to_utc,
 )
 from commodex.core.calendar.types import (
     CalendarDayOffset,
@@ -126,7 +132,13 @@ def merge_intervals(
 ) -> IntervalSet:
     """Coalesce overlapping/adjacent intervals, optionally bridging gaps up to ``bridge_gaps_up_to``."""
     norm = normalise_intervals(intervals)
-    if bridge_gaps_up_to is None or len(norm) <= 1:
+    if bridge_gaps_up_to is None:
+        return norm
+    if norm.is_empty():
+        if isinstance(bridge_gaps_up_to, timedelta):
+            _as_non_negative_timedelta(bridge_gaps_up_to, "bridge_gaps_up_to")
+        else:
+            _as_non_negative_days(bridge_gaps_up_to, "bridge_gaps_up_to")
         return norm
 
     first = norm.intervals[0]
@@ -268,7 +280,9 @@ def split_interval(
     elif isinstance(cut_points, Iterable) and not isinstance(cut_points, (str, bytes)):
         raw_cuts = []
         for item in cut_points:
-            if isinstance(item, (DateRange, TimeInterval)):
+            if isinstance(item, IntervalSet):
+                raw_cuts.extend(pt for iv in item.intervals for pt in (iv.start, iv.end))
+            elif isinstance(item, (DateRange, TimeInterval)):
                 raw_cuts.extend((item.start, item.end))
             else:
                 raw_cuts.append(item)
@@ -313,8 +327,6 @@ def partition(
     """Partition ``domain`` into exhaustive, pairwise-disjoint, adjacent half-open sub-intervals."""
     if not isinstance(domain, (DateRange, TimeInterval)):
         raise IncompatibleIntervalError("partition() requires a DateRange or TimeInterval domain.")
-    if domain.is_empty():
-        return ()
 
     if isinstance(domain, DateRange) and (
         (isinstance(step_or_cuts, int) and not isinstance(step_or_cuts, bool))
@@ -330,9 +342,9 @@ def partition(
             )
         out_dr: list[DateRange] = []
         cur = domain.start
-        delta = timedelta(days=step_days)
+        delta = timedelta(days=min(step_days, total_days))
         while cur < domain.end:
-            nxt = min(cur + delta, domain.end)
+            nxt = cur + min(delta, domain.end - cur)
             out_dr.append(DateRange(cur, nxt))
             cur = nxt
         return tuple(out_dr)
@@ -340,8 +352,8 @@ def partition(
     if isinstance(domain, TimeInterval) and isinstance(step_or_cuts, timedelta):
         if step_or_cuts <= timedelta(0):
             raise InvalidDurationError(f"TimeInterval partition step must be > 0, got {step_or_cuts}.")
-        total_us = int(round(domain.duration.total_seconds() * MICROSECONDS_PER_SECOND))
-        step_us = int(round(step_or_cuts.total_seconds() * MICROSECONDS_PER_SECOND))
+        total_us = _timedelta_microseconds(domain.duration)
+        step_us = _timedelta_microseconds(step_or_cuts)
         if exact_multiple and (total_us % step_us != 0):
             raise InvalidDurationError(
                 f"TimeInterval of {domain.duration} is not an exact multiple of step={step_or_cuts}."
@@ -349,7 +361,7 @@ def partition(
         out_ti: list[TimeInterval] = []
         cur_t = domain.start
         while cur_t < domain.end:
-            nxt_t = min(cur_t + step_or_cuts, domain.end)
+            nxt_t = cur_t + min(step_or_cuts, domain.end - cur_t)
             out_ti.append(TimeInterval(cur_t, nxt_t))
             cur_t = nxt_t
         return tuple(out_ti)
@@ -357,12 +369,17 @@ def partition(
     return split_interval(domain, step_or_cuts)
 
 
+def _timedelta_microseconds(delta: timedelta) -> int:
+    """Integer arithmetic retains datetime's microsecond precision over its full range."""
+    return (delta.days * 86_400 + delta.seconds) * MICROSECONDS_PER_SECOND + delta.microseconds
+
+
 def _elapsed_microseconds(iv_set: IntervalSet) -> int:
     total = 0
     for seg in iv_set.intervals:
         assert isinstance(seg, TimeInterval)
         delta = seg.duration
-        total += (delta.days * 86_400 + delta.seconds) * MICROSECONDS_PER_SECOND + delta.microseconds
+        total += _timedelta_microseconds(delta)
     return total
 
 
@@ -374,6 +391,8 @@ def coverage_fraction(
 ) -> Decimal:
     """Compute the exact fraction of ``reference`` covered by ``covered`` in ``[0, 1]``."""
     kind = _ensure_compatible_kinds(covered, reference)
+    if business_calendar is not None and kind is not DateRange:
+        raise IncompatibleIntervalError("Business-day coverage requires DateRange intervals.")
     ref_set = _as_interval_set(reference)
     if ref_set.is_empty():
         raise InvalidDurationError("coverage_fraction() reference interval cannot be empty.")
@@ -456,27 +475,31 @@ def contract_interval(
     if isinstance(target, DateRange):
         b_days = _as_non_negative_days(before, "before")  # type: ignore[arg-type]
         a_days = _as_non_negative_days(rhs, "after")  # type: ignore[arg-type]
-        new_start = target.start + timedelta(days=b_days)
-        new_end = target.end - timedelta(days=a_days)
-        if new_start >= new_end:
+        if target.is_empty():
+            return target
+        if b_days + a_days > target.calendar_days():
             if not empty_if_inverted:
                 raise InvalidDateRangeError(
-                    f"Contraction inverted DateRange [{target.start}, {target.end}) -> ({new_start}, {new_end})."
+                    f"Contraction exceeds DateRange [{target.start}, {target.end})."
                 )
             return DateRange(target.start, target.start)
+        new_start = target.start + timedelta(days=b_days)
+        new_end = target.end - timedelta(days=a_days)
         return DateRange(new_start, new_end)
 
     if isinstance(target, TimeInterval):
         b_td = _as_non_negative_timedelta(before, "before")  # type: ignore[arg-type]
         a_td = _as_non_negative_timedelta(rhs, "after")  # type: ignore[arg-type]
-        new_s = target.start + b_td
-        new_e = target.end - a_td
-        if new_s >= new_e:
+        if target.is_empty():
+            return target
+        if b_td > target.duration or a_td > target.duration - b_td:
             if not empty_if_inverted:
                 raise InvalidIntervalError(
                     f"Contraction inverted TimeInterval [{target.start.isoformat()}, {target.end.isoformat()})."
                 )
             return TimeInterval(target.start, target.start)
+        new_s = target.start + b_td
+        new_e = target.end - a_td
         return TimeInterval(new_s, new_e)
 
     if isinstance(target, IntervalSet):
@@ -539,6 +562,19 @@ _NAMED_TIMEDELTA_FREQS = {
 }
 
 
+def _local_day_boundary(d: date, zone: ZoneInfo, day_start: time) -> UTCTimestamp:
+    """Resolve a civil boundary; wholly skipped dates share the next real boundary."""
+    boundary = localise(datetime.combine(d, day_start), zone,
+                        ambiguous=AmbiguousTimePolicy.EARLIER,
+                        nonexistent=NonexistentTimePolicy.SHIFT_FORWARD)
+    actual_date = from_utc(boundary, zone).naive.date()
+    if actual_date != d and local_day_bounds(d, zone, reject_skipped_day=False).is_empty():
+        boundary = localise(datetime.combine(actual_date, day_start), zone,
+                            ambiguous=AmbiguousTimePolicy.EARLIER,
+                            nonexistent=NonexistentTimePolicy.SHIFT_FORWARD)
+    return boundary
+
+
 def _floor_utc_timestamp(
     ts: UTCTimestamp,
     freq: str | timedelta,
@@ -550,19 +586,9 @@ def _floor_utc_timestamp(
     if isinstance(freq, str) and freq.lower() == "local_day":
         loc = from_utc(ts, zone).naive
         cand_date = loc.date() if loc.time() >= day_start else (loc.date() - timedelta(days=1))
-        cand = localise(
-            datetime.combine(cand_date, day_start),
-            zone,
-            ambiguous=AmbiguousTimePolicy.EARLIER,
-            nonexistent=NonexistentTimePolicy.SHIFT_FORWARD,
-        )
+        cand = _local_day_boundary(cand_date, zone, day_start)
         if cand > ts:
-            cand = localise(
-                datetime.combine(cand_date - timedelta(days=1), day_start),
-                zone,
-                ambiguous=AmbiguousTimePolicy.EARLIER,
-                nonexistent=NonexistentTimePolicy.SHIFT_FORWARD,
-            )
+            cand = _local_day_boundary(cand_date - timedelta(days=1), zone, day_start)
         return cand
 
     step = _NAMED_TIMEDELTA_FREQS.get(freq.lower()) if isinstance(freq, str) else freq
@@ -571,8 +597,8 @@ def _floor_utc_timestamp(
             f"Unsupported TimeInterval frequency {freq!r}; expected positive timedelta or minute/quarter_hour/half_hour/hour/local_day."
         )
     epoch = datetime(1970, 1, 1, tzinfo=UTC_TZ)
-    elapsed_us = int(round((ts.value - epoch).total_seconds() * MICROSECONDS_PER_SECOND))
-    step_us = int(round(step.total_seconds() * MICROSECONDS_PER_SECOND))
+    elapsed_us = _timedelta_microseconds(ts.value - epoch)
+    step_us = _timedelta_microseconds(step)
     floored_us = (elapsed_us // step_us) * step_us
     return UTCTimestamp(epoch + timedelta(microseconds=floored_us))
 
@@ -590,12 +616,7 @@ def _ceil_utc_timestamp(
     if isinstance(freq, str) and freq.lower() == "local_day":
         zone = get_timezone(tz)
         loc_d = from_utc(floored, zone).naive.date()
-        return localise(
-            datetime.combine(loc_d + timedelta(days=1), day_start),
-            zone,
-            ambiguous=AmbiguousTimePolicy.EARLIER,
-            nonexistent=NonexistentTimePolicy.SHIFT_FORWARD,
-        )
+        return _local_day_boundary(loc_d + timedelta(days=1), zone, day_start)
     step = _NAMED_TIMEDELTA_FREQS[freq.lower()] if isinstance(freq, str) else freq
     return floored + step
 
@@ -617,11 +638,20 @@ def align_intervals(
     mode = direction.strip().lower()
     if mode not in {"enclose", "interior", "floor", "ceil"}:
         raise InvalidIntervalError(f"Unsupported align direction {direction!r}; expected enclose, interior, floor, or ceil.")
+    if isinstance(week_start, bool) or not isinstance(week_start, int) or not 0 <= week_start <= 6:
+        raise InvalidOffsetError("week_start must be an integer in 0..6 (Monday..Sunday).")
+    if type(day_start) is not time or day_start.tzinfo is not None:
+        raise InvalidOffsetError("day_start must be a timezone-naive datetime.time.")
+    if isinstance(freq, str):
+        freq = freq.strip().lower()
 
     if isinstance(target, DateRange):
         if not isinstance(freq, str):
             raise InvalidDateRangeError("DateRange alignment freq must be 'day', 'week', 'month', 'quarter', or 'year'.")
         f_key = freq.strip().lower()
+        if target.is_empty():
+            _floor_date(target.start, f_key, week_start=week_start)
+            return target
         if mode == "enclose":
             s_d = _floor_date(target.start, f_key, week_start=week_start)
             e_d = _ceil_date(target.end, f_key, week_start=week_start)
@@ -639,6 +669,9 @@ def align_intervals(
         return DateRange(s_d, e_d)
 
     if isinstance(target, TimeInterval):
+        if target.is_empty():
+            _floor_utc_timestamp(target.start, freq, tz=tz, day_start=day_start)
+            return target
         if mode == "enclose":
             s_t = _floor_utc_timestamp(target.start, freq, tz=tz, day_start=day_start)
             e_t = _ceil_utc_timestamp(target.end, freq, tz=tz, day_start=day_start)
@@ -706,8 +739,9 @@ def resample_intervals(
             cur_local_d = from_utc(encl_t.start, zone).naive.date()
             end_local_d = from_utc(encl_t.end - ONE_MICROSECOND, zone).naive.date() + timedelta(days=1)
             d_iter = cur_local_d
-            while d_iter <= end_local_d:
-                b_iv = local_day_bounds(d_iter, zone, day_start=day_start, reject_skipped_day=False)
+            while d_iter < end_local_d:
+                b_iv = TimeInterval(_local_day_boundary(d_iter, zone, day_start),
+                                    _local_day_boundary(d_iter + timedelta(days=1), zone, day_start))
                 if not b_iv.is_empty() and b_iv.overlaps(encl_t):
                     buckets.append(b_iv)
                 d_iter += timedelta(days=1)
@@ -734,6 +768,9 @@ def resample_intervals(
 
 
 __all__ = (
+    "DateRange",
+    "TimeInterval",
+    "IntervalSet",
     "IntervalLike",
     "align_intervals",
     "clip_interval",

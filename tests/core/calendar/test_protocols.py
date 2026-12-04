@@ -202,7 +202,17 @@ def test_infrastructure_protocols_and_deterministic_clock_behaviour():
             raise NotImplementedError
 
         def resolve_version(self, calendar_id, *, as_of=None, policy=ce.CalculationPolicy.STRICT):
-            return ct.CalendarVersion("2026.1")
+            return ct.CalendarVersion(
+                calendar_id=calendar_id,
+                version_id="2026.1",
+                effective_from=date(2026, 1, 1),
+                effective_to=None,
+                published_at=None,
+                recorded_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                superseded_at=None,
+                status=ce.CalendarStatus.CONFIRMED,
+                content_hash="0" * 64,
+            )
 
         def resolve_snapshot(self, calendar_id, *, as_of):
             raise KeyError(calendar_id)

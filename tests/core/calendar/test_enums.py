@@ -12,7 +12,7 @@ import commodex.core.calendar.types as ct
 EXPECTED_ENUM_MEMBERS: dict[type[ce.CalendarEnum], tuple[str, ...]] = {
     ce.CalendarType: (
         "trading", "business", "banking", "clearing", "settlement",
-        "delivery", "pricing", "fixing", "composite",
+        "delivery", "pricing", "fixing", "composite", "public", "exchange",
     ),
     ce.BusinessDayConvention: (
         "unadjusted", "following", "modified_following", "preceding",
@@ -36,6 +36,11 @@ EXPECTED_ENUM_MEMBERS: dict[type[ce.CalendarEnum], tuple[str, ...]] = {
     ),
     ce.HolidayType: (
         "national", "regional", "religious", "exchange", "banking", "emergency",
+        "settlement", "delivery", "election", "lunar", "observational", "working_day",
+    ),
+    ce.HolidayObservance: (
+        "none", "following", "preceding", "nearest", "monday_if_weekend", "friday_if_saturday",
+        "monday_if_sunday", "substitute_workday", "custom",
     ),
     ce.ObservancePolicy: (
         "none", "next_weekday", "previous_weekday", "nearest_weekday", "substitute_day",
@@ -44,9 +49,11 @@ EXPECTED_ENUM_MEMBERS: dict[type[ce.CalendarEnum], tuple[str, ...]] = {
     ce.NonexistentTimePolicy: ("raise", "shift_forward", "shift_backward"),
     ce.DurationBasis: (
         "elapsed_time", "wall_clock_time", "business_days", "delivery_days", "trading_time",
+        "calendar_days", "trading_days", "trading_hours", "settlement_days", "delivery_hours",
+        "peak_hours", "off_peak_hours", "pricing_days", "calendar_months", "contractual_periods",
     ),
     ce.CalendarCombination: (
-        "intersection", "union", "difference", "symmetric_difference",
+        "intersection", "union", "difference", "symmetric_difference", "k_of_n", "custom",
     ),
     ce.CalendarStatus: (
         "confirmed", "projected", "provisional", "revised", "withdrawn",
@@ -69,8 +76,8 @@ EXPECTED_ENUM_MEMBERS: dict[type[ce.CalendarEnum], tuple[str, ...]] = {
 }
 
 
-def test_all_twenty_enumerations_and_exact_required_members():
-    assert len(ce.ALL_CALENDAR_ENUMS) == 20
+def test_all_enumerations_and_exact_required_members():
+    assert len(ce.ALL_CALENDAR_ENUMS) == 21
     assert set(ce.ALL_CALENDAR_ENUMS) == set(EXPECTED_ENUM_MEMBERS)
     for enum_cls, expected_wires in EXPECTED_ENUM_MEMBERS.items():
         assert enum_cls.wire_values() == expected_wires

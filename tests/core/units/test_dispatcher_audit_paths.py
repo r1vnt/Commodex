@@ -167,3 +167,15 @@ def test_fx_guard_rejects_a_resolver_returning_an_unregistered_currency(monkeypa
             c.convert_currency(Q_(1, 'USD'), 'EUR', rates={'broken': 1})
         else:
             c.create_fx_context({'broken': 1})
+
+
+def test_compound_quote_unit_requires_an_explicit_currency_factor():
+    from commodex.core.units import registry as r
+    class Rollback(Exception):
+        pass
+    with pytest.raises(Rollback):
+        with r._registry_transaction():
+            r.register_commodity_unit('compound_quote_fixture = USD / kilogram')
+            with pytest.raises(ValueError, match='standalone numerator currency'):
+                c._split_ratio_units(Q_(1, 'compound_quote_fixture'))
+            raise Rollback()
