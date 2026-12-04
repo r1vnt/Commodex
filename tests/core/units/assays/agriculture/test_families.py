@@ -1,4 +1,17 @@
 """Physical/financial routing and process balances for 18 agricultural families."""
+from commodex.core.units.config import conversion_policy as _test_conversion_policy
+import commodex.core.units.assays.agriculture.pulses as _domain_assays_agriculture_pulses
+import commodex.core.units.assays.agriculture.specialty as _domain_assays_agriculture_specialty
+import commodex.core.units.assays.agriculture.feedstocks as _domain_assays_agriculture_feedstocks
+import commodex.core.units.assays.agriculture.fruit as _domain_assays_agriculture_fruit
+import commodex.core.units.assays.agriculture.dairy as _domain_assays_agriculture_dairy
+import commodex.core.units.assays.agriculture.livestock as _domain_assays_agriculture_livestock
+import commodex.core.units.assays.agriculture.forestry as _domain_assays_agriculture_forestry
+import commodex.core.units.assays.agriculture.fibres as _domain_assays_agriculture_fibres
+import commodex.core.units.assays.agriculture.oilseeds as _domain_assays_agriculture_oilseeds
+import commodex.core.units.assays.base as _domain_assays_base
+import commodex.core.units.composition as _domain_composition
+import commodex.core.units.agricultural_specs as _domain_agricultural_specs
 
 from dataclasses import FrozenInstanceError, replace
 from decimal import Decimal as D
@@ -10,49 +23,55 @@ import unittest
 
 import pint
 
-import core.units as u
-from core.units import agricultural_specs as original, agricultural_families as families
+import commodex.core.units as u
+from commodex.core.units import agricultural_specs as original
+import commodex.core.units.advanced as families
 
 
 def examples():
     common = dict(name="declared sample", density=u.Q_(D(800), "kg/m^3"), moisture_fraction=D(".12"),
                   package_mass=u.Q_(D(25), "kg"), foreign_matter_fraction=D(".02"))
-    yield u.PulseAssay(**common, commodity="lentils", split_yield_fraction=D(".8"))
-    yield u.SpecialtyGrainAssay(**common, commodity="sorghum", mass_per_bushel=u.Q_(D(56), "lb"))
+    yield _domain_assays_agriculture_pulses.PulseAssay(**common, commodity="lentils", split_yield_fraction=D(".8"))
+    yield _domain_assays_agriculture_specialty.SpecialtyGrainAssay(**common, commodity="sorghum", mass_per_bushel=u.Q_(D(56), "lb"))
     yield u.VegetableOilAssay(**{**common, "moisture_fraction": D(".001")}, commodity="palm", refining_recovery_fraction=D(".97"))
-    yield u.OilseedAssay(**common, commodity="sesame", composition=u.ElementComposition({"oil": D(".4")}), oil_recovery_fraction=D(".9"), dry_meal_yield_fraction=D(".6"))
-    yield u.StarchAssay(**common, commodity="corn", composition=u.ElementComposition({"starch": D(".98")}), recovery_fractions={"starch": D(".95")})
-    yield u.RootCropAssay(**{**common, "moisture_fraction": D(".75")}, commodity="sugar-beet", composition=u.ElementComposition({"sugar": D(".6"), "starch": D(".1")}), recovery_fractions={"sugar": D(".9")})
-    yield u.FruitConcentrateAssay(**common, commodity="orange", soluble_solids_fraction=D(".65"))
-    yield u.DairyProductAssay(**common, commodity="WMP", composition=u.ElementComposition({"fat": D(".3"), "protein": D(".3"), "lactose": D(".35")}))
-    yield u.AnimalFeedAssay(**common, commodity="protein-meal", composition=u.ElementComposition({"protein": D(".5"), "fat": D(".1")}))
-    yield u.MeatProductAssay(**common, commodity="beef", saleable_yield_fraction=D(".7"))
-    yield u.TeaAssay(**common, commodity="black", fresh_to_made_yield_fraction=D(".22"))
-    yield u.TobaccoAssay(**common, commodity="leaf", curing_yield_fraction=D(".2"))
-    yield u.SpiceAssay(**common, commodity="pepper", processing_recovery_fraction=D(".9"))
-    yield u.NutAssay(**common, commodity="almonds", kernel_yield_fraction=D(".6"), shell_yield_fraction=D(".35"))
-    yield u.TimberAssay(**{**common, "moisture_fraction": None}, commodity="softwood", moisture_content_dry_basis=D("1.25"), lumber_recovery_fraction=D(".5"))
-    yield u.PaperAssay(**common, commodity="OCC", basis_weight=u.Q_(D(200), "g/m^2"), pulping_recovery_fraction=D(".8"))
-    yield u.AgriculturalResidueAssay(**common, commodity="bagasse", collectable_fraction=D(".8"), composition=u.ElementComposition({"ash": D(".05")}))
-    yield u.SilkAndNaturalFibreAssay(**common, commodity="silk", primary_recovery_fraction=D(".2"), degumming_recovery_fraction=D(".75"))
+    yield u.OilseedAssay(**common, commodity="sesame", composition=_domain_composition.ElementComposition({"oil": D(".4")}), oil_recovery_fraction=D(".9"), dry_meal_yield_fraction=D(".6"))
+    yield _domain_assays_agriculture_feedstocks.StarchAssay(**common, commodity="corn", composition=_domain_composition.ElementComposition({"starch": D(".98")}), recovery_fractions={"starch": D(".95")})
+    yield _domain_assays_agriculture_fruit.RootCropAssay(**{**common, "moisture_fraction": D(".75")}, commodity="sugar-beet", composition=_domain_composition.ElementComposition({"sugar": D(".6"), "starch": D(".1")}), recovery_fractions={"sugar": D(".9")})
+    yield _domain_assays_agriculture_fruit.FruitConcentrateAssay(**common, commodity="orange", soluble_solids_fraction=D(".65"))
+    yield _domain_assays_agriculture_dairy.DairyProductAssay(**common, commodity="WMP", composition=_domain_composition.ElementComposition({"fat": D(".3"), "protein": D(".3"), "lactose": D(".35")}))
+    yield _domain_assays_agriculture_feedstocks.AnimalFeedAssay(**common, commodity="protein-meal", composition=_domain_composition.ElementComposition({"protein": D(".5"), "fat": D(".1")}))
+    yield _domain_assays_agriculture_livestock.MeatProductAssay(**common, commodity="beef", saleable_yield_fraction=D(".7"))
+    yield _domain_assays_agriculture_specialty.TeaAssay(**common, commodity="black", fresh_to_made_yield_fraction=D(".22"))
+    yield _domain_assays_agriculture_specialty.TobaccoAssay(**common, commodity="leaf", curing_yield_fraction=D(".2"))
+    yield _domain_assays_agriculture_specialty.SpiceAssay(**common, commodity="pepper", processing_recovery_fraction=D(".9"))
+    yield _domain_assays_agriculture_specialty.NutAssay(**common, commodity="almonds", kernel_yield_fraction=D(".6"), shell_yield_fraction=D(".35"))
+    yield _domain_assays_agriculture_forestry.TimberAssay(**{**common, "moisture_fraction": None}, commodity="softwood", moisture_content_dry_basis=D("1.25"), lumber_recovery_fraction=D(".5"))
+    yield _domain_assays_agriculture_forestry.PaperAssay(**common, commodity="OCC", basis_weight=u.Q_(D(200), "g/m^2"), pulping_recovery_fraction=D(".8"))
+    yield _domain_assays_agriculture_feedstocks.AgriculturalResidueAssay(**common, commodity="bagasse", collectable_fraction=D(".8"), composition=_domain_composition.ElementComposition({"ash": D(".05")}))
+    yield _domain_assays_agriculture_fibres.SilkAndNaturalFibreAssay(**common, commodity="silk", primary_recovery_fraction=D(".2"), degumming_recovery_fraction=D(".75"))
 
 
 class AdditionalAgriculturalFamilyTests(unittest.TestCase):
     def test_all_18_families_exports_and_existing_import_paths(self):
         samples = list(examples())
-        defined = {value for name, value in vars(families).items() if not name.startswith("_")
-                   and inspect.isclass(value) and name in families.__all__ and name.endswith("Assay")}
+        from tests.core.units.test_agricultural_specs import agricultural_presets
+        legacy = {type(assay) for _,assay in agricultural_presets()}
+        declared = {getattr(original,name) for name in original.__all__ if name.endswith('Assay')}
+        defined = declared - legacy
         self.assertEqual(len(defined), 18)
         self.assertEqual({type(sample) for sample in samples}, defined)
         self.assertEqual(len(original.__all__), 99)
         self.assertEqual(len(original.__all__), len(set(original.__all__)))
         namespace = {}
-        exec("from core.units.agricultural_specs import *", namespace)
-        for name in families.__all__:
-            self.assertIs(namespace[name], getattr(families, name))
-            self.assertIs(getattr(u, name), getattr(families, name))
-        legacy = {value for value in vars(original).values() if inspect.isclass(value)
-                  and value.__name__ in original._LEGACY_EXPORTS and value.__name__.endswith("Assay")}
+        exec("from commodex.core.units.agricultural_specs import *", namespace)
+        names = {cls.__name__ for cls in defined}
+        for cls in defined:
+            stem=re.sub(r'(?<!^)(?=[A-Z])','_',cls.__name__.removesuffix('Assay')).lower()
+            names.update(('convert_'+stem,'create_'+stem+'_context'))
+        for name in names:
+            tier = u if name in u.__all__ else families
+            self.assertIs(namespace[name], getattr(tier, name))
+            self.assertIs(getattr(u, name), getattr(tier, name))
         self.assertEqual(len(legacy | defined), 33)
 
     def test_all_families_float_decimal_amount_flow_and_fx_quote_round_trips(self):
@@ -76,7 +95,7 @@ class AdditionalAgriculturalFamilyTests(unittest.TestCase):
     def test_every_listed_commodity_label_and_new_family_immutability(self):
         count = 0
         for sample in examples():
-            commodities = sample._commodities or ({"orange", "apple", "grape", "pineapple"} if isinstance(sample, u.FruitConcentrateAssay) else {"pepper", "cardamom", "vanilla", "ginger", "turmeric"})
+            commodities = sample._commodities or ({"orange", "apple", "grape", "pineapple"} if isinstance(sample, _domain_assays_agriculture_fruit.FruitConcentrateAssay) else {"pepper", "cardamom", "vanilla", "ginger", "turmeric"})
             for commodity in commodities:
                 with self.subTest(family=type(sample).__name__, commodity=commodity):
                     changed = replace(sample, commodity=commodity)
@@ -126,10 +145,11 @@ class AdditionalAgriculturalFamilyTests(unittest.TestCase):
         self.assertLess(oil.magnitude + dry_meal.magnitude, 880)
         self.assertAlmostEqual(seeds.meal_mass(quantity, meal_moisture_fraction=D(".12")).magnitude, 600, places=20)
         for numeric in (1000., D(1000)):
-            result = u.convert_oilseed(u.Q_(numeric, "kg"), "kg", assay=seeds, mode="oil_mass")
+            result = _domain_assays_agriculture_oilseeds.convert_oilseed(u.Q_(numeric, "kg"), "kg", assay=seeds, mode="oil_mass")
             self.assertAlmostEqual(float(result.magnitude), 316.8)
             self.assertIsInstance(result.magnitude, type(numeric))
 
+    @_test_conversion_policy('legacy')
     def test_vegetable_oil_refining_and_observed_temperature_routes(self):
         oil = u.VegetableOilAssay(name="palm", commodity="palm", density=u.Q_(D(900), "kg/m^3"),
               reference_temperature=u.Q_(D(20), "degC"), thermal_expansion_per_kelvin=D(".0008"),
@@ -158,20 +178,20 @@ class AdditionalAgriculturalFamilyTests(unittest.TestCase):
         self.assertEqual(dairy.milk_solids_mass(quantity).magnitude, 880)
         self.assertEqual(dairy.milk_fat_mass(quantity).magnitude, 264)
         self.assertEqual(dairy.fat_equivalent_mass(quantity, target_fat_fraction=D(".8"), fat_recovery_fraction=D(".95")).magnitude, D("313.5"))
-        other = replace(feed, moisture_fraction=D(".5"), composition=u.ElementComposition({"protein": D(".2"), "fat": D(".05")}))
+        other = replace(feed, moisture_fraction=D(".5"), composition=_domain_composition.ElementComposition({"protein": D(".2"), "fat": D(".05")}))
         blend = feed.blend(other, quantity, quantity, name="balanced feed")
         self.assertEqual(blend.moisture_fraction, D(".31"))
         protein = blend.nutrient_mass(u.Q_(D(2000), "kg"), nutrient="protein")
         original_protein = feed.nutrient_mass(quantity, nutrient="protein") + other.nutrient_mass(quantity, nutrient="protein")
         self.assertAlmostEqual(protein.magnitude, original_protein.magnitude, places=20)
         self.assertIsNone(blend.density)
-        complete_a = replace(feed, composition=u.ElementComposition({"protein": D(".3"), "fat": D(".7")}))
-        complete_b = replace(other, composition=u.ElementComposition({"protein": D(".4"), "fat": D(".6")}))
+        complete_a = replace(feed, composition=_domain_composition.ElementComposition({"protein": D(".3"), "fat": D(".7")}))
+        complete_b = replace(other, composition=_domain_composition.ElementComposition({"protein": D(".4"), "fat": D(".6")}))
         complete_blend = complete_a.blend(complete_b, u.Q_(D(1), "kg"), u.Q_(D(2), "kg"), name="complete")
         self.assertEqual(complete_blend.composition.unassayed_fraction, 0)
 
     def test_fruit_reconstitution_solids_and_explicit_brix_assumption(self):
-        juice = u.FruitConcentrateAssay(name="orange concentrate", commodity="orange", soluble_solids_fraction=D(".65"))
+        juice = _domain_assays_agriculture_fruit.FruitConcentrateAssay(name="orange concentrate", commodity="orange", soluble_solids_fraction=D(".65"))
         quantity = u.Q_(D(1000), "kg")
         output = juice.reconstituted_mass(quantity, target_solids_fraction=D(".13"))
         self.assertEqual(output.magnitude, 5000)
@@ -180,8 +200,8 @@ class AdditionalAgriculturalFamilyTests(unittest.TestCase):
         volume = juice.reconstituted_volume(quantity, target_solids_fraction=D(".13"), target_density=u.Q_(D(1040), "kg/m^3"))
         self.assertAlmostEqual(volume.magnitude * 1040, 5000, places=20)
         with self.assertRaisesRegex(ValueError, "explicitly"):
-            u.FruitConcentrateAssay.from_brix(name="orange", commodity="orange", brix=u.Q_(D(65), "degree_Brix"))
-        approximate = u.FruitConcentrateAssay.from_brix(name="orange", commodity="orange", brix=u.Q_(D(65), "degree_Brix"), assume_brix_equals_solids=True)
+            _domain_assays_agriculture_fruit.FruitConcentrateAssay.from_brix(name="orange", commodity="orange", brix=u.Q_(D(65), "degree_Brix"))
+        approximate = _domain_assays_agriculture_fruit.FruitConcentrateAssay.from_brix(name="orange", commodity="orange", brix=u.Q_(D(65), "degree_Brix"), assume_brix_equals_solids=True)
         self.assertEqual(approximate.soluble_solids_fraction, D(".65"))
         self.assertIn("approximation", approximate.solids_source)
         with self.assertRaises(ValueError):
@@ -243,37 +263,38 @@ class AdditionalAgriculturalFamilyTests(unittest.TestCase):
         fuel = replace(residue, heat_content=heat)
         self.assertEqual(u.convert(quantity, "MJ", assay=fuel).magnitude, 8000)
         process = u.ProcessingSpecification(input_material="root crop", output_yields={"starch": D(".2"), "pulp": D(".15")}, recovery_rates={"starch": D(".9")})
-        root = u.RootCropAssay(name="cassava", commodity="cassava", processing=process)
+        root = _domain_assays_agriculture_fruit.RootCropAssay(name="cassava", commodity="cassava", processing=process)
         self.assertEqual(root.product_mass(quantity, product="starch").magnitude, 180)
         self.assertAlmostEqual(root.feedstock_required(root.product_mass(quantity, product="starch"), product="starch").magnitude, 1000, places=20)
-        self.assertIs(u.material_spec_from_assay(root).processing, process)
+        self.assertIs(_domain_assays_base.material_spec_from_assay(root).processing, process)
         for sample in examples():
-            projection = u.material_spec_from_assay(sample)
+            projection = _domain_assays_base.material_spec_from_assay(sample)
             self.assertEqual(projection.properties.density.magnitude, 800)
 
     def test_missing_inputs_bad_grades_and_unsupported_modes_are_rejected(self):
         with self.assertRaises(ValueError):
-            u.PulseAssay(name="unknown", commodity="wheat")
-        pulse = u.PulseAssay(name="peas", commodity="peas")
+            _domain_assays_agriculture_pulses.PulseAssay(name="unknown", commodity="wheat")
+        pulse = _domain_assays_agriculture_pulses.PulseAssay(name="peas", commodity="peas")
         for method in (pulse.split_mass, pulse.clean_mass, pulse.mass_to_packages, pulse.wet_to_dry_mass):
             with self.assertRaises(ValueError):
                 method(u.Q_(D(1), "kg"))
         with self.assertRaises(ValueError):
-            u.OilseedAssay(name="seeds", commodity="sesame", composition=u.ElementComposition({"oil": D(".5")}), oil_recovery_fraction=D(1), dry_meal_yield_fraction=D(".6"))
+            u.OilseedAssay(name="seeds", commodity="sesame", composition=_domain_composition.ElementComposition({"oil": D(".5")}), oil_recovery_fraction=D(1), dry_meal_yield_fraction=D(".6"))
         with self.assertRaises(ValueError):
-            u.NutAssay(name="nuts", commodity="almonds", kernel_yield_fraction=D(".7"), shell_yield_fraction=D(".4"))
+            _domain_assays_agriculture_specialty.NutAssay(name="nuts", commodity="almonds", kernel_yield_fraction=D(".7"), shell_yield_fraction=D(".4"))
         with self.assertRaises(ValueError):
-            u.TeaAssay(name="tea", commodity="black", fresh_to_made_yield_fraction=float("nan"))
+            _domain_assays_agriculture_specialty.TeaAssay(name="tea", commodity="black", fresh_to_made_yield_fraction=float("nan"))
         with self.assertRaises(TypeError):
-            u.StarchAssay(name="starch", commodity="corn", moisture_fraction=True)
+            _domain_assays_agriculture_feedstocks.StarchAssay(name="starch", commodity="corn", moisture_fraction=True)
         with self.assertRaises(ValueError):
-            u.convert_pulse(u.Q_(D(1), "kg"), "kg", assay=pulse, mode="__init__")
+            _domain_assays_agriculture_pulses.convert_pulse(u.Q_(D(1), "kg"), "kg", assay=pulse, mode="__init__")
         with self.assertRaises(TypeError):
-            u.convert_pulse(u.Q_(D(1), "kg"), "kg", assay=list(examples())[1])
+            _domain_assays_agriculture_pulses.convert_pulse(u.Q_(D(1), "kg"), "kg", assay=list(examples())[1])
 
     def test_fresh_import_orders_do_not_create_cycles(self):
-        for module in ("agricultural_specs", "agricultural_families", "_spec_engine"):
-            script = f"from core.units import {module}; from core.units.agricultural_specs import PulseAssay; from core.units import Q_,convert; a=PulseAssay(name='peas',commodity='peas',density=Q_(800,'kg/m^3')); assert convert(Q_(1,'m^3'),'kg',assay=a).magnitude==800"
+        from pathlib import Path
+        for module in ("agricultural_specs", "assays.agriculture.pulses", "assays.base"):
+            script = f"import sys; sys.path.insert(0,{str(Path(u.__file__).resolve().parents[3])!r}); import commodex.core.units.{module}; from commodex.core.units.assays.agriculture.pulses import PulseAssay; from commodex.core.units import Q_,convert; a=PulseAssay(name='peas',commodity='peas',density=Q_(800,'kg/m^3')); assert convert(Q_(1,'m^3'),'kg',assay=a).magnitude==800"
             result = subprocess.run([sys.executable, "-B", "-c", script], capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 

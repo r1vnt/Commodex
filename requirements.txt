@@ -25,6 +25,7 @@ pydantic>=2.10,<3
 # Testing, static analysis, benchmarks and dependency auditing
 pytest>=8,<10
 pytest-cov>=6,<8
+coverage>=7.6,<8
 hypothesis>=6,<7
 pytest-benchmark>=5,<6
 mypy>=1.14,<2

@@ -1,6 +1,7 @@
 """Numerical solver hardening tests for real-gas compressibility (SolverResult & failure taxonomy)."""
 
 from __future__ import annotations
+import commodex.core.units.thermodynamics as _domain_thermodynamics
 
 from dataclasses import FrozenInstanceError
 import math
@@ -10,8 +11,8 @@ import unittest
 from unittest.mock import patch
 import warnings
 
-import core.units as units
-from core.units import conversions
+import commodex.core.units as units
+from commodex.core.units import conversions
 
 
 class ZFactorSolverHardeningTests(unittest.TestCase):
@@ -23,14 +24,14 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         self.composition = {"CH4": 0.92, "C2H6": 0.05, "N2": 0.02, "CO2": 0.01}
 
     def test_solver_result_structure_immutability_and_unrounded_precision(self) -> None:
-        res = units.solve_z_factor(
+        res = _domain_thermodynamics.solve_z_factor(
             self.pressure,
             self.temperature,
             relative_density=0.61,
             method="dak",
             tol=1e-12,
         )
-        self.assertIsInstance(res, units.SolverResult)
+        self.assertIsInstance(res, _domain_thermodynamics.SolverResult)
         self.assertTrue(res.converged)
         self.assertGreaterEqual(res.iterations, 1)
         self.assertLessEqual(res.residual, 1e-11)
@@ -44,14 +45,14 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         self.assertNotEqual(res.value, round(res.value, 6))
 
         # calculate_z_factor parity with return_result=False vs True
-        scalar_z = units.calculate_z_factor(
+        scalar_z = _domain_thermodynamics.calculate_z_factor(
             self.pressure,
             self.temperature,
             relative_density=0.61,
             method="dak",
             tol=1e-12,
         )
-        detailed_z = units.calculate_z_factor(
+        detailed_z = _domain_thermodynamics.calculate_z_factor(
             self.pressure,
             self.temperature,
             relative_density=0.61,
@@ -65,7 +66,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         # GasAssay.solve_z_factor and GasAssay.z_factor(return_result=True)
         assay = units.GasAssay.henry_hub()
         assay_res = assay.solve_z_factor(self.pressure, self.temperature, method="dak")
-        self.assertIsInstance(assay_res, units.SolverResult)
+        self.assertIsInstance(assay_res, _domain_thermodynamics.SolverResult)
         self.assertEqual(assay.z_factor(self.pressure, self.temperature, method="dak", return_result=True), assay_res)
         self.assertEqual(assay.z_factor(self.pressure, self.temperature, method="dak"), assay_res.value)
 
@@ -74,8 +75,8 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
 
     def test_distinguishes_convergence_nonconvergence_domain_and_backend_failures(self) -> None:
         # 1. Failure to converge -> SolverConvergenceError (not Domain or Backend)
-        with self.assertRaises(units.SolverConvergenceError) as conv_ctx:
-            units.solve_z_factor(
+        with self.assertRaises(_domain_thermodynamics.SolverConvergenceError) as conv_ctx:
+            _domain_thermodynamics.solve_z_factor(
                 self.pressure,
                 self.temperature,
                 relative_density=0.62,
@@ -85,8 +86,8 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
             )
         conv_err = conv_ctx.exception
         self.assertIsInstance(conv_err, ArithmeticError)
-        self.assertNotIsInstance(conv_err, units.SolverDomainError)
-        self.assertNotIsInstance(conv_err, units.SolverBackendError)
+        self.assertNotIsInstance(conv_err, _domain_thermodynamics.SolverDomainError)
+        self.assertNotIsInstance(conv_err, _domain_thermodynamics.SolverBackendError)
         self.assertIsNotNone(conv_err.result)
         assert conv_err.result is not None
         self.assertFalse(conv_err.result.converged)
@@ -95,7 +96,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         self.assertTrue(any("failed to converge" in w for w in conv_err.result.warnings))
 
         # Non-raising diagnostic mode returns SolverResult(converged=False, ...)
-        nonconv = units.solve_z_factor(
+        nonconv = _domain_thermodynamics.solve_z_factor(
             self.pressure,
             self.temperature,
             relative_density=0.62,
@@ -112,39 +113,39 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         # 2. Out-of-domain inputs -> SolverDomainError (even when raise_on_nonconvergence=False)
         out_of_domain_cases = [
             # relative_density out of [0.50, 1.50]
-            lambda: units.solve_z_factor(self.pressure, self.temperature, relative_density=0.35, method="dak", raise_on_nonconvergence=False),
-            lambda: units.solve_z_factor(self.pressure, self.temperature, relative_density=1.80, method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, relative_density=0.35, method="dak", raise_on_nonconvergence=False),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, relative_density=1.80, method="dak"),
             # Negative absolute pressure & sub-zero Kelvin temperature
-            lambda: units.solve_z_factor(units.Q_(-5.0, "psia"), self.temperature, method="dak"),
-            lambda: units.solve_z_factor(self.pressure, units.Q_(-10.0, "K"), method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(units.Q_(-5.0, "psia"), self.temperature, method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, units.Q_(-10.0, "K"), method="dak"),
             # Extreme pressure (P_pr > 30) & cryogenic sub-critical liquid state (T_pr < 0.70 or T_pr < 1 & P_pr >= 1)
-            lambda: units.solve_z_factor(units.Q_(250.0, "MPa"), self.temperature, relative_density=0.60, method="dak"),
-            lambda: units.solve_z_factor(units.Q_(5.0, "MPa"), units.Q_(120.0, "K"), relative_density=0.60, method="dak"),
-            lambda: units.solve_z_factor(units.Q_(10.0, "MPa"), units.Q_(180.0, "K"), relative_density=0.60, method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(units.Q_(250.0, "MPa"), self.temperature, relative_density=0.60, method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(units.Q_(5.0, "MPa"), units.Q_(120.0, "K"), relative_density=0.60, method="dak"),
+            lambda: _domain_thermodynamics.solve_z_factor(units.Q_(10.0, "MPa"), units.Q_(180.0, "K"), relative_density=0.60, method="dak"),
             # Non-hydrocarbon component in DAK
-            lambda: units.solve_z_factor(self.pressure, self.temperature, method="dak", molar_composition={"H2": 1.0}),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="dak", molar_composition={"H2": 1.0}),
             # Invalid composition sum or unknown component
-            lambda: units.solve_z_factor(self.pressure, self.temperature, method="aga8", molar_composition={"CH4": 0.5}),
-            lambda: units.solve_z_factor(self.pressure, self.temperature, method="heos", molar_composition={"XENON": 1.0}),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="aga8", molar_composition={"CH4": 0.5}),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="heos", molar_composition={"XENON": 1.0}),
             # Sour-gas fractions out of [0, 1)
-            lambda: units.solve_z_factor(self.pressure, self.temperature, method="dak", co2_mol_frac=0.7, h2s_mol_frac=0.4),
+            lambda: _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="dak", co2_mol_frac=0.7, h2s_mol_frac=0.4),
         ]
         for idx, case in enumerate(out_of_domain_cases):
             with self.subTest(domain_case=idx):
-                with self.assertRaises(units.SolverDomainError) as dom_ctx:
+                with self.assertRaises(_domain_thermodynamics.SolverDomainError) as dom_ctx:
                     case()
                 self.assertIsInstance(dom_ctx.exception, ValueError)
-                self.assertNotIsInstance(dom_ctx.exception, units.SolverConvergenceError)
-                self.assertNotIsInstance(dom_ctx.exception, units.SolverBackendError)
+                self.assertNotIsInstance(dom_ctx.exception, _domain_thermodynamics.SolverConvergenceError)
+                self.assertNotIsInstance(dom_ctx.exception, _domain_thermodynamics.SolverBackendError)
 
         # 3. Backend failure -> SolverBackendError & SolverBackendUnavailableError
         with patch.dict(sys.modules, {"pyaga8": None}):
-            with self.assertRaises(units.SolverBackendUnavailableError) as miss_ctx:
-                units.solve_z_factor(self.pressure, self.temperature, method="aga8", molar_composition=self.composition)
-            self.assertIsInstance(miss_ctx.exception, units.SolverBackendError)
+            with self.assertRaises(_domain_thermodynamics.SolverBackendUnavailableError) as miss_ctx:
+                _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="aga8", molar_composition=self.composition)
+            self.assertIsInstance(miss_ctx.exception, _domain_thermodynamics.SolverBackendError)
             self.assertIsInstance(miss_ctx.exception, ImportError)
-            self.assertNotIsInstance(miss_ctx.exception, units.SolverConvergenceError)
-            self.assertNotIsInstance(miss_ctx.exception, units.SolverDomainError)
+            self.assertNotIsInstance(miss_ctx.exception, _domain_thermodynamics.SolverConvergenceError)
+            self.assertNotIsInstance(miss_ctx.exception, _domain_thermodynamics.SolverDomainError)
 
         def crashing_props(*_args):
             raise RuntimeError("Helmholtz flash failed to bracket vapor root")
@@ -152,15 +153,15 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         fake_cp = SimpleNamespace(__version__="8.1.0")
         fake_cp_mod = SimpleNamespace(PropsSI=crashing_props)
         with patch.dict(sys.modules, {"CoolProp": fake_cp, "CoolProp.CoolProp": fake_cp_mod}):
-            with self.assertRaises(units.SolverBackendError) as back_ctx:
-                units.solve_z_factor(self.pressure, self.temperature, method="heos", molar_composition=self.composition)
-            self.assertNotIsInstance(back_ctx.exception, units.SolverConvergenceError)
-            self.assertNotIsInstance(back_ctx.exception, units.SolverDomainError)
+            with self.assertRaises(_domain_thermodynamics.SolverBackendError) as back_ctx:
+                _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="heos", molar_composition=self.composition)
+            self.assertNotIsInstance(back_ctx.exception, _domain_thermodynamics.SolverConvergenceError)
+            self.assertNotIsInstance(back_ctx.exception, _domain_thermodynamics.SolverDomainError)
 
             # Non-physical / NaN backend return also raises SolverBackendError
             with patch.object(fake_cp_mod, "PropsSI", return_value=-0.25):
-                with self.assertRaises(units.SolverBackendError):
-                    units.solve_z_factor(self.pressure, self.temperature, method="gerg2008", molar_composition=self.composition)
+                with self.assertRaises(_domain_thermodynamics.SolverBackendError):
+                    _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="gerg2008", molar_composition=self.composition)
 
         # pyaga8 0.1.18 success & runtime crash paths
         class FakeComposition:
@@ -184,7 +185,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
 
         fake_aga_ok = SimpleNamespace(__version__="0.1.18", Composition=FakeComposition, Detail=FakeDetailOk)
         with patch.dict(sys.modules, {"pyaga8": fake_aga_ok}):
-            aga_res = units.solve_z_factor(
+            aga_res = _domain_thermodynamics.solve_z_factor(
                 self.pressure, self.temperature, method="aga8", molar_composition=self.composition
             )
             self.assertEqual(aga_res.method, "aga8")
@@ -194,12 +195,12 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
 
         fake_aga_crash = SimpleNamespace(__version__="0.1.18", Composition=FakeComposition, Detail=FakeDetailCrash)
         with patch.dict(sys.modules, {"pyaga8": fake_aga_crash}):
-            with self.assertRaises(units.SolverBackendError) as aga_err:
-                units.solve_z_factor(
+            with self.assertRaises(_domain_thermodynamics.SolverBackendError) as aga_err:
+                _domain_thermodynamics.solve_z_factor(
                     self.pressure, self.temperature, method="aga8", molar_composition=self.composition
                 )
-            self.assertNotIsInstance(aga_err.exception, units.SolverConvergenceError)
-            self.assertNotIsInstance(aga_err.exception, units.SolverDomainError)
+            self.assertNotIsInstance(aga_err.exception, _domain_thermodynamics.SolverConvergenceError)
+            self.assertNotIsInstance(aga_err.exception, _domain_thermodynamics.SolverDomainError)
 
     def test_coolprop_heos_vs_gerg2008_explicit_identity_and_auto_fallback(self) -> None:
         recorded_fluids: list[str] = []
@@ -216,7 +217,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
             {"pyaga8": None, "CoolProp": fake_cp_pkg, "CoolProp.CoolProp": fake_cp_sub},
         ):
             # 1. Explicit HEOS:: reports method="HEOS" and CoolProp version 8.1.0
-            heos_res = units.solve_z_factor(
+            heos_res = _domain_thermodynamics.solve_z_factor(
                 self.pressure, self.temperature, method="heos", molar_composition=self.composition
             )
             self.assertEqual(heos_res.method, "HEOS")
@@ -226,7 +227,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
 
             # 2. Explicit GERG-2008 (both "gerg2008" and "gerg-2008") uses GERG2008:: and reports "GERG-2008"
             for alias in ("gerg2008", "GERG-2008"):
-                gerg_res = units.solve_z_factor(
+                gerg_res = _domain_thermodynamics.solve_z_factor(
                     self.pressure, self.temperature, method=alias, molar_composition=self.composition
                 )
                 self.assertEqual(gerg_res.method, "GERG-2008")
@@ -237,7 +238,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
             # 3. auto fallback when pyaga8 is absent constructs HEOS:: and MUST report method="HEOS", NEVER GERG-2008
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                auto_res = units.solve_z_factor(
+                auto_res = _domain_thermodynamics.solve_z_factor(
                     self.pressure, self.temperature, method="auto", molar_composition=self.composition
                 )
             self.assertEqual(auto_res.method, "HEOS")
@@ -252,7 +253,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         with patch.dict(sys.modules, {"pyaga8": None, "CoolProp": None, "CoolProp.CoolProp": None}):
             with warnings.catch_warnings(record=True) as caught_dak:
                 warnings.simplefilter("always")
-                dak_auto = units.solve_z_factor(
+                dak_auto = _domain_thermodynamics.solve_z_factor(
                     self.pressure, self.temperature, relative_density=0.60, method="auto", molar_composition=self.composition
                 )
             self.assertEqual(dak_auto.method, "DAK")
@@ -262,7 +263,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
             self.assertEqual(len(caught_dak), 1)
 
     def test_ideal_and_zero_pressure_limits_and_dak_advisory_warnings(self) -> None:
-        ideal_res = units.solve_z_factor(self.pressure, self.temperature, method="ideal")
+        ideal_res = _domain_thermodynamics.solve_z_factor(self.pressure, self.temperature, method="ideal")
         self.assertEqual(ideal_res.value, 1.0)
         self.assertTrue(ideal_res.converged)
         self.assertEqual(ideal_res.iterations, 0)
@@ -272,7 +273,7 @@ class ZFactorSolverHardeningTests(unittest.TestCase):
         self.assertEqual(ideal_res.warnings, ())
 
         # Low-pressure standard state records low-P_pr advisory warning in SolverResult.warnings
-        low_p_res = units.solve_z_factor(
+        low_p_res = _domain_thermodynamics.solve_z_factor(
             units.Q_(101.325, "kPa"),
             units.Q_(288.15, "K"),
             relative_density=0.60,

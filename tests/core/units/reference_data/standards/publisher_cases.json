@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "retrieved_on": "2026-11-29",
+  "gas_z": [
+    {
+      "id": "nist-aga8-21-component-400K-50MPa",
+      "method": "aga8",
+      "dependency": "pyaga8",
+      "temperature_k": "400",
+      "pressure_kpa": "50000",
+      "composition": {
+        "CH4": "0.77824",
+        "N2": "0.02",
+        "CO2": "0.06",
+        "C2H6": "0.08",
+        "C3H8": "0.03",
+        "iC4H10": "0.0015",
+        "nC4H10": "0.003",
+        "iC5H12": "0.0005",
+        "nC5H12": "0.00165",
+        "C6H14": "0.00215",
+        "C7H16": "0.00088",
+        "C8H18": "0.00024",
+        "C9H20": "0.00015",
+        "C10H22": "0.00009",
+        "H2": "0.004",
+        "O2": "0.005",
+        "CO": "0.002",
+        "H2O": "0.0001",
+        "H2S": "0.0025",
+        "He": "0.007",
+        "Ar": "0.001"
+      },
+      "expected_z": "1.173801364147326",
+      "atol": "1e-8",
+      "source_url": "https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/Detail_test_01.cpp",
+      "source_sha256": "5b795145ddbe6a1b3b147caf7c791531ab3dfc581d1d6d30f08f41bb91d95db7",
+      "source_revision": "3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce",
+      "source_kind": "publisher_test_program",
+      "standard_edition": null,
+      "verified_scope": "compressibility at one published state",
+      "compliance_verified": false,
+      "independent_review_status": "third_party_review_pending"
+    },
+    {
+      "id": "nist-gerg2008-21-component-400K-50MPa",
+      "method": "gerg2008",
+      "dependency": "CoolProp",
+      "temperature_k": "400",
+      "pressure_kpa": "50000",
+      "composition": {
+        "CH4": "0.77824",
+        "N2": "0.02",
+        "CO2": "0.06",
+        "C2H6": "0.08",
+        "C3H8": "0.03",
+        "iC4H10": "0.0015",
+        "nC4H10": "0.003",
+        "iC5H12": "0.0005",
+        "nC5H12": "0.00165",
+        "C6H14": "0.00215",
+        "C7H16": "0.00088",
+        "C8H18": "0.00024",
+        "C9H20": "0.00015",
+        "C10H22": "0.00009",
+        "H2": "0.004",
+        "O2": "0.005",
+        "CO": "0.002",
+        "H2O": "0.0001",
+        "H2S": "0.0025",
+        "He": "0.007",
+        "Ar": "0.001"
+      },
+      "expected_z": "1.174690666383717",
+      "atol": "1e-8",
+      "source_url": "https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008_test_01.cpp",
+      "source_sha256": "d736b3ea8d9bf1349196abb4c9a969145c3b5e60893bf0654efdbf2fadb9720c",
+      "source_revision": "3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce",
+      "source_kind": "publisher_test_program",
+      "standard_edition": null,
+      "verified_scope": "compressibility at one published state",
+      "compliance_verified": false,
+      "independent_review_status": "third_party_review_pending"
+    }
+  ],
+  "uncertainty": [
+    {
+      "id": "jcgm-100-2008-annex-h2-tables-h2-h3",
+      "source_url": "https://www.bipm.org/documents/20126/2071204/JCGM1002008E.pdf/cb0ef43f-baa5-11cf-3f85-4dcd86f77bd6",
+      "source_edition": "JCGM 100:2008, corrected version 2010",
+      "source_section": "Annex H.2, Tables H.2 and H.3, approach 1",
+      "source_kind": "publisher_worked_example",
+      "verified_scope": "first-order correlated scalar uncertainty propagation",
+      "compliance_verified": false,
+      "independent_review_status": "third_party_review_pending",
+      "inputs": {
+        "V": "4.9990",
+        "I": "0.0196610",
+        "phi": "1.04446"
+      },
+      "standard_uncertainties": {
+        "V": "0.0032",
+        "I": "0.0000095",
+        "phi": "0.00075"
+      },
+      "correlations": [
+        [
+          "1",
+          "-0.36",
+          "0.86"
+        ],
+        [
+          "-0.36",
+          "1",
+          "-0.65"
+        ],
+        [
+          "0.86",
+          "-0.65",
+          "1"
+        ]
+      ],
+      "expected": {
+        "R": {
+          "value": "127.732",
+          "standard_uncertainty": "0.071"
+        },
+        "X": {
+          "value": "219.847",
+          "standard_uncertainty": "0.295"
+        },
+        "Z": {
+          "value": "254.260",
+          "standard_uncertainty": "0.236"
+        }
+      },
+      "atol": "0.0005",
+      "observations": [
+        [
+          "5.007",
+          "19.663",
+          "1.0456"
+        ],
+        [
+          "4.994",
+          "19.639",
+          "1.0438"
+        ],
+        [
+          "5.005",
+          "19.640",
+          "1.0468"
+        ],
+        [
+          "4.990",
+          "19.685",
+          "1.0428"
+        ],
+        [
+          "4.999",
+          "19.678",
+          "1.0433"
+        ]
+      ],
+      "observation_columns": [
+        "V",
+        "I",
+        "phi"
+      ],
+      "observation_units": [
+        "V",
+        "mA",
+        "rad"
+      ],
+      "calculation_note": "Recompute unrounded covariance of the means from the five observations; the displayed summary uncertainties and correlations are rounded.",
+      "uncertainty_atol": "0.001",
+      "uncertainty_tolerance_rationale": "One printed uncertainty unit (0.001 ohm): displayed observations reconstruct u(X) approximately 0.295582 ohm while Table H.3 prints 0.295 ohm. Independently compare analytical and numerical Jacobians at 1e-7 relative tolerance."
+    }
+  ],
+  "license_notice": "NIST data notice: NIST-LICENSE.txt. BIPM numerical facts only; no publication reproduced.",
+  "compliance_claim": "Selected publisher checkpoints, not comprehensive standards certification."
+}

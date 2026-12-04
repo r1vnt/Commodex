@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "version": "2026-11-29",
+  "files": {
+    "assays/crude_oil.json": "723111789db16ee6ee8ff0f10e8629d629a35b62bdd3a7a2ee17bf0b32721fe6",
+    "assays/refined_products.json": "bbc4359dc430429bebc10dcebeaf4dc8e84d232d2f3a1fbbb816f53088e3c922",
+    "assays/natural_gas.json": "0c7d90777aa84cb4d0b80470772a545ac6db2607025d1111093d430b2dca8d0d",
+    "assays/coal.json": "98393cc8de4c82008ea897e3fd079b5bd7676f1b0c83e37637753aa7eefcb12a",
+    "assays/alternative_fuels.json": "aae5c54d7381610894debc13a08ab41d27cdad639d731d682b3c4b9e9378b7cd",
+    "assays/metals.json": "f208c9577bda918cd2cfbdb2312210a2adf26454a51b1d560903073a660be972",
+    "assays/chemicals.json": "bdef1949962b54a4ec15236d5e70053d18552834aa3354e0e93fb28e427e73a4",
+    "assays/agriculture.json": "c26cddfe61f77053f49270ce730dab629440537215c9d79bed87a6559db5b8e5",
+    "units/registry_units.json": "e399481f2da716cc140863498a94c42c21b7430718b3f67ade8fd21161ffd2c9",
+    "units/gas_standards.json": "c89fa4bfd7e4f03b7c68c1c228e7df0aa4b18dcac9e44a4c57418c82158e66d0",
+    "standards/metrology.json": "c0e648485f89f5449a29aac8ab613b7ee41aab6039821c1aac8e1825e63600c8",
+    "standards/petroleum.json": "d2d6ac69a5fd7792a083a128c0623a8128ea03354858354d2cd80a654d58e6ec",
+    "standards/natural_gas.json": "139eb95609d065dc2f1b01e4351d160806107758bf1c17c1fcc1542c5ebd57a8",
+    "standards/agriculture.json": "120ddfb52c5fb9c28a16b95a109ddf571394bbbee327aaaaef0644c1505662eb",
+    "standards/metals.json": "217512a8033035937079e544b82049922505f1727d7a7e9cde2fd20487f7b7ef"
+  }
+}

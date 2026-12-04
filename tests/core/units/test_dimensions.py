@@ -2,8 +2,8 @@
 from itertools import combinations
 import pytest
 import pint
-import core.units as u
-from core.units.dimensions import energy_roles
+import commodex.core.units as u
+from commodex.core.units.dimensions import energy_roles as energy_roles
 
 
 @pytest.mark.parametrize('unit,roles',[('MWh_th',{'thermal':1}),('USD/MWh_e',{'electrical':-1}),('MWh_th/MWh_e',{'thermal':1,'electrical':-1})])

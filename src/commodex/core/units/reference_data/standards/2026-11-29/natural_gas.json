@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "version": "2026-11-29",
+  "records": [
+    {
+      "id": "ISO 13443",
+      "application": "Natural-gas reference conditions",
+      "source": {
+        "citation": "ISO 13443",
+        "url": null,
+        "edition": null
+      },
+      "valid_from": null,
+      "valid_to": null,
+      "units": null,
+      "uncertainty": {
+        "status": "not_applicable",
+        "standard_uncertainty": null
+      },
+      "value_kind": "commercial_convention",
+      "status": "recommended_reference",
+      "compliance_verified": false
+    },
+    {
+      "id": "ISO 6976",
+      "application": "Gas composition and calorific values",
+      "source": {
+        "citation": "ISO 6976",
+        "url": null,
+        "edition": null
+      },
+      "valid_from": null,
+      "valid_to": null,
+      "units": null,
+      "uncertainty": {
+        "status": "not_applicable",
+        "standard_uncertainty": null
+      },
+      "value_kind": "commercial_convention",
+      "status": "recommended_reference",
+      "compliance_verified": false,
+      "verification_priority": "P1",
+      "verification_status": "independent_reference_review_pending",
+      "verification_scope": [],
+      "implementation_scope": "Composition and reference-state calculations; bundled component data are rounded and unverified for full compliance."
+    },
+    {
+      "id": "AGA Report No. 8",
+      "application": "Gas compressibility",
+      "source": {
+        "citation": "AGA Report No. 8",
+        "url": "https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/Detail_test_01.cpp",
+        "edition": null
+      },
+      "valid_from": null,
+      "valid_to": null,
+      "units": null,
+      "uncertainty": {
+        "status": "not_applicable",
+        "standard_uncertainty": null
+      },
+      "value_kind": "commercial_convention",
+      "status": "recommended_reference",
+      "compliance_verified": false,
+      "verification_priority": "P1",
+      "verification_status": "independent_reference_review_pending",
+      "verification_scope": [
+        "one NIST publisher compressibility checkpoint; not full standard compliance"
+      ],
+      "implementation_scope": "Explicit optional EOS backend with selected publisher compressibility checkpoint.",
+      "evidence_fixture": "tests/core/units/reference_data/standards/publisher_cases.json"
+    },
+    {
+      "id": "GERG-2008",
+      "application": "Natural-gas mixture equation of state",
+      "source": {
+        "citation": "GERG-2008",
+        "url": "https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008_test_01.cpp",
+        "edition": null
+      },
+      "valid_from": null,
+      "valid_to": null,
+      "units": null,
+      "uncertainty": {
+        "status": "not_applicable",
+        "standard_uncertainty": null
+      },
+      "value_kind": "commercial_convention",
+      "status": "recommended_reference",
+      "compliance_verified": false,
+      "verification_priority": "P1",
+      "verification_status": "independent_reference_review_pending",
+      "verification_scope": [
+        "one NIST publisher compressibility checkpoint; not full standard compliance"
+      ],
+      "implementation_scope": "Explicit optional EOS backend with selected publisher compressibility checkpoint.",
+      "evidence_fixture": "tests/core/units/reference_data/standards/publisher_cases.json"
+    },
+    {
+      "id": "GIIGNL custody-transfer handbook",
+      "application": "LNG measurement and energy determination",
+      "source": {
+        "citation": "GIIGNL custody-transfer handbook",
+        "url": null,
+        "edition": null
+      },
+      "valid_from": null,
+      "valid_to": null,
+      "units": null,
+      "uncertainty": {
+        "status": "not_applicable",
+        "standard_uncertainty": null
+      },
+      "value_kind": "commercial_convention",
+      "status": "recommended_reference",
+      "compliance_verified": false,
+      "verification_priority": "P1",
+      "verification_status": "independent_reference_review_pending",
+      "verification_scope": [],
+      "implementation_scope": "LNG custody-transfer balance tools; handbook scope not fully verified."
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 """Every frozen unit definition is loadable and has unambiguous provenance fields."""
 from pathlib import Path
 import json
-import core.units as u
-from core.units.standards import REFERENCE_DIRECTORY,REFERENCE_VERSION
+import commodex.core.units as u
+from commodex.core.units.standards import REFERENCE_DIRECTORY
+from commodex.core.units.standards import REFERENCE_VERSION as REFERENCE_VERSION
 
 
 def test_all_versioned_unit_definitions_and_aliases_are_registered():

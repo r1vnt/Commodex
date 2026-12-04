@@ -1,5 +1,6 @@
 """Currency snapshots expose historical and current provenance separately."""
-from core.units.currencies import CURRENCY_CATALOG,DATA_DIRECTORY
+from commodex.core.units.currencies import CURRENCY_CATALOG as CURRENCY_CATALOG
+from commodex.core.units.currencies import DATA_DIRECTORY as DATA_DIRECTORY
 
 
 def test_currency_reference_resources_remain_available_after_packaging_moves():

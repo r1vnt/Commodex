@@ -1,6 +1,14 @@
 """Unit tests for physical agricultural quality specifications and normalisation."""
 
 from __future__ import annotations
+import commodex.core.units.assays.agriculture.grains as _domain_assays_agriculture_grains
+import commodex.core.units.assays.agriculture.rice as _domain_assays_agriculture_rice
+import commodex.core.units.assays.agriculture.softs as _domain_assays_agriculture_softs
+import commodex.core.units.assays.agriculture.livestock as _domain_assays_agriculture_livestock
+import commodex.core.units.assays.agriculture.vegetable_oils as _domain_assays_agriculture_vegetable_oils
+import commodex.core.units.assays.agriculture.rubber as _domain_assays_agriculture_rubber
+import commodex.core.units.assays.agriculture.fibres as _domain_assays_agriculture_fibres
+import commodex.core.units.assays.agriculture.forestry as _domain_assays_agriculture_forestry
 
 from dataclasses import FrozenInstanceError
 from decimal import Decimal as D
@@ -8,30 +16,30 @@ import unittest
 
 import pint
 
-import core.units as u
-from core.units import agricultural_specs as ag
-from core.units.agricultural_quality import (
-    BarleyQualitySpec,
-    CocoaQualitySpec,
-    CoffeeQualitySpec,
-    CornQualitySpec,
-    CottonQualitySpec,
-    MilkQualitySpec,
-    QualityThreshold,
-    RiceQualitySpec,
-    RubberQualitySpec,
-    SoybeanQualitySpec,
-    SugarQualitySpec,
-    TimberQualitySpec,
-    VegetableOilQualitySpec,
-    WheatQualitySpec,
-    WoolQualitySpec,
-    normalize_mass_to_moisture,
-    quality_spec_from_assay,
-    rebase_constituent_pct,
-)
-from core.units.materials import MaterialSpec, material_spec_from_assay
-from core.units.registry import ForeignRegistryError, Q_
+import commodex.core.units as u
+from commodex.core.units import agricultural_specs as ag
+from commodex.core.units.assays.agriculture.grains import BarleyQualitySpec as BarleyQualitySpec
+from commodex.core.units.assays.agriculture.softs import CocoaQualitySpec as CocoaQualitySpec
+from commodex.core.units.assays.agriculture.softs import CoffeeQualitySpec as CoffeeQualitySpec
+from commodex.core.units.assays.agriculture.grains import CornQualitySpec as CornQualitySpec
+from commodex.core.units.assays.agriculture.fibres import CottonQualitySpec as CottonQualitySpec
+from commodex.core.units.assays.agriculture.dairy import MilkQualitySpec as MilkQualitySpec
+from commodex.core.units.analytical_basis import QualityThreshold as QualityThreshold
+from commodex.core.units.assays.agriculture.rice import RiceQualitySpec as RiceQualitySpec
+from commodex.core.units.assays.agriculture.rubber import RubberQualitySpec as RubberQualitySpec
+from commodex.core.units.assays.agriculture.oilseeds import SoybeanQualitySpec as SoybeanQualitySpec
+from commodex.core.units.assays.agriculture.softs import SugarQualitySpec as SugarQualitySpec
+from commodex.core.units.assays.agriculture.forestry import TimberQualitySpec as TimberQualitySpec
+from commodex.core.units.assays.agriculture.vegetable_oils import VegetableOilQualitySpec as VegetableOilQualitySpec
+from commodex.core.units.assays.agriculture.grains import WheatQualitySpec as WheatQualitySpec
+from commodex.core.units.assays.agriculture.fibres import WoolQualitySpec as WoolQualitySpec
+from commodex.core.units.analytical_basis import normalize_mass_to_moisture as normalize_mass_to_moisture
+from commodex.core.units.analytical_basis import quality_spec_from_assay as quality_spec_from_assay
+from commodex.core.units.analytical_basis import rebase_constituent_pct as rebase_constituent_pct
+from commodex.core.units.assays.base import MaterialSpec as MaterialSpec
+from commodex.core.units.assays.base import material_spec_from_assay as material_spec_from_assay
+from commodex.core.units.registry import ForeignRegistryError as ForeignRegistryError
+from commodex.core.units.registry import Q_ as Q_
 
 
 class GrainAndOilseedQualityTests(unittest.TestCase):
@@ -322,20 +330,20 @@ class SoftsFibreDairyOilAndTimberQualityTests(unittest.TestCase):
 
         # Existing agricultural *Assay -> *QualitySpec adapters
         for assay in (
-            ag.GrainAssay.wheat_60lb(),
-            ag.GrainAssay.corn_56lb(),
-            ag.GrainAssay.soybeans_60lb(),
-            ag.GrainAssay.barley_48lb(),
-            ag.RiceAssay.thai_white_5pct_broken(),
-            ag.SoftsAssay.raw_sugar_no11(),
-            ag.SoftsAssay.green_coffee_60kg_bag(),
-            ag.SoftsAssay.cocoa_beans_62_5kg_bag(),
-            ag.SoftsAssay.us_cotton_480lb_bale(),
-            ag.LivestockDairyAssay.whole_milk_standard(),
-            ag.OliveOilAssay.extra_virgin_evoo(),
-            ag.RubberAssay.tsr20_standard(),
-            ag.WoolAssay.australian_merino_19micron(),
-            ag.PulpLumberAssay.spf_dimensional_lumber(),
+            _domain_assays_agriculture_grains.GrainAssay.wheat_60lb(),
+            _domain_assays_agriculture_grains.GrainAssay.corn_56lb(),
+            _domain_assays_agriculture_grains.GrainAssay.soybeans_60lb(),
+            _domain_assays_agriculture_grains.GrainAssay.barley_48lb(),
+            _domain_assays_agriculture_rice.RiceAssay.thai_white_5pct_broken(),
+            _domain_assays_agriculture_softs.SoftsAssay.raw_sugar_no11(),
+            _domain_assays_agriculture_softs.SoftsAssay.green_coffee_60kg_bag(),
+            _domain_assays_agriculture_softs.SoftsAssay.cocoa_beans_62_5kg_bag(),
+            _domain_assays_agriculture_softs.SoftsAssay.us_cotton_480lb_bale(),
+            _domain_assays_agriculture_livestock.LivestockDairyAssay.whole_milk_standard(),
+            _domain_assays_agriculture_vegetable_oils.OliveOilAssay.extra_virgin_evoo(),
+            _domain_assays_agriculture_rubber.RubberAssay.tsr20_standard(),
+            _domain_assays_agriculture_fibres.WoolAssay.australian_merino_19micron(),
+            _domain_assays_agriculture_forestry.PulpLumberAssay.spf_dimensional_lumber(),
         ):
             with self.subTest(assay=assay.name):
                 adapted = quality_spec_from_assay(assay)

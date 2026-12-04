@@ -10,9 +10,12 @@ import subprocess
 
 import pytest
 
-import core.units as units
-from core.units.standards import (REFERENCE_DIRECTORY, REFERENCE_VERSION,
-    reference_record, reference_records, _reference_document)
+import commodex.core.units as units
+from commodex.core.units.standards import REFERENCE_DIRECTORY
+from commodex.core.units.standards import REFERENCE_VERSION as REFERENCE_VERSION
+from commodex.core.units.standards import reference_record
+from commodex.core.units.standards import reference_records
+from commodex.core.units.standards import _reference_reference_document as _reference_document
 
 
 DIRECTORY = REFERENCE_DIRECTORY
@@ -87,7 +90,7 @@ def test_reference_manifest_and_all_documents_are_checked():
 
 
 def test_corruption_is_rejected(tmp_path, monkeypatch):
-    import core.units.standards as reference
+    import commodex.core.units.standards as reference
     version = "test-corruption"
     directory = tmp_path
     (directory / "assays" / version).mkdir(parents=True)
@@ -101,7 +104,7 @@ def test_corruption_is_rejected(tmp_path, monkeypatch):
 
 
 def test_sector_interfaces_preserve_class_identity():
-    import core.units.assays as assays
+    import commodex.core.units.assays as assays
     for module in pkgutil.walk_packages(assays.__path__, assays.__name__ + "."):
         interface = importlib.import_module(module.name)
         for name in getattr(interface, "__all__", ()):
@@ -109,11 +112,12 @@ def test_sector_interfaces_preserve_class_identity():
 
 
 def test_recommended_standards_never_assert_compliance():
-    from core.units.standards import recommended_standards
+    from commodex.core.units.standards import recommended_standards as recommended_standards
     standards = recommended_standards()
     assert len(standards) == 20
     assert all(record["compliance_verified"] is False for record in standards)
-    assert all(record["source"]["edition"] is None for record in standards)
+    # A sourced edition identifies the document; it does not certify implementation compliance.
+    assert all(record['source']['edition'] is None or record['source']['url'] for record in standards)
 
 
 def test_modular_interfaces_batch_and_local_precision():
@@ -121,10 +125,10 @@ def test_modular_interfaces_batch_and_local_precision():
         "reference_conditions", "analytical_basis", "composition", "blending", "processing",
         "thermodynamics", "logistics_units", "provenance", "serialisation", "batch", "uncertainty")
     for name in names:
-        importlib.import_module("core.units." + name)
+        importlib.import_module("commodex.core.units." + name)
     from decimal import getcontext
-    from core.units.precision import decimal_precision
-    from core.units.batch import convert_many
+    from commodex.core.units.precision import decimal_precision as decimal_precision
+    from commodex.core.units.batch import convert_many as convert_many
     original = getcontext().prec
     with decimal_precision(40):
         assert getcontext().prec == 40

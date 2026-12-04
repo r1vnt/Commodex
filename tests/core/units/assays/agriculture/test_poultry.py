@@ -1,4 +1,7 @@
 """Poultry carcass and egg count/processing integration regressions."""
+import commodex.core.units.assays.agriculture.poultry as _domain_assays_agriculture_poultry
+import commodex.core.units.agricultural_specs as _domain_agricultural_specs
+import commodex.core.units.conversions as _domain_conversions
 
 from dataclasses import replace
 from decimal import Decimal
@@ -6,9 +9,9 @@ import unittest
 
 import pint
 
-from core.units import agricultural_specs as a
-from core.units import conversions as c
-from core.units.registry import ureg
+from commodex.core.units import agricultural_specs as a
+from commodex.core.units import conversions as c
+from commodex.core.units.registry import ureg as ureg
 
 
 class PoultryEggAssayTests(unittest.TestCase):
@@ -17,20 +20,20 @@ class PoultryEggAssayTests(unittest.TestCase):
         self.assertFalse(set(a.__all__) - vars(a).keys())
         for name in ("PoultryEggAssay", "create_poultry_egg_context", "convert_poultry_egg"):
             self.assertIn(name, a.__all__)
-        for assay in (a.PoultryEggAssay.broiler_chicken_standard(), a.PoultryEggAssay.turkey_standard()):
+        for assay in (_domain_assays_agriculture_poultry.PoultryEggAssay.broiler_chicken_standard(), _domain_assays_agriculture_poultry.PoultryEggAssay.turkey_standard()):
             for magnitude in (100.0, Decimal("100")):
                 for forward, reverse, percentage in (("live_to_rtc", "rtc_to_live", assay.rtc_dressing_pct), ("live_to_boneless", "boneless_to_live", assay.boneless_meat_pct_of_live)):
                     with self.subTest(category=assay.category, mode=forward, magnitude=magnitude):
                         live = ureg.Quantity(magnitude, "kg")
-                        changed = a.convert_poultry_egg(live, "kg", assay=assay, mode=forward)
+                        changed = _domain_agricultural_specs.convert_poultry_egg(live, "kg", assay=assay, mode=forward)
                         self.assertAlmostEqual(float(changed.magnitude), percentage)
-                        restored = a.convert_poultry_egg(changed, "kg", assay=assay, mode=reverse)
+                        restored = _domain_agricultural_specs.convert_poultry_egg(changed, "kg", assay=assay, mode=reverse)
                         self.assertAlmostEqual(float(restored.magnitude), 100)
                         if isinstance(magnitude, Decimal):
                             self.assertIsInstance(changed.magnitude, Decimal)
 
     def test_egg_dozen_and_case_counts(self):
-        assay = a.PoultryEggAssay.us_large_shell_eggs()
+        assay = _domain_assays_agriculture_poultry.PoultryEggAssay.us_large_shell_eggs()
         self.assertEqual(assay.eggs_to_shell_mass(Decimal("1")).magnitude, Decimal("0.0567"))
         self.assertEqual(assay.dozens_to_shell_mass(Decimal("1")).magnitude, Decimal("0.6804"))
         self.assertEqual(assay.cases_to_shell_mass(Decimal("1")).magnitude, Decimal("20.412"))
@@ -46,23 +49,23 @@ class PoultryEggAssayTests(unittest.TestCase):
                     self.assertIsInstance(restored, Decimal)
 
     def test_egg_recoveries_are_relative_to_shell_mass(self):
-        assay = a.PoultryEggAssay.us_large_shell_eggs()
+        assay = _domain_assays_agriculture_poultry.PoultryEggAssay.us_large_shell_eggs()
         for magnitude in (100.0, Decimal("100")):
             shell = ureg.Quantity(magnitude, "kg")
             for forward, reverse, expected in (("shell_to_liquid", "liquid_to_shell", 88), ("shell_to_dried", "dried_to_shell", 24)):
-                result = a.convert_poultry_egg(shell, "kg", assay=assay, mode=forward)
+                result = _domain_agricultural_specs.convert_poultry_egg(shell, "kg", assay=assay, mode=forward)
                 self.assertAlmostEqual(float(result.magnitude), expected)
-                restored = a.convert_poultry_egg(result, "kg", assay=assay, mode=reverse)
+                restored = _domain_agricultural_specs.convert_poultry_egg(result, "kg", assay=assay, mode=reverse)
                 self.assertAlmostEqual(float(restored.magnitude), 100)
                 if isinstance(magnitude, Decimal):
                     self.assertIsInstance(result.magnitude, Decimal)
-        self.assertEqual(a.convert_poultry_egg(ureg.Quantity(100, "kg"), "kg", assay=assay).magnitude, 100)
+        self.assertEqual(_domain_agricultural_specs.convert_poultry_egg(ureg.Quantity(100, "kg"), "kg", assay=assay).magnitude, 100)
 
     def test_poultry_and_egg_price_parity(self):
-        broiler = a.PoultryEggAssay.broiler_chicken_standard()
+        broiler = _domain_assays_agriculture_poultry.PoultryEggAssay.broiler_chicken_standard()
         self.assertEqual(broiler.live_price_to_rtc_price(Decimal("0.74")), 1)
         self.assertEqual(broiler.rtc_price_to_live_price(Decimal("1")), Decimal("0.74"))
-        eggs = a.PoultryEggAssay.us_large_shell_eggs()
+        eggs = _domain_assays_agriculture_poultry.PoultryEggAssay.us_large_shell_eggs()
         for price in (2.0, Decimal("2")):
             liquid_price = eggs.usd_per_dozen_to_liquid_usd_per_lb(price)
             pounds_per_dozen = eggs.shell_to_liquid_egg_mass(eggs.dozens_to_shell_mass(Decimal("1"))).to("lb").magnitude
@@ -73,25 +76,25 @@ class PoultryEggAssayTests(unittest.TestCase):
                 self.assertIsInstance(liquid_price, Decimal)
 
     def test_liquid_density_context_rates_and_quote_router(self):
-        eggs = a.PoultryEggAssay.us_large_shell_eggs()
+        eggs = _domain_assays_agriculture_poultry.PoultryEggAssay.us_large_shell_eggs()
         for magnitude in (2.5, Decimal("2.5")):
             liquid_volume = ureg.Quantity(magnitude, "m^3")
-            mass = a.convert_poultry_egg(liquid_volume, "kg", assay=eggs)
+            mass = _domain_agricultural_specs.convert_poultry_egg(liquid_volume, "kg", assay=eggs)
             self.assertAlmostEqual(float(mass.magnitude), 2587.5)
-            self.assertAlmostEqual(float(a.convert_poultry_egg(mass, "m^3", assay=eggs).magnitude), 2.5)
-            rate = a.convert_poultry_egg(ureg.Quantity(magnitude, "m^3/day"), "kg/hour", assay=eggs)
+            self.assertAlmostEqual(float(_domain_agricultural_specs.convert_poultry_egg(mass, "m^3", assay=eggs).magnitude), 2.5)
+            rate = _domain_agricultural_specs.convert_poultry_egg(ureg.Quantity(magnitude, "m^3/day"), "kg/hour", assay=eggs)
             self.assertAlmostEqual(float(rate.magnitude), 2587.5 / 24)
-            quote = c.convert_commodity_quote(ureg.Quantity(magnitude, "USD/m^3"), "EUR/kg", assay=eggs, rates={"EUR": Decimal("0.9")})
+            quote = _domain_conversions.convert_commodity_quote(ureg.Quantity(magnitude, "USD/m^3"), "EUR/kg", assay=eggs, rates={"EUR": Decimal("0.9")})
             self.assertAlmostEqual(float(quote.magnitude), 2.5 * 0.9 / 1035)
-        broiler = a.PoultryEggAssay.broiler_chicken_standard()
+        broiler = _domain_assays_agriculture_poultry.PoultryEggAssay.broiler_chicken_standard()
         self.assertFalse(broiler.as_context().funcs)
         with self.assertRaises(ValueError):
             broiler.bulk_volume_to_mass(ureg.Quantity(1, "m^3"))
         with self.assertRaises(pint.DimensionalityError):
-            a.convert_poultry_egg(ureg.Quantity(1, "m^3"), "kg", assay=broiler)
+            _domain_agricultural_specs.convert_poultry_egg(ureg.Quantity(1, "m^3"), "kg", assay=broiler)
 
     def test_invalid_specs_masses_counts_categories_and_modes(self):
-        eggs = a.PoultryEggAssay.us_large_shell_eggs()
+        eggs = _domain_assays_agriculture_poultry.PoultryEggAssay.us_large_shell_eggs()
         invalid = {"category": ("invalid", None), "rtc_dressing_pct": (0, 101, float("nan")), "boneless_meat_pct_of_live": (0, 75), "egg_mass_grams": (19, 151), "liquid_egg_yield_pct": (0, 101), "dried_egg_yield_pct": (0, 89), "bulk_density_kg_per_m3": (99, 2001)}
         for field, values in invalid.items():
             for value in values:
@@ -107,13 +110,13 @@ class PoultryEggAssayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             eggs.live_to_rtc_mass(ureg.Quantity(1, "kg"))
         with self.assertRaises(ValueError):
-            a.PoultryEggAssay.broiler_chicken_standard().dozens_to_shell_mass(1)
+            _domain_assays_agriculture_poultry.PoultryEggAssay.broiler_chicken_standard().dozens_to_shell_mass(1)
         with self.assertRaises(ValueError):
             eggs.usd_per_dozen_to_liquid_usd_per_lb(Decimal("NaN"))
         with self.assertRaises(TypeError):
-            a.convert_poultry_egg(1, "kg", assay=eggs)
+            _domain_agricultural_specs.convert_poultry_egg(1, "kg", assay=eggs)
         with self.assertRaises(ValueError):
-            a.convert_poultry_egg(ureg.Quantity(1, "kg"), "kg", assay=eggs, mode="invalid")
+            _domain_agricultural_specs.convert_poultry_egg(ureg.Quantity(1, "kg"), "kg", assay=eggs, mode="invalid")
 
 
 if __name__ == "__main__":
@@ -125,10 +128,10 @@ from tests.core.units._family_contracts import cases as _contract_cases
 from tests.core.units._family_contracts import assert_snapshot_and_ownership as _snapshot_contract
 from tests.core.units._family_contracts import assert_physical_or_energy_contract as _physical_contract
 
-@_contract_pytest.mark.parametrize("specimen", _contract_cases('core.units.assays.agriculture.poultry'))
+@_contract_pytest.mark.parametrize("specimen", _contract_cases('commodex.core.units.assays.agriculture.poultry'))
 def test_poultry_immutable_snapshot_and_foreign_registry_contract(specimen):
     _snapshot_contract(specimen)
 
-@_contract_pytest.mark.parametrize("specimen", _contract_cases('core.units.assays.agriculture.poultry'))
+@_contract_pytest.mark.parametrize("specimen", _contract_cases('commodex.core.units.assays.agriculture.poultry'))
 def test_poultry_independent_density_or_missing_factor_contract(specimen):
     _physical_contract(specimen)

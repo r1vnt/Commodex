@@ -1,6 +1,17 @@
 """Institutional registry lifecycle, immutability, compatibility, concurrency, and security tests."""
 
 from __future__ import annotations
+import commodex.core.units.registry as _domain_registry
+import commodex.core.units.heat_content as _domain_heat_content
+import commodex.core.units.currencies as _domain_currencies
+import commodex.core.units.assays.energy.petroleum as _domain_assays_energy_petroleum
+import commodex.core.units.conversions as _domain_conversions
+import commodex.core.units.assays.agriculture.softs as _domain_assays_agriculture_softs
+import commodex.core.units.thermodynamics as _domain_thermodynamics
+import commodex.core.units.reference_conditions as _domain_reference_conditions
+import commodex.core.units.assays.industrial.chemicals as _domain_assays_industrial_chemicals
+import commodex.core.units.assays.energy.hydrogen as _domain_assays_energy_hydrogen
+import commodex.core.units.assays.energy.biomass as _domain_assays_energy_biomass
 
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -18,9 +29,13 @@ from unittest.mock import patch
 
 import pint
 
-import core.units as units
-from core.units import agricultural_specs as agricultural
-from core.units import conversions, converters, currencies, heat_content, registry
+import commodex.core.units as units
+from commodex.core.units import agricultural_specs as agricultural
+from commodex.core.units import conversions
+import commodex.core.units.conversions as converters
+from commodex.core.units import currencies
+from commodex.core.units import heat_content
+from commodex.core.units import registry
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -37,7 +52,7 @@ class RegistryLifecycleAndIsolationTests(unittest.TestCase):
         script = """
 import threading
 import pint
-import core.units.registry as reg
+import commodex.core.units.registry as reg
 
 # Reset singleton reference in an isolated child process to force a true multi-thread construction race
 reg._MASTER_REGISTRY = None
@@ -76,10 +91,10 @@ assert pint.get_application_registry().get() is published
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_transactional_rollback_preserves_definition_hash_and_maps(self) -> None:
-        hash_before = units.get_registry_definition_hash()
-        snap_before = units.get_registry_snapshot()
-        minor_before = dict(registry.minor_mapping)
-        denom_before = dict(registry.irregular_denominators)
+        hash_before = _domain_registry.get_registry_definition_hash()
+        snap_before = _domain_registry.get_registry_snapshot()
+        minor_before = dict(_domain_registry.minor_mapping)
+        denom_before = dict(_domain_registry.irregular_denominators)
 
         with self.assertRaises((ValueError, pint.errors.RedefinitionError)):
             units.load_desk_config(
@@ -92,10 +107,10 @@ assert pint.get_application_registry().get() is published
                 }
             )
 
-        self.assertEqual(units.get_registry_definition_hash(), hash_before)
-        self.assertEqual(units.get_registry_snapshot(), snap_before)
-        self.assertEqual(dict(registry.minor_mapping), minor_before)
-        self.assertEqual(dict(registry.irregular_denominators), denom_before)
+        self.assertEqual(_domain_registry.get_registry_definition_hash(), hash_before)
+        self.assertEqual(_domain_registry.get_registry_snapshot(), snap_before)
+        self.assertEqual(dict(_domain_registry.minor_mapping), minor_before)
+        self.assertEqual(dict(_domain_registry.irregular_denominators), denom_before)
         self.assertNotIn("TXROLLCCY", units.ureg)
         self.assertNotIn("tx_good_drum", units.ureg)
         self.assertFalse(units.is_registry_frozen())
@@ -105,22 +120,22 @@ assert pint.get_application_registry().get() is published
     # ------------------------------------------------------------------
 
     def test_collision_allowlist_is_immutable_and_enforced(self) -> None:
-        self.assertIn("bbl", units.PINT_COLLISION_ALLOWLIST)
-        self.assertEqual(units.PINT_COLLISION_ALLOWLIST["bbl"], frozenset({"bbl"}))
-        self.assertIs(registry._BOOTSTRAP_COLLISIONS, units.PINT_COLLISION_ALLOWLIST)
+        self.assertIn("bbl", _domain_registry.PINT_COLLISION_ALLOWLIST)
+        self.assertEqual(_domain_registry.PINT_COLLISION_ALLOWLIST["bbl"], frozenset({"bbl"}))
+        self.assertIs(_domain_registry._BOOTSTRAP_COLLISIONS, _domain_registry.PINT_COLLISION_ALLOWLIST)
 
         with self.assertRaises(TypeError):
-            units.PINT_COLLISION_ALLOWLIST["rogue"] = frozenset({"meter"})  # type: ignore[index]
+            _domain_registry.PINT_COLLISION_ALLOWLIST["rogue"] = frozenset({"meter"})  # type: ignore[index]
 
         # Any unallowlisted bootstrap override fails closed
-        patched_defs = registry.COMMODITY_UNIT_DEFINITIONS + ("rogue_override = 2 * meter = second",)
+        patched_defs = _domain_registry.COMMODITY_UNIT_DEFINITIONS + ("rogue_override = 2 * meter = second",)
         with patch.object(registry, "COMMODITY_UNIT_DEFINITIONS", patched_defs):
             with self.assertRaises(pint.errors.RedefinitionError):
-                with units.sandbox_registry():
+                with _domain_registry.sandbox_registry():
                     pass
 
         # Runtime unit, alias, and @alias collisions fail closed with RedefinitionError
-        with units.sandbox_registry() as sb:
+        with _domain_registry.sandbox_registry() as sb:
             with self.assertRaises(pint.errors.RedefinitionError):
                 sb.define("oil_barrel = 50 * gallon")
             with self.assertRaises(pint.errors.RedefinitionError):
@@ -133,28 +148,28 @@ assert pint.get_application_registry().get() is published
     # ------------------------------------------------------------------
 
     def test_reference_data_and_registry_snapshots_are_immutable(self) -> None:
-        snap = units.get_registry_snapshot()
-        self.assertIsInstance(snap, units.RegistrySnapshot)
-        self.assertEqual(snap.schema_version, units.REGISTRY_SCHEMA_VERSION)
-        self.assertEqual(snap.registry_version, units.REGISTRY_VERSION)
-        self.assertEqual(snap.baseline_definition_hash, units.BASELINE_DEFINITION_HASH)
+        snap = _domain_registry.get_registry_snapshot()
+        self.assertIsInstance(snap, _domain_registry.RegistrySnapshot)
+        self.assertEqual(snap.schema_version, _domain_registry.REGISTRY_SCHEMA_VERSION)
+        self.assertEqual(snap.registry_version, _domain_registry.REGISTRY_VERSION)
+        self.assertEqual(snap.baseline_definition_hash, _domain_registry.BASELINE_DEFINITION_HASH)
 
         with self.assertRaises(FrozenInstanceError):
             snap.unit_count = 0  # type: ignore[misc]
 
         for mapping in (
-            units.PINT_COLLISION_ALLOWLIST,
-            units.CURRENCY_MINOR_UNIT_EXPONENT,
-            units.REFERENCE_DATA_HASHES,
-            units.CURRENCY_CATALOG.symbols,
-            units.CURRENCY_CATALOG.shared_symbols,
-            units.GGE_SPECS,
-            units.DGE_SPECS,
-            units.ISO6976_COMPONENTS,
-            registry._SHARED_SYMBOL_CURRENCIES,
-            registry._CANONICAL_TO_MARKET_TICKER,
-            registry._MARKET_TICKERS,
-            registry._CANONICAL_UNIT_DISPLAY,
+            _domain_registry.PINT_COLLISION_ALLOWLIST,
+            _domain_registry.CURRENCY_MINOR_UNIT_EXPONENT,
+            _domain_registry.REFERENCE_DATA_HASHES,
+            _domain_currencies.CURRENCY_CATALOG.symbols,
+            _domain_currencies.CURRENCY_CATALOG.shared_symbols,
+            _domain_heat_content.GGE_SPECS,
+            _domain_heat_content.DGE_SPECS,
+            _domain_heat_content.ISO6976_COMPONENTS,
+            _domain_registry._SHARED_SYMBOL_CURRENCIES,
+            _domain_registry._CANONICAL_TO_MARKET_TICKER,
+            _domain_registry._MARKET_TICKERS,
+            _domain_registry._CANONICAL_UNIT_DISPLAY,
         ):
             with self.assertRaises(TypeError):
                 mapping["__mutate__"] = "forbidden"  # type: ignore[index]
@@ -170,8 +185,8 @@ assert pint.get_application_registry().get() is published
             "astm_d2161",
             "icumsa_brix",
         }
-        self.assertEqual(set(units.REFERENCE_DATA_HASHES.keys()), expected_keys)
-        for digest in units.REFERENCE_DATA_HASHES.values():
+        self.assertEqual(set(_domain_registry.REFERENCE_DATA_HASHES.keys()), expected_keys)
+        for digest in _domain_registry.REFERENCE_DATA_HASHES.values():
             self.assertEqual(len(digest), 64)
             int(digest, 16)
 
@@ -180,20 +195,20 @@ assert pint.get_application_registry().get() is published
     # ------------------------------------------------------------------
 
     def test_definition_hashes_are_deterministic_and_track_extensions(self) -> None:
-        self.assertEqual(len(units.BASELINE_DEFINITION_HASH), 64)
-        int(units.BASELINE_DEFINITION_HASH, 16)
+        self.assertEqual(len(_domain_registry.BASELINE_DEFINITION_HASH), 64)
+        int(_domain_registry.BASELINE_DEFINITION_HASH, 16)
 
-        with units.sandbox_registry() as sb:
-            self.assertEqual(units.get_registry_definition_hash(sb), units.BASELINE_DEFINITION_HASH)
+        with _domain_registry.sandbox_registry() as sb:
+            self.assertEqual(_domain_registry.get_registry_definition_hash(sb), _domain_registry.BASELINE_DEFINITION_HASH)
             sb.define("hash_test_tote = 1000 * liter")
-            extended_hash = units.get_registry_definition_hash(sb)
-            self.assertNotEqual(extended_hash, units.BASELINE_DEFINITION_HASH)
-            sb_snap = units.get_registry_snapshot(sb)
+            extended_hash = _domain_registry.get_registry_definition_hash(sb)
+            self.assertNotEqual(extended_hash, _domain_registry.BASELINE_DEFINITION_HASH)
+            sb_snap = _domain_registry.get_registry_snapshot(sb)
             self.assertEqual(sb_snap.definition_hash, extended_hash)
             self.assertEqual(sb_snap.custom_registrations, ("hash_test_tote = 1000 * liter",))
 
         # Verify cross-process determinism of BASELINE_DEFINITION_HASH
-        script = "import core.units as u; print(u.BASELINE_DEFINITION_HASH, u.get_registry_definition_hash())"
+        script = "import commodex.core.units as u; print(u.BASELINE_DEFINITION_HASH, u.get_registry_definition_hash())"
         proc = subprocess.run(
             [sys.executable, "-B", "-c", script],
             cwd=_REPO_ROOT,
@@ -204,46 +219,46 @@ assert pint.get_application_registry().get() is published
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         child_base, child_active = proc.stdout.strip().split()
-        self.assertEqual(child_base, units.BASELINE_DEFINITION_HASH)
-        self.assertEqual(child_active, units.BASELINE_DEFINITION_HASH)
+        self.assertEqual(child_base, _domain_registry.BASELINE_DEFINITION_HASH)
+        self.assertEqual(child_active, _domain_registry.BASELINE_DEFINITION_HASH)
 
     # ------------------------------------------------------------------
     # 5. Per-version registry compatibility checks
     # ------------------------------------------------------------------
 
     def test_per_version_compatibility_checks_and_packet_metadata(self) -> None:
-        active_hash = units.get_registry_definition_hash()
+        active_hash = _domain_registry.get_registry_definition_hash()
         self.assertTrue(
-            units.check_registry_compatibility(
-                expected_schema_version=units.REGISTRY_SCHEMA_VERSION,
-                expected_registry_version=units.REGISTRY_VERSION,
+            _domain_registry.check_registry_compatibility(
+                expected_schema_version=_domain_registry.REGISTRY_SCHEMA_VERSION,
+                expected_registry_version=_domain_registry.REGISTRY_VERSION,
                 expected_definition_hash=active_hash,
                 required_units={"oil_barrel": "[volume]", "MMBtu_it": "[energy]", "USD": "[currency_USD]"},
             )
         )
 
-        self.assertFalse(units.check_registry_compatibility(expected_schema_version=999))
-        self.assertFalse(units.check_registry_compatibility(expected_registry_version="commodex-units-v0+old"))
-        self.assertFalse(units.check_registry_compatibility(expected_definition_hash="0" * 64))
-        self.assertFalse(units.check_registry_compatibility(required_units=("nonexistent_unit_xyz",)))
-        self.assertFalse(units.check_registry_compatibility(required_units={"oil_barrel": "[mass]"}))
+        self.assertFalse(_domain_registry.check_registry_compatibility(expected_schema_version=999))
+        self.assertFalse(_domain_registry.check_registry_compatibility(expected_registry_version="commodex-units-v0+old"))
+        self.assertFalse(_domain_registry.check_registry_compatibility(expected_definition_hash="0" * 64))
+        self.assertFalse(_domain_registry.check_registry_compatibility(required_units=("nonexistent_unit_xyz",)))
+        self.assertFalse(_domain_registry.check_registry_compatibility(required_units={"oil_barrel": "[mass]"}))
 
         with self.assertRaises(units.RegistryCompatibilityError):
-            units.assert_registry_compatible(expected_registry_version="commodex-units-v999")
+            _domain_registry.assert_registry_compatible(expected_registry_version="commodex-units-v999")
 
         # Superset extension policy on sandbox registry
-        with units.sandbox_registry() as sb:
+        with _domain_registry.sandbox_registry() as sb:
             sb.define("compat_desk_drum = 200 * liter")
             self.assertFalse(
-                units.check_registry_compatibility(
-                    expected_definition_hash=units.BASELINE_DEFINITION_HASH,
+                _domain_registry.check_registry_compatibility(
+                    expected_definition_hash=_domain_registry.BASELINE_DEFINITION_HASH,
                     allow_superset_extensions=False,
                     registry=sb,
                 )
             )
             self.assertTrue(
-                units.check_registry_compatibility(
-                    expected_definition_hash=units.BASELINE_DEFINITION_HASH,
+                _domain_registry.check_registry_compatibility(
+                    expected_definition_hash=_domain_registry.BASELINE_DEFINITION_HASH,
                     allow_superset_extensions=True,
                     required_units={"compat_desk_drum": "[volume]"},
                     registry=sb,
@@ -252,14 +267,14 @@ assert pint.get_application_registry().get() is published
 
         # Metadata-carrying quantity serialisation & verification
         qty = units.Q_(Decimal("125.75"), "USD / oil_barrel")
-        compact = units.quantity_to_dict(qty)
+        compact = _domain_registry.quantity_to_dict(qty)
         self.assertEqual(set(compact.keys()), {"m", "u"})
 
-        enriched = units.quantity_to_dict(qty, include_metadata=True)
-        self.assertEqual(enriched["schema_version"], units.REGISTRY_SCHEMA_VERSION)
-        self.assertEqual(enriched["registry_version"], units.REGISTRY_VERSION)
+        enriched = _domain_registry.quantity_to_dict(qty, include_metadata=True)
+        self.assertEqual(enriched["schema_version"], _domain_registry.REGISTRY_SCHEMA_VERSION)
+        self.assertEqual(enriched["registry_version"], _domain_registry.REGISTRY_VERSION)
         self.assertEqual(enriched["definition_hash"], active_hash)
-        restored = units.quantity_from_dict(enriched)
+        restored = _domain_registry.quantity_from_dict(enriched)
         self.assertEqual(restored.magnitude, Decimal("125.75"))
         self.assertEqual(restored.units, qty.units)
 
@@ -270,7 +285,7 @@ assert pint.get_application_registry().get() is published
         ):
             tampered = dict(enriched, **{bad_field: bad_val})
             with self.assertRaises(units.RegistryCompatibilityError):
-                units.quantity_from_dict(tampered)
+                _domain_registry.quantity_from_dict(tampered)
 
     # ------------------------------------------------------------------
     # 6. Prevention of mutation after initialisation
@@ -280,8 +295,8 @@ assert pint.get_application_registry().get() is published
         script = """
 from decimal import Decimal
 import pint
-import core.units as u
-from core.units import registry as r
+import commodex.core.units as u
+from commodex.core.units import registry as r
 
 u.freeze_registry()
 assert u.is_registry_frozen() is True
@@ -363,7 +378,7 @@ with u.ureg.context(fx_ctx):
         fq_dimless = foreign_ureg.Quantity(1.05, "dimensionless")
         fu_kg = foreign_ureg.Unit("kilogram")
 
-        with units.sandbox_registry() as sb:
+        with _domain_registry.sandbox_registry() as sb:
             sq_bbl = sb.Quantity(Decimal("10"), "oil_barrel")
             sq_usd = sb.Quantity(Decimal("100"), "USD")
             sq_quote = sb.Quantity(Decimal("75"), "USD / oil_barrel")
@@ -371,60 +386,60 @@ with u.ureg.context(fx_ctx):
             sq_molarity = sb.Quantity(Decimal("2"), "molarity")
             su_mt = sb.Unit("tonne")
 
-            crude = conversions.CrudeAssay.brent()
-            softs = agricultural.SoftsAssay.raw_sugar_no11()
+            crude = _domain_assays_energy_petroleum.CrudeAssay.brent()
+            softs = _domain_assays_agriculture_softs.SoftsAssay.raw_sugar_no11()
 
             calls = [
-                lambda: units.validate_registry_quantity(fq_kg),
-                lambda: units.validate_registry_quantity(fu_kg),
-                lambda: units.validate_registry_quantity(sq_bbl),
-                lambda: units.validate_registry_quantity(su_mt),
+                lambda: _domain_registry.validate_registry_quantity(fq_kg),
+                lambda: _domain_registry.validate_registry_quantity(fu_kg),
+                lambda: _domain_registry.validate_registry_quantity(sq_bbl),
+                lambda: _domain_registry.validate_registry_quantity(su_mt),
                 lambda: units.parse_unit(fu_kg),
                 lambda: units.parse_unit(su_mt),
                 lambda: units.parse_quantity(10, fu_kg),  # type: ignore[arg-type]
-                lambda: units.validate_dimensionality(fq_kg, "kg"),
-                lambda: units.validate_dimensionality(units.Q_(1, "kg"), fu_kg),
-                lambda: units.ensure_unit(fq_kg, "gram"),
-                lambda: units.ensure_unit(units.Q_(1, "kg"), fu_kg),
-                lambda: units.are_convertible(fq_kg, "gram"),
-                lambda: units.are_convertible("gram", fu_kg),
+                lambda: _domain_registry.validate_dimensionality(fq_kg, "kg"),
+                lambda: _domain_registry.validate_dimensionality(units.Q_(1, "kg"), fu_kg),
+                lambda: _domain_registry.ensure_unit(fq_kg, "gram"),
+                lambda: _domain_registry.ensure_unit(units.Q_(1, "kg"), fu_kg),
+                lambda: _domain_registry.are_convertible(fq_kg, "gram"),
+                lambda: _domain_registry.are_convertible("gram", fu_kg),
                 lambda: units.format_quantity(fq_kg),
-                lambda: units.quantity_to_dict(sq_bbl),
-                lambda: units.is_currency(sq_usd),
-                lambda: units.is_commodity_price(sq_quote),
-                lambda: units.is_flow_rate(fq_kg),
-                lambda: units.is_fx_rate(su_mt),
-                lambda: conversions.convert(fq_kg, "gram"),
-                lambda: conversions.convert(units.Q_(1, "kg"), fu_kg),
-                lambda: conversions.convert_pressure(fq_press, "bar"),
-                lambda: conversions.differential_pressure(fq_press, units.Q_(1, "bar")),
-                lambda: conversions.convert_currency(sq_usd, "EUR", rates={"EUR": Decimal("0.9")}),
-                lambda: conversions.convert_fx(sq_usd, "EUR", {"USD/EUR": Decimal("0.9")}),
-                lambda: conversions.convert_commodity_quote(sq_quote, "USD/mt", crude_assay=crude),
-                lambda: conversions.convert_hydrocarbon(sq_bbl, "mt", assay=crude),
-                lambda: conversions.convert_bulk_ore(sq_wmt, "dmt", moisture_fraction=Decimal("0.1")),
-                lambda: conversions.convert_wet_to_dry_mass(sq_wmt, 10.0),
-                lambda: conversions.calculate_z_factor(fq_press, fq_temp),
-                lambda: conversions.GasReferenceConditions(fq_temp, fq_press),
+                lambda: _domain_registry.quantity_to_dict(sq_bbl),
+                lambda: _domain_registry.is_currency(sq_usd),
+                lambda: _domain_registry.is_commodity_price(sq_quote),
+                lambda: _domain_registry.is_flow_rate(fq_kg),
+                lambda: _domain_registry.is_fx_rate(su_mt),
+                lambda: _domain_conversions.convert(fq_kg, "gram"),
+                lambda: _domain_conversions.convert(units.Q_(1, "kg"), fu_kg),
+                lambda: _domain_conversions.convert_pressure(fq_press, "bar"),
+                lambda: _domain_conversions.differential_pressure(fq_press, units.Q_(1, "bar")),
+                lambda: _domain_conversions.convert_currency(sq_usd, "EUR", rates={"EUR": Decimal("0.9")}),
+                lambda: _domain_conversions.convert_fx(sq_usd, "EUR", {"USD/EUR": Decimal("0.9")}),
+                lambda: _domain_conversions.convert_commodity_quote(sq_quote, "USD/mt", crude_assay=crude),
+                lambda: _domain_conversions.convert_hydrocarbon(sq_bbl, "mt", assay=crude),
+                lambda: _domain_conversions.convert_bulk_ore(sq_wmt, "dmt", moisture_fraction=Decimal("0.1")),
+                lambda: _domain_conversions.convert_wet_to_dry_mass(sq_wmt, 10.0),
+                lambda: _domain_thermodynamics.calculate_z_factor(fq_press, fq_temp),
+                lambda: _domain_reference_conditions.GasReferenceConditions(fq_temp, fq_press),
                 lambda: crude.correct_volume_to_60f(sq_bbl, 75.0),
                 lambda: softs.raw_to_processed_mass(fq_kg),
-                lambda: conversions.HydrogenAssay.h2_mass_to_nm3(fq_kg),
-                lambda: heat_content.HeatContentAssay(ncv=fq_energy / fq_kg),
-                lambda: heat_content.convert_heat_content(
-                    fq_kg, "MJ", assay=conversions.BiomassAssay.enplus_a1_pellets()
+                lambda: _domain_assays_energy_hydrogen.HydrogenAssay.h2_mass_to_nm3(fq_kg),
+                lambda: _domain_heat_content.HeatContentAssay(ncv=fq_energy / fq_kg),
+                lambda: _domain_heat_content.convert_heat_content(
+                    fq_kg, "MJ", assay=_domain_assays_energy_biomass.BiomassAssay.enplus_a1_pellets()
                 ),
-                lambda: heat_content.thermal_to_output(fq_energy, efficiency=Decimal("0.4")),
-                lambda: currencies.round_currency(sq_usd),
-                lambda: currencies.redenominate_currency(sq_usd, "TRL_TRY_2005", as_of=date(2006, 1, 1)),
-                lambda: converters.energy_to_gge(fq_energy, "NIST_GGE", basis="LHV"),
-                lambda: converters.gas_volume_to_energy(fq_vol, fq_energy / fq_vol, basis="HHV", reference_conditions="iso15"),
-                lambda: converters.convert_viscosity(fq_visc, "SUS", temperature=100.0),
-                lambda: converters.dynamic_to_kinematic_viscosity(
+                lambda: _domain_heat_content.thermal_to_output(fq_energy, efficiency=Decimal("0.4")),
+                lambda: _domain_currencies.round_currency(sq_usd),
+                lambda: _domain_currencies.redenominate_currency(sq_usd, "TRL_TRY_2005", as_of=date(2006, 1, 1)),
+                lambda: _domain_heat_content.energy_to_gge(fq_energy, "NIST_GGE", basis="LHV"),
+                lambda: _domain_heat_content.gas_volume_to_energy(fq_vol, fq_energy / fq_vol, basis="HHV", reference_conditions="iso15"),
+                lambda: _domain_conversions.convert_viscosity(fq_visc, "SUS", temperature=100.0),
+                lambda: _domain_conversions.dynamic_to_kinematic_viscosity(
                     foreign_ureg.Quantity(5.0, "centipoise"), fq_dens
                 ),
-                lambda: converters.molarity_to_normality(sq_molarity, 2),
-                lambda: converters.sg_to_brix(fq_dimless),
-                lambda: converters.convert_chemical_strength(sq_molarity, "normality", equivalence_factor=2),
+                lambda: _domain_assays_industrial_chemicals.molarity_to_normality(sq_molarity, 2),
+                lambda: _domain_assays_industrial_chemicals.sg_to_brix(fq_dimless),
+                lambda: _domain_assays_industrial_chemicals.convert_chemical_strength(sq_molarity, "normality", equivalence_factor=2),
             ]
 
             for idx, fn in enumerate(calls):
@@ -442,9 +457,9 @@ with u.ureg.context(fx_ctx):
         def contextual_worker(worker_id: int) -> None:
             rate = Decimal("0.80") + Decimal(worker_id) * Decimal("0.03")
             api = 25.0 + worker_id * 2.0
-            assay = conversions.CrudeAssay(f"thread_crude_{worker_id}", api_gravity=api)
-            fx_ctx = conversions.create_fx_context({"EUR": rate})
-            hc_ctx = conversions.create_hydrocarbon_context(assay)
+            assay = _domain_assays_energy_petroleum.CrudeAssay(f"thread_crude_{worker_id}", api_gravity=api)
+            fx_ctx = _domain_conversions.create_fx_context({"EUR": rate})
+            hc_ctx = _domain_conversions.create_hydrocarbon_context(assay)
             barrier.wait(timeout=10)
             for _ in range(30):
                 with units.ureg.context(fx_ctx, hc_ctx):
@@ -512,7 +527,7 @@ with u.ureg.context(fx_ctx):
         async def run_concurrent_tasks() -> None:
             async def fx_task(task_id: int) -> Decimal:
                 rate = Decimal("0.70") + Decimal(task_id) * Decimal("0.02")
-                fx_ctx = conversions.create_fx_context({"EUR": rate})
+                fx_ctx = _domain_conversions.create_fx_context({"EUR": rate})
                 with units.ureg.context(fx_ctx):
                     await async_yield()
                     first = units.Q_(Decimal("50"), "USD").to("EUR").magnitude
@@ -520,7 +535,7 @@ with u.ureg.context(fx_ctx):
 
                     # Spawn a child task inside the active context that overrides EUR and adds GBP
                     async def child_coro() -> Decimal:
-                        gbp_ctx = conversions.create_fx_context({"EUR": Decimal("2.00"), "GBP": Decimal("0.75")})
+                        gbp_ctx = _domain_conversions.create_fx_context({"EUR": Decimal("2.00"), "GBP": Decimal("0.75")})
                         with units.ureg.context(gbp_ctx):
                             await async_yield()
                             return units.Q_(Decimal("10"), "USD").to("EUR").magnitude
@@ -555,13 +570,13 @@ with u.ureg.context(fx_ctx):
 
     def test_subprocess_registry_isolation(self) -> None:
         worker_a = """
-import core.units as u
+import commodex.core.units as u
 u.register_commodity_unit("subproc_isolated_unit = 10 * kilogram")
 u.freeze_registry()
 print(u.Q_(3, "subproc_isolated_unit").to("kilogram").magnitude, u.get_registry_definition_hash())
 """
         worker_b = """
-import core.units as u
+import commodex.core.units as u
 u.register_commodity_unit("subproc_isolated_unit = 25 * liter")
 u.freeze_registry()
 print(u.Q_(3, "subproc_isolated_unit").to("liter").magnitude, u.get_registry_definition_hash())
@@ -634,13 +649,13 @@ print(u.Q_(3, "subproc_isolated_unit").to("liter").magnitude, u.get_registry_def
             "dup_alias = 10 * meter = d_alias = d_alias",
             "overlong_" + ("x" * 260) + " = 10 * meter",
         )
-        with units.sandbox_registry() as sb:
+        with _domain_registry.sandbox_registry() as sb:
             for hostile in hostile_definitions:
                 with self.subTest(definition=hostile):
                     with self.assertRaises(ValueError):
-                        units.validate_unit_definition(hostile, registry=sb)
+                        _domain_registry.validate_unit_definition(hostile, registry=sb)
                     with self.assertRaises(ValueError):
-                        units.register_commodity_unit(hostile)
+                        _domain_registry.register_commodity_unit(hostile)
 
             # Direct sb.define also enforces validation (except explicit validated @alias)
             for hostile in hostile_definitions:
@@ -656,7 +671,7 @@ print(u.Q_(3, "subproc_isolated_unit").to("liter").magnitude, u.get_registry_def
                 sb.load_definitions(["@import external.txt"])
 
             # Valid custom definitions succeed cleanly
-            canonical, rhs, aliases = units.validate_unit_definition(
+            canonical, rhs, aliases = _domain_registry.validate_unit_definition(
                 "clean_iso_tank = 24000 * liter = iso_tank_24kl",
                 registry=sb,
             )
@@ -690,7 +705,7 @@ print(u.Q_(3, "subproc_isolated_unit").to("liter").magnitude, u.get_registry_def
         for bad in hostile_inputs:
             with self.subTest(raw=bad):
                 with self.assertRaises(ValueError):
-                    units.sanitize_unit_string(bad)
+                    _domain_registry.sanitize_unit_string(bad)
                 with self.assertRaises(ValueError):
                     units.parse_unit(bad)
                 with self.assertRaises(ValueError):
@@ -698,7 +713,7 @@ print(u.Q_(3, "subproc_isolated_unit").to("liter").magnitude, u.get_registry_def
                 with self.assertRaises(ValueError):
                     units.parse_quote(10, bad)
                 with self.assertRaises(ValueError):
-                    units.quantity_from_dict({"m": "10", "u": bad})
+                    _domain_registry.quantity_from_dict({"m": "10", "u": bad})
 
         # Legitimate market strings, percentages, Unicode currency glyphs, and bounded powers still work
         self.assertEqual(units.parse_quantity("2.5%").to("dimensionless").magnitude, Decimal("0.025"))

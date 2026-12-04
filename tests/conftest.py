@@ -13,7 +13,12 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
-    (Path(__file__).resolve().parents[1] / 'artifacts').mkdir(exist_ok=True)
+    root = Path(__file__).resolve().parents[1]
+    (root / 'artifacts').mkdir(exist_ok=True)
+    src_dir = str(root / 'src')
+    current_pp = os.environ.get('PYTHONPATH', '')
+    if src_dir not in current_pp.split(os.pathsep):
+        os.environ['PYTHONPATH'] = os.pathsep.join([src_dir, current_pp]) if current_pp else src_dir
     for marker in ("property", "performance", "mutation", "network_audit", "release_install", "standards_reference", "security", "concurrency", "optional", "checklist(*ids)"):
         config.addinivalue_line("markers", marker + ": comprehensive unit-library test classification")
     try:
@@ -48,7 +53,7 @@ def restore_legacy_registry_extensions(request):
     if request.node.nodeid not in mutations:
         yield
         return
-    from core.units.registry import _registry_transaction
+    from commodex.core.units.registry import _registry_transaction as _registry_transaction
 
     class Rollback(Exception):
         pass

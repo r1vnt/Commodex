@@ -3,10 +3,10 @@ from decimal import Decimal
 import pytest
 import pint
 
-from core.units import (Q_, ureg, convert, GenerationProcess, CrudeAssay,
+from commodex.core.units import (Q_, ureg, convert, GenerationProcess, CrudeAssay,
     quantity_to_dict, quantity_from_dict, HeatPumpSpecification,
     CHPSpecification, thermal_to_output, output_to_thermal)
-from core.units._safety import authorized_conversion
+from commodex.core.units.validation import authorized_conversion as authorized_conversion
 
 
 @pytest.mark.parametrize("source,target", [
@@ -68,7 +68,8 @@ def test_processes_reject_conflicting_roles_and_close_energy_balance():
 
 
 def test_fuel_equivalents_accept_thermal_and_reject_electricity():
-    from core.units.converters.energy import energy_to_gge, gge_to_energy
+    from commodex.core.units.heat_content import energy_to_gge as energy_to_gge
+    from commodex.core.units.heat_content import gge_to_energy as gge_to_energy
     quantity = Q_(Decimal(1), "MWh_lhv")
     equivalent = energy_to_gge(quantity, "EPA")
     assert abs(gge_to_energy(equivalent, target_unit="MWh_lhv").magnitude - 1) < Decimal("1e-12")

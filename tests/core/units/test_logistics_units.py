@@ -2,8 +2,9 @@
 from decimal import Decimal as D
 import pytest
 import pint
-import core.units as u
-from core.units.logistics_units import LOGISTICS_UNITS, logistics_unit
+import commodex.core.units as u
+from commodex.core.units.logistics_units import LOGISTICS_UNITS as LOGISTICS_UNITS
+from commodex.core.units.logistics_units import logistics_unit as logistics_unit
 
 
 def test_contract_lot_tick_notional_and_capacity_quotation_contracts():

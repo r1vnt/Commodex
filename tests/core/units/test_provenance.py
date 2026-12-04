@@ -1,13 +1,15 @@
 """Tests for ConversionResult audit metadata, uncertainty propagation with covariance, and IEEE 754 precision."""
 
 from __future__ import annotations
+import commodex.core.units.registry as _domain_registry
+import commodex.core.units.conversions as _domain_conversions
 
 from dataclasses import fields
 from decimal import Decimal
 import unittest
 
-import core.units as cu
-from core.units import (
+import commodex.core.units as cu
+from commodex.core.units import (
     BARREL_TO_M3,
     BiomassAssay,
     ConversionClassification,
@@ -93,12 +95,13 @@ class ConversionAuditTests(unittest.TestCase):
         self.assertEqual(result.assay_id, "CrudeAssay.brent")
         self.assertIsNotNone(result.assay_version)
         assert result.assay_version is not None
-        self.assertTrue(result.assay_version.startswith("2026-11-27+sha256:"))
+        from commodex.core.units.standards import REFERENCE_VERSION
+        self.assertTrue(result.assay_version.startswith(REFERENCE_VERSION+"+sha256:"))
         self.assertEqual(result.classification, ConversionClassification.ASSAY_DEPENDENT.value)
         self.assertEqual(result.standard, "API MPMS Ch. 11.1 / ASTM D1250")
         self.assertEqual(result.standard_version, "60F_101.325kPa")
-        self.assertEqual(result.registry_version, cu.REGISTRY_VERSION)
-        self.assertEqual(result.registry_hash, cu.get_registry_definition_hash(cu.ureg))
+        self.assertEqual(result.registry_version, _domain_registry.REGISTRY_VERSION)
+        self.assertEqual(result.registry_hash, _domain_registry.get_registry_definition_hash(cu.ureg))
         self.assertGreaterEqual(len(result.conversion_path), 2)
         self.assertEqual(result.conversion_path[0], "bbl")
         self.assertEqual(result.conversion_path[-1], "metric_ton")
@@ -129,7 +132,7 @@ class ConversionAuditTests(unittest.TestCase):
 
         audit_dict = result.to_dict()
         self.assertEqual(audit_dict["assay_id"], "CrudeAssay.brent")
-        self.assertEqual(audit_dict["registry_version"], cu.REGISTRY_VERSION)
+        self.assertEqual(audit_dict["registry_version"], _domain_registry.REGISTRY_VERSION)
 
     def test_all_nine_uncertainty_classifications_match_domain_taxonomy(self) -> None:
         # 1. kg -> tonne: Exact
@@ -236,7 +239,7 @@ class ConversionAuditTests(unittest.TestCase):
             convert_pressure(Q_(100.0, "psig"), "psi", strict=True)
         # Explicit psia succeeds in strict mode
         ok_p = convert_pressure(Q_(0.0, "psig"), "psia", strict=True, return_metadata=True)
-        self.assertAlmostEqual(float(ok_p.quantity.magnitude), cu.STANDARD_ATMOSPHERE_PSI, places=12)
+        self.assertAlmostEqual(float(ok_p.quantity.magnitude), _domain_conversions.STANDARD_ATMOSPHERE_PSI, places=12)
 
         # Auto Z-factor EOS selection rejected in strict mode without explicit Z or named method
         with self.assertRaises(MissingReferenceConditionsError):

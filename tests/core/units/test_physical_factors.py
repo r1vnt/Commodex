@@ -3,7 +3,7 @@ from decimal import Decimal as D
 from fractions import Fraction
 import pytest
 import pint
-import core.units as u
+import commodex.core.units as u
 
 FACTORS = [
     ("kg", "g", "1000"), ("lb", "kg", "0.45359237"), ("mt", "kg", "1000"),

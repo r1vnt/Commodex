@@ -1,6 +1,12 @@
 """Unit tests for composable MaterialComposition, MaterialProperties, and ProcessingSpecification."""
 
 from __future__ import annotations
+import commodex.core.units.assays.industrial.chemicals as _domain_assays_industrial_chemicals
+import commodex.core.units.assays.metals.ores as _domain_assays_metals_ores
+import commodex.core.units.assays.energy.refining as _domain_assays_energy_refining
+import commodex.core.units.assays.metals.concentrates as _domain_assays_metals_concentrates
+import commodex.core.units.assays.energy.petroleum as _domain_assays_energy_petroleum
+import commodex.core.units.composition as _domain_composition
 
 from dataclasses import FrozenInstanceError
 from decimal import Decimal as D
@@ -8,19 +14,18 @@ import unittest
 
 import pint
 
-import core.units as u
-from core.units import agricultural_specs as ag
-from core.units import conversions as conv
-from core.units.materials import (
-    CompositionBasis,
-    MaterialComposition,
-    MaterialProperties,
-    MaterialSpec,
-    ProcessingSpecification,
-    create_material_context,
-    material_spec_from_assay,
-)
-from core.units.registry import ForeignRegistryError, Q_
+import commodex.core.units as u
+from commodex.core.units import agricultural_specs as ag
+from commodex.core.units import conversions as conv
+from commodex.core.units.composition import CompositionBasis as CompositionBasis
+from commodex.core.units.composition import MaterialComposition as MaterialComposition
+from commodex.core.units.composition import MaterialProperties as MaterialProperties
+from commodex.core.units.assays.base import MaterialSpec as MaterialSpec
+from commodex.core.units.processing import ProcessingSpecification as ProcessingSpecification
+from commodex.core.units.context import create_material_context as create_material_context
+from commodex.core.units.assays.base import material_spec_from_assay as material_spec_from_assay
+from commodex.core.units.registry import ForeignRegistryError as ForeignRegistryError
+from commodex.core.units.registry import Q_ as Q_
 
 
 class MaterialCompositionTests(unittest.TestCase):
@@ -307,20 +312,20 @@ class ProcessingAndMaterialSpecTests(unittest.TestCase):
         all_assays = [
             *(pair for pair in assay_presets()),
             *(pair for pair in agricultural_presets()),
-            ("BulkOreAssay", conv.BulkOreAssay("fe_fines", D("0.08"), {"Fe": D("0.62")})),
+            ("BulkOreAssay", _domain_assays_metals_ores.BulkOreAssay("fe_fines", D("0.08"), {"Fe": D("0.62")})),
             (
                 "RefineryCrudeAssay",
-                conv.RefineryCrudeAssay(
-                    conv.CrudeAssay.brent(),
-                    (conv.DistillationCut("gasoline", 30, 180, 35, 38, 0.74), conv.DistillationCut("resid", 180, 650, 65, 62, 0.92)),
+                _domain_assays_energy_refining.RefineryCrudeAssay(
+                    _domain_assays_energy_petroleum.CrudeAssay.brent(),
+                    (_domain_assays_energy_refining.DistillationCut("gasoline", 30, 180, 35, 38, 0.74), _domain_assays_energy_refining.DistillationCut("resid", 180, 650, 65, 62, 0.92)),
                 ),
             ),
             (
                 "MultiMetalConcentrateAssay",
-                u.MultiMetalConcentrateAssay(
+                _domain_assays_metals_concentrates.MultiMetalConcentrateAssay(
                     name="Cu-Zn",
                     moisture_fraction=D("0.09"),
-                    composition=u.ElementComposition({"Cu": D("0.25"), "Zn": D("0.10")}),
+                    composition=_domain_composition.ElementComposition({"Cu": D("0.25"), "Zn": D("0.10")}),
                     recovery_fractions={"Cu": D("0.95")},
                 ),
             ),
@@ -333,7 +338,7 @@ class ProcessingAndMaterialSpecTests(unittest.TestCase):
                 self.assertIs(MaterialSpec.from_assay(adapted), adapted)
 
         # Verify numerical parity between ChemicalAssay.caustic_soda_50pct() and its MaterialSpec
-        caustic_assay = conv.ChemicalAssay.caustic_soda_50pct()
+        caustic_assay = _domain_assays_industrial_chemicals.ChemicalAssay.caustic_soda_50pct()
         caustic_spec = MaterialSpec.from_assay(caustic_assay)
         self.assertAlmostEqual(
             float(u.convert(Q_(D("1000"), "kg"), "mole", assay=caustic_spec, active_only=True).magnitude),

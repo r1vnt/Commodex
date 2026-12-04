@@ -4,7 +4,7 @@ import unittest
 
 import pint
 
-import core.units as units
+import commodex.core.units as units
 
 
 # A unit's presence does not certify a commodity specification or empirical model.

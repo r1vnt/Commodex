@@ -1,2 +1,2 @@
 # These files are checksum-protected. Preserve their committed bytes on every OS.
-/core/units/reference_data/** -text
+/src/commodex/core/units/reference_data/** -text

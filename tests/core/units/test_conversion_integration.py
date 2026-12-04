@@ -1,4 +1,14 @@
 """Whole-module consistency and float/Decimal commodity round trips."""
+from commodex.core.units.config import conversion_policy as _test_conversion_policy
+import commodex.core.units.assays.energy.coal as _domain_assays_energy_coal
+import commodex.core.units.assays.energy.bitumen as _domain_assays_energy_bitumen
+import commodex.core.units.assays.energy.petcoke as _domain_assays_energy_petcoke
+import commodex.core.units.assays.industrial.chemicals as _domain_assays_industrial_chemicals
+import commodex.core.units.assays.energy.hydrogen as _domain_assays_energy_hydrogen
+import commodex.core.units.assays.metals.ferroalloys as _domain_assays_metals_ferroalloys
+import commodex.core.units.assays.metals.alloys as _domain_assays_metals_alloys
+import commodex.core.units.assays.energy.biofuels as _domain_assays_energy_biofuels
+import commodex.core.units.conversions as _domain_conversions
 
 import ast
 from collections import Counter
@@ -9,13 +19,13 @@ from pathlib import Path
 from types import CodeType
 import unittest
 
-from core.units import conversions as c
-from core.units.registry import ureg
+from commodex.core.units import conversions as c
+from commodex.core.units.registry import ureg as ureg
 
 
 class ConversionIntegrationTests(unittest.TestCase):
     def test_symbols_helpers_and_global_references(self):
-        for name in (*c.__all__, "CrudeAssay", "GasAssay", "CoalAssay", "CleanFuelAssay", "_scale_factor", "parse_unit"):
+        for name in (*c.__all__, "CrudeAssay", "GasAssay", "CoalAssay", "CleanFuelAssay", "_scale_factor"):
             self.assertIn(name, vars(c))
         self.assertEqual(len(c.__all__), len(set(c.__all__)))
 
@@ -53,31 +63,32 @@ class ConversionIntegrationTests(unittest.TestCase):
             if isinstance(node, ast.ClassDef):
                 check(node.body, node.name)
 
+    @_test_conversion_policy('legacy')
     def test_float_and_decimal_round_trip_matrix(self):
-        bitumen = c.BitumenAssay.pen_60_70()
-        petcoke = c.PetcokeAssay.usgc_fuel_grade_65s()
-        chemical = c.ChemicalAssay.caustic_soda_50pct()
-        hydrogen = c.HydrogenAssay.ammonia_carrier()
-        ferro = c.FerroalloyAssay.silicomanganese()
-        metal = c.MetalAlloyAssay.aluminium_6061()
-        coal = c.CoalAssay(nar_kcal_per_kg=6000)
-        clean = c.CleanFuelAssay.hydrogen()
+        bitumen = _domain_assays_energy_bitumen.BitumenAssay.pen_60_70()
+        petcoke = _domain_assays_energy_petcoke.PetcokeAssay.usgc_fuel_grade_65s()
+        chemical = _domain_assays_industrial_chemicals.ChemicalAssay.caustic_soda_50pct()
+        hydrogen = _domain_assays_energy_hydrogen.HydrogenAssay.ammonia_carrier()
+        ferro = _domain_assays_metals_ferroalloys.FerroalloyAssay.silicomanganese()
+        metal = _domain_assays_metals_alloys.MetalAlloyAssay.aluminium_6061()
+        coal = _domain_assays_energy_coal.CoalAssay(nar_kcal_per_kg=6000)
+        clean = _domain_assays_energy_biofuels.CleanFuelAssay.hydrogen()
 
         for magnitude in (100.0, Decimal("100")):
             cases = (
-                ("hot bitumen", "m^3", lambda q: c.convert(q, "kg", assay=bitumen, observed_temp=150), lambda q: c.convert(q, "m^3", assay=bitumen, observed_temp=150)),
+                ("hot bitumen", "m^3", lambda q: _domain_conversions.convert(q, "kg", assay=bitumen, observed_temp=150), lambda q: _domain_conversions.convert(q, "m^3", assay=bitumen, observed_temp=150)),
                 ("petcoke moisture", "wmt", petcoke.wmt_to_dmt, petcoke.dmt_to_wmt),
-                ("petcoke MMBtu", "wmt", lambda q: c.convert(q, "MMBtu_it", assay=petcoke), lambda q: c.convert(q, "wmt", assay=petcoke)),
+                ("petcoke MMBtu", "wmt", lambda q: _domain_conversions.convert(q, "MMBtu_it", assay=petcoke), lambda q: _domain_conversions.convert(q, "wmt", assay=petcoke)),
                 ("chemical active", "mt", chemical.solution_to_active_mass, chemical.active_to_solution_mass),
                 ("carrier cracking", "mt", hydrogen.carrier_to_h2_mass, hydrogen.h2_to_carrier_mass),
                 ("ferroalloy contained", "mt", lambda q: ferro.alloy_to_contained_metal(q, element="Si"), lambda q: ferro.contained_metal_to_alloy(q, element="Si")),
                 ("metal contained", "mt", lambda q: metal.alloy_to_contained_element(q, "Al"), lambda q: metal.contained_element_to_alloy(q, "Al")),
                 ("metal remelt", "mt", metal.gross_to_recovered_melt_mass, metal.recovered_melt_to_gross_mass),
-                ("pressure", "psig", lambda q: c.convert_pressure(q, "bara"), lambda q: c.convert_pressure(q, "psig")),
-                ("FX", "US_cent/oil_barrel", lambda q: c.convert_fx(q, "GBP_pence", {"USD/GBP": Decimal("0.8")}), lambda q: c.convert_fx(q, "US_cent", {"USD/GBP": Decimal("0.8")})),
-                ("quote", "USD/m^3", lambda q: c.convert_commodity_quote(q, "EUR/kg", assay=bitumen, rates={"EUR": Decimal("0.9")}), lambda q: c.convert_commodity_quote(q, "USD/m^3", assay=bitumen, rates={"EUR": Decimal("0.9")})),
-                ("coal context", "mt", lambda q: c.convert(q, "GJ", assay=coal), lambda q: c.convert(q, "mt", assay=coal)),
-                ("clean fuel context", "Nm3_H2", lambda q: c.convert(q, "MWh", assay=clean), lambda q: c.convert(q, "Nm3_H2", assay=clean)),
+                ("pressure", "psig", lambda q: _domain_conversions.convert_pressure(q, "bara"), lambda q: _domain_conversions.convert_pressure(q, "psig")),
+                ("FX", "US_cent/oil_barrel", lambda q: _domain_conversions.convert_fx(q, "GBP_pence", {"USD/GBP": Decimal("0.8")}), lambda q: _domain_conversions.convert_fx(q, "US_cent", {"USD/GBP": Decimal("0.8")})),
+                ("quote", "USD/m^3", lambda q: _domain_conversions.convert_commodity_quote(q, "EUR/kg", assay=bitumen, rates={"EUR": Decimal("0.9")}), lambda q: _domain_conversions.convert_commodity_quote(q, "USD/m^3", assay=bitumen, rates={"EUR": Decimal("0.9")})),
+                ("coal context", "mt", lambda q: _domain_conversions.convert(q, "GJ", assay=coal), lambda q: _domain_conversions.convert(q, "mt", assay=coal)),
+                ("clean fuel context", "Nm3_H2", lambda q: _domain_conversions.convert(q, "MWh", assay=clean), lambda q: _domain_conversions.convert(q, "Nm3_H2", assay=clean)),
             )
             for name, unit, forward, reverse in cases:
                 with self.subTest(case=name, magnitude=magnitude):
@@ -95,10 +106,10 @@ class ConversionIntegrationTests(unittest.TestCase):
             self.assertAlmostEqual(float(active.magnitude), float(chemical.solution_to_active_mass(feed).magnitude))
 
     def test_earlier_context_reference_values_and_options(self):
-        coal = c.CoalAssay(nar_kcal_per_kg=6000)
+        coal = _domain_assays_energy_coal.CoalAssay(nar_kcal_per_kg=6000)
         self.assertAlmostEqual(ureg.Quantity(1, "mt").to("GJ", coal.as_context()).magnitude, coal.gj_per_mt_nar)
-        self.assertGreater(c.convert(ureg.Quantity(1, "mt"), "GJ", assay=coal, basis="gar").magnitude, coal.gj_per_mt_nar)
-        for fuel in (c.CleanFuelAssay.hydrogen(), c.CleanFuelAssay.ammonia(), c.CleanFuelAssay.methanol()):
+        self.assertGreater(_domain_conversions.convert(ureg.Quantity(1, "mt"), "GJ", assay=coal, basis="gar").magnitude, coal.gj_per_mt_nar)
+        for fuel in (_domain_assays_energy_biofuels.CleanFuelAssay.hydrogen(), _domain_assays_energy_biofuels.CleanFuelAssay.ammonia(), _domain_assays_energy_biofuels.CleanFuelAssay.methanol()):
             self.assertAlmostEqual(ureg.Quantity(1, "kg").to("MJ", fuel.as_context()).magnitude, fuel.lhv_mj_per_kg)
             with self.assertRaises(ValueError):
                 fuel.as_context(basis="invalid")

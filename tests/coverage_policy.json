@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "package": {
+    "minimum": {
+      "lines": 100,
+      "branches": 100
+    },
+    "next_milestone": {
+      "lines": 100,
+      "branches": 100
+    },
+    "release_target": {
+      "lines": 100,
+      "branches": 100
+    }
+  },
+  "areas": [
+    {
+      "name": "Precision",
+      "file": "commodex/core/units/precision.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Precision numerical functions",
+      "file": "commodex/core/units/precision.py",
+      "functions": [
+        "decimal_precision",
+        "pad_ieee754_decimal",
+        "to_ieee754_float",
+        "preserve_ieee754_scalar",
+        "ensure_quantity_ieee754",
+        "format_ieee754"
+      ],
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Semantic validation",
+      "file": "commodex/core/units/validation.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Quote parsing",
+      "file": "commodex/core/units/quote_parser.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Analytical bases",
+      "file": "commodex/core/units/analytical_basis.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Currencies and fixing metadata",
+      "file": "commodex/core/units/currencies.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "FX numerical conversions",
+      "file": "commodex/core/units/conversions.py",
+      "functions": [
+        "_normalize_currency",
+        "create_fx_context",
+        "_replace_numerator_currency",
+        "_quantize_currency_settlement",
+        "convert_currency",
+        "triangulate_fx_rate",
+        "convert_fx"
+      ],
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Conversion dispatcher",
+      "file": "commodex/core/units/conversions.py",
+      "functions": [
+        "convert"
+      ],
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Registry",
+      "file": "commodex/core/units/registry.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Thermodynamics and solvers",
+      "file": "commodex/core/units/thermodynamics.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    },
+    {
+      "name": "Heat content",
+      "file": "commodex/core/units/heat_content.py",
+      "minimum": {
+        "lines": 100,
+        "branches": 100
+      },
+      "target": {
+        "lines": 100,
+        "branches": 100
+      }
+    }
+  ]
+}

@@ -2,8 +2,8 @@
 from decimal import Decimal as D
 import json
 import pytest
-import core.units as u
-from core.units.batch import convert_many
+import commodex.core.units as u
+from commodex.core.units.batch import convert_many as convert_many
 
 
 def test_empty_mixed_unit_batches_and_scalar_equivalence():

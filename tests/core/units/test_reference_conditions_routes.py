@@ -1,10 +1,12 @@
 """Gas conversions agree across legacy, shared and master routes."""
+import commodex.core.units.heat_content as _domain_heat_content
+import commodex.core.units.conversions as _domain_conversions
 
 from decimal import Decimal
 import unittest
 
-import core.units as u
-from core.units import conversions as c
+import commodex.core.units as u
+from commodex.core.units import conversions as c
 
 
 STATES = ("Nm3", "Sm3", "scf", "scf_tx", "scf_60F_14696psi_dry", "Sm3_20C", "m3_Groningen")
@@ -17,9 +19,9 @@ class GasRouteParityTests(unittest.TestCase):
     def test_every_reference_amount_flow_and_quote_in_both_numeric_types(self):
         for density in (None, .62):
             gas = u.GasAssay(gcv_btu_per_scf=1030, ncv_btu_per_scf=930, relative_density=density)
-            heat = u.heat_content_from_assay(gas)
+            heat = _domain_heat_content.heat_content_from_assay(gas)
             for basis in ("gcv", "ncv"):
-                context = c.create_gas_heating_context(gas, basis=basis)
+                context = _domain_conversions.create_gas_heating_context(gas, basis=basis)
                 for state in STATES:
                     for magnitude in (1000., Decimal(1000)):
                         with self.subTest(density=density, state=state, basis=basis, numeric=type(magnitude)):
@@ -29,7 +31,7 @@ class GasRouteParityTests(unittest.TestCase):
                             for route in (
                                 lambda q, target: u.convert(q, target, assay=gas, basis=basis),
                                 lambda q, target: u.convert(q, target, assay=gas, heat_content=heat, basis=basis),
-                                lambda q, target: u.convert_heat_content(q, target, assay=heat, basis=basis),
+                                lambda q, target: _domain_heat_content.convert_heat_content(q, target, assay=heat, basis=basis),
                             ):
                                 energy = route(quantity, "MWh")
                                 self.assertRelativeClose(energy, expected)
@@ -47,9 +49,9 @@ class GasRouteParityTests(unittest.TestCase):
     def test_specific_energy_between_all_reference_pairs_preserves_supplied_value(self):
         for density in (None, .62):
             gas = u.GasAssay(gcv_btu_per_scf=1030, ncv_btu_per_scf=930, relative_density=density)
-            heat = u.heat_content_from_assay(gas)
+            heat = _domain_heat_content.heat_content_from_assay(gas)
             for basis in ("gcv", "ncv"):
-                context = c.create_gas_heating_context(gas, basis=basis)
+                context = _domain_conversions.create_gas_heating_context(gas, basis=basis)
                 for source in STATES:
                     with u.ureg.context(context):
                         source_heat = u.Q_(Decimal(1), source).to("MJ").magnitude
@@ -68,7 +70,7 @@ class GasRouteParityTests(unittest.TestCase):
 
     def test_mass_and_volume_energy_density_routes_match(self):
         gas = u.GasAssay.from_composition({"CH4": Decimal(".9"), "N2": Decimal(".1")})
-        heat = u.heat_content_from_assay(gas)
+        heat = _domain_heat_content.heat_content_from_assay(gas)
         for basis in ("gcv", "ncv"):
             mass_heat = heat.energy_density("MJ/kg", kind=basis)
             for state in STATES:

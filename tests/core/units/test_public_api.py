@@ -1,10 +1,24 @@
 """Public export integrity and high-level converter entry points."""
+import commodex.core.units.assays.energy.biofuels as _domain_assays_energy_biofuels
+import commodex.core.units.assays.energy.ngl as _domain_assays_energy_ngl
+import commodex.core.units.assays.metals.ores as _domain_assays_metals_ores
+import commodex.core.units.assays.metals.battery_materials as _domain_assays_metals_battery_materials
+import commodex.core.units.assays.energy.nuclear as _domain_assays_energy_nuclear
+import commodex.core.units.assays.energy.biomass as _domain_assays_energy_biomass
+import commodex.core.units.assays.industrial.petrochemicals as _domain_assays_industrial_petrochemicals
+import commodex.core.units.assays.metals.precious_metals as _domain_assays_metals_precious_metals
+import commodex.core.units.assays.industrial.fertilisers as _domain_assays_industrial_fertilisers
+import commodex.core.units.assays.energy.bitumen as _domain_assays_energy_bitumen
+import commodex.core.units.assays.energy.petcoke as _domain_assays_energy_petcoke
+import commodex.core.units.assays.industrial.chemicals as _domain_assays_industrial_chemicals
+import commodex.core.units.assays.metals.ferroalloys as _domain_assays_metals_ferroalloys
+import commodex.core.units.assays.metals.alloys as _domain_assays_metals_alloys
 
 from decimal import Decimal
 import unittest
 
-from core.units import conversions as c
-from core.units.registry import ureg
+from commodex.core.units import conversions as c
+from commodex.core.units.registry import ureg as ureg
 
 
 class ConversionExportTests(unittest.TestCase):
@@ -15,27 +29,27 @@ class ConversionExportTests(unittest.TestCase):
 
     def test_star_import_matches_public_exports(self):
         namespace = {}
-        exec("from core.units.conversions import *", namespace)
+        exec("from commodex.core.units.conversions import *", namespace)
         self.assertEqual(set(namespace) - {"__builtins__"}, set(c.__all__))
         for name in c.__all__:
             self.assertIs(namespace[name], c.__dict__[name])
 
     def test_domain_converter_entry_points(self):
         cases = (
-            ("biofuel", c.BiofuelAssay.ethanol(), "kg", "MJ"),
-            ("ngl", c.NGLAssay.propane(), "kg", "MJ"),
-            ("ore", c.OreAssay.iron_ore_62fe(), "wmt", "dmt"),
-            ("battery_material", c.BatteryMaterialAssay.spodumene_sc6(), "kg", "g"),
-            ("uranium", c.UraniumAssay.leu_4_5pct(), "kg", "MWh"),
-            ("biomass", c.BiomassAssay.industrial_pellets_i2(), "kg", "MJ"),
-            ("petrochem", c.PetrochemAssay.benzene(), "m^3", "kg"),
-            ("bullion", c.BullionAssay.gold_dore(), "kg", "g"),
-            ("fertilizer", c.FertilizerAssay.uan_32(), "m^3", "kg"),
-            ("bitumen", c.BitumenAssay.pen_60_70(), "m^3", "kg"),
-            ("petcoke", c.PetcokeAssay.usgc_fuel_grade_65s(), "kg", "MJ"),
-            ("chemical", c.ChemicalAssay.caustic_soda_50pct(), "kg", "mol"),
-            ("ferroalloy", c.FerroalloyAssay.silicomanganese(), "m^3", "kg"),
-            ("metal_alloy", c.MetalAlloyAssay.cartridge_brass_c260(), "m^3", "kg"),
+            ("biofuel", _domain_assays_energy_biofuels.BiofuelAssay.ethanol(), "kg", "MJ"),
+            ("ngl", _domain_assays_energy_ngl.NGLAssay.propane(), "kg", "MJ"),
+            ("ore", _domain_assays_metals_ores.OreAssay.iron_ore_62fe(), "wmt", "dmt"),
+            ("battery_material", _domain_assays_metals_battery_materials.BatteryMaterialAssay.spodumene_sc6(), "kg", "g"),
+            ("uranium", _domain_assays_energy_nuclear.UraniumAssay.leu_4_5pct(), "kg", "MWh"),
+            ("biomass", _domain_assays_energy_biomass.BiomassAssay.industrial_pellets_i2(), "kg", "MJ"),
+            ("petrochem", _domain_assays_industrial_petrochemicals.PetrochemAssay.benzene(), "m^3", "kg"),
+            ("bullion", _domain_assays_metals_precious_metals.BullionAssay.gold_dore(), "kg", "g"),
+            ("fertilizer", _domain_assays_industrial_fertilisers.FertilizerAssay.uan_32(), "m^3", "kg"),
+            ("bitumen", _domain_assays_energy_bitumen.BitumenAssay.pen_60_70(), "m^3", "kg"),
+            ("petcoke", _domain_assays_energy_petcoke.PetcokeAssay.usgc_fuel_grade_65s(), "kg", "MJ"),
+            ("chemical", _domain_assays_industrial_chemicals.ChemicalAssay.caustic_soda_50pct(), "kg", "mol"),
+            ("ferroalloy", _domain_assays_metals_ferroalloys.FerroalloyAssay.silicomanganese(), "m^3", "kg"),
+            ("metal_alloy", _domain_assays_metals_alloys.MetalAlloyAssay.cartridge_brass_c260(), "m^3", "kg"),
         )
         for name, assay, source, target in cases:
             with self.subTest(converter=name):

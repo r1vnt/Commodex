@@ -1,15 +1,18 @@
 """Tests for specification-dependent energy equivalents, ASTM D2161 viscosity, and chemical strength."""
 
 from __future__ import annotations
+from commodex.core.units.config import conversion_policy as _test_conversion_policy
 
 from decimal import Decimal
 import unittest
 
 import pint
 
-import core.units as units
-from core.units.converters import chemical, energy, viscosity
-from core.units.converters.viscosity import DomainError
+import commodex.core.units as units
+import commodex.core.units.assays.industrial.chemicals as chemical
+import commodex.core.units.heat_content as energy
+import commodex.core.units.conversions as viscosity
+from commodex.core.units.conversions import DomainError as DomainError
 
 
 class EnergyEquivalentsTests(unittest.TestCase):
@@ -183,6 +186,7 @@ class ViscosityASTMTests(unittest.TestCase):
         with self.assertRaises(DomainError):
             viscosity.cst_to_sus(10.0, temp_f=-500.0)
 
+    @_test_conversion_policy('research')
     def test_two_stage_dynamic_kinematic_saybolt_pipeline(self):
         rho = units.Q_(Decimal("850"), "kg/m^3")
         mu = units.Q_(Decimal("85"), "centipoise")  # 85 cP / 0.85 g/cm^3 = 100 cSt

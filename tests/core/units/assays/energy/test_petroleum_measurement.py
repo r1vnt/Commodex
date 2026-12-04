@@ -3,6 +3,8 @@
 Engineering fixtures are synthetic measured-coefficient examples, not normative
 API/ASTM checkpoints or validation of a standards implementation.
 """
+import commodex.core.units.assays.energy.petroleum as _domain_assays_energy_petroleum
+import commodex.core.units.conversions as _domain_conversions
 
 from dataclasses import replace
 from datetime import date
@@ -12,8 +14,8 @@ import unittest
 
 import pint
 
-import core.units as u
-from core.units import conversions
+import commodex.core.units as u
+from commodex.core.units import conversions
 
 
 D = Decimal
@@ -24,10 +26,10 @@ class PetroleumMeasurementTests(unittest.TestCase):
         self.reference = u.LiquidState(u.Q_(D(15), "degC"), u.Q_(D(101325), "Pa"))
         self.observed = u.LiquidState(u.Q_(D(35), "degC"), u.Q_(D(2000000), "Pa"))
         self.spec = u.LiquidProductSpec("example crude", "crude", self.reference, u.Q_(D(800), "kg/meter**3"), D(".01"))
-        self.bounds = u.LiquidApplicability((u.Q_(0, "degC"), u.Q_(80, "degC")),
+        self.bounds = _domain_assays_energy_petroleum.LiquidApplicability((u.Q_(0, "degC"), u.Q_(80, "degC")),
                                            (u.Q_(10000, "Pa"), u.Q_(5000000, "Pa")),
                                            (u.Q_(500, "kg/meter**3"), u.Q_(1200, "kg/meter**3")))
-        self.method = u.constant_coefficient_liquid_method(product="crude", thermal_expansion=u.Q_(D(".001"), "1/kelvin"),
+        self.method = _domain_assays_energy_petroleum.constant_coefficient_liquid_method(product="crude", thermal_expansion=u.Q_(D(".001"), "1/kelvin"),
                                                           compressibility=u.Q_(D("1e-9"), "1/Pa"),
                                                           applicability=self.bounds, source="synthetic laboratory example")
 
@@ -45,26 +47,26 @@ class PetroleumMeasurementTests(unittest.TestCase):
         for magnitude in (D("123.456789012345"), 123.456789012345):
             with self.subTest(kind=type(magnitude)):
                 volume = u.Q_(magnitude, "oil_barrel")
-                standard = u.correct_liquid_volume(volume, spec=self.spec, observed=self.observed, method=self.method)
-                restored = u.correct_liquid_volume(standard, spec=self.spec, observed=self.observed, method=self.method, to_reference=False)
+                standard = _domain_assays_energy_petroleum.correct_liquid_volume(volume, spec=self.spec, observed=self.observed, method=self.method)
+                restored = _domain_assays_energy_petroleum.correct_liquid_volume(standard, spec=self.spec, observed=self.observed, method=self.method, to_reference=False)
                 self.assertIsInstance(standard.magnitude, type(magnitude))
                 self.assertAlmostEqual(float(restored.magnitude), float(magnitude), places=10)
-                observed_density = u.liquid_density_at_state(self.spec, self.observed, method=self.method)
+                observed_density = _domain_assays_energy_petroleum.liquid_density_at_state(self.spec, self.observed, method=self.method)
                 observed_mass = volume.to("meter**3").magnitude * (observed_density.magnitude if isinstance(magnitude, D) else float(observed_density.magnitude))
                 reference_mass = standard.to("meter**3").magnitude * self.spec.reference_density.magnitude if isinstance(magnitude, D) else standard.to("meter**3").magnitude * float(self.spec.reference_density.magnitude)
                 self.assertAlmostEqual(float(observed_mass), float(reference_mass), places=8)
 
     def test_reference_density_solver_checks_residual_and_never_extrapolates(self):
-        observed = u.liquid_density_at_state(self.spec, self.observed, method=self.method)
-        density = u.infer_liquid_reference_density(observed.to("g/liter"), name=self.spec.name, product="crude",
+        observed = _domain_assays_energy_petroleum.liquid_density_at_state(self.spec, self.observed, method=self.method)
+        density = _domain_assays_energy_petroleum.infer_liquid_reference_density(observed.to("g/liter"), name=self.spec.name, product="crude",
                                                   reference=self.reference, observed=self.observed, method=self.method)
         self.assertAlmostEqual(float(density.magnitude), 800, places=8)
         self.assertIsInstance(density.magnitude, D)
         with self.assertRaisesRegex(ValueError, "convergence"):
-            u.infer_liquid_reference_density(observed, name="test", product="crude", reference=self.reference,
+            _domain_assays_energy_petroleum.infer_liquid_reference_density(observed, name="test", product="crude", reference=self.reference,
                                             observed=self.observed, method=self.method, max_iterations=1)
         with self.assertRaisesRegex(ValueError, "bracketed"):
-            u.infer_liquid_reference_density(u.Q_(2000, "kg/meter**3"), name="test", product="crude", reference=self.reference,
+            _domain_assays_energy_petroleum.infer_liquid_reference_density(u.Q_(2000, "kg/meter**3"), name="test", product="crude", reference=self.reference,
                                             observed=self.observed, method=self.method)
 
     def test_method_bounds_cover_reference_state_observed_state_and_density(self):
@@ -83,14 +85,14 @@ class PetroleumMeasurementTests(unittest.TestCase):
             self.method.factors(replace(self.spec, product="gasoline"), self.observed)
         for product in ("lpg", "ngl", "denatured_ethanol", "ethanol_gasoline"):
             with self.subTest(product=product), self.assertRaisesRegex(ValueError, "dedicated"):
-                u.constant_coefficient_liquid_method(product=product, thermal_expansion=u.Q_(.001, "1/K"),
+                _domain_assays_energy_petroleum.constant_coefficient_liquid_method(product=product, thermal_expansion=u.Q_(.001, "1/K"),
                                                      compressibility=u.Q_(1e-9, "1/Pa"), applicability=self.bounds, source="test")
         with self.assertRaisesRegex(ValueError, "validation reference"):
             replace(self.method, standard="Example standard, edition 1")
         wrapped = replace(self.method, standard="Example standard, edition 1", validation_reference="synthetic test fixture only")
         self.assertEqual(wrapped.factors(self.spec, self.observed), self.method.factors(self.spec, self.observed))
         with self.assertRaisesRegex(ValueError, "non-unity"):
-            replace(self.method, calculator=lambda spec, observed: u.LiquidCorrectionFactors(D(".9"), D(1))).factors(self.spec, self.reference)
+            replace(self.method, calculator=lambda spec, observed: _domain_assays_energy_petroleum.LiquidCorrectionFactors(D(".9"), D(1))).factors(self.spec, self.reference)
         with self.assertRaises(TypeError):
             replace(self.method, calculator=lambda spec, observed: (.9, 1)).factors(self.spec, self.observed)
 
@@ -123,7 +125,7 @@ class PetroleumMeasurementTests(unittest.TestCase):
             replace(self.spec, ethanol_volume_fraction=D(".1"))
 
     def test_inventory_separates_free_water_and_suspended_sediment_water(self):
-        result = u.calculate_petroleum_inventory(u.Q_(D(100), "meter**3"), free_water_volume=u.Q_(D(10000), "liter"),
+        result = _domain_assays_energy_petroleum.calculate_petroleum_inventory(u.Q_(D(100), "meter**3"), free_water_volume=u.Q_(D(10000), "liter"),
                                                 bsw_fraction=D(".02"), bsw_basis="standard_volume", spec=self.spec,
                                                 observed=self.observed, method=self.method)
         self.assertEqual(result.tov.magnitude, 100)
@@ -141,12 +143,12 @@ class PetroleumMeasurementTests(unittest.TestCase):
         for changes in (dict(free_water_volume=u.Q_(101, "meter**3")), dict(bsw_fraction=D(1)),
                         dict(bsw_fraction=D("NaN")), dict(bsw_fraction=True), dict(bsw_basis="observed_volume"), dict(bsw_basis="mass")):
             with self.subTest(changes=changes), self.assertRaises((TypeError, ValueError)):
-                u.calculate_petroleum_inventory(u.Q_(100, "meter**3"), **{**arguments, **changes})
+                _domain_assays_energy_petroleum.calculate_petroleum_inventory(u.Q_(100, "meter**3"), **{**arguments, **changes})
         for missing in ("free_water_volume", "bsw_fraction", "bsw_basis"):
             arguments_without = dict(arguments)
             del arguments_without[missing]
             with self.subTest(missing=missing), self.assertRaises(TypeError):
-                u.calculate_petroleum_inventory(u.Q_(100, "meter**3"), **arguments_without)
+                _domain_assays_energy_petroleum.calculate_petroleum_inventory(u.Q_(100, "meter**3"), **arguments_without)
 
     def test_air_buoyancy_round_trip_uses_air_and_reference_weight_densities(self):
         conditions = dict(liquid_density=u.Q_(800, "kg/meter**3"), air_density=u.Q_(D("1.2"), "kg/meter**3"),
@@ -154,14 +156,14 @@ class PetroleumMeasurementTests(unittest.TestCase):
         factor = (1 - D("1.2") / 800) / (1 - D("1.2") / 8000)
         for magnitude in (D(1000), 1000.):
             mass = u.Q_(magnitude, "kg")
-            apparent = u.physical_to_apparent_mass(mass, **conditions)
-            physical = u.apparent_to_physical_mass(apparent, **conditions)
+            apparent = _domain_assays_energy_petroleum.physical_to_apparent_mass(mass, **conditions)
+            physical = _domain_assays_energy_petroleum.apparent_to_physical_mass(apparent, **conditions)
             self.assertIsInstance(apparent.magnitude, type(magnitude))
             self.assertAlmostEqual(float(apparent.magnitude), float(D(1000) * factor), places=10)
             self.assertAlmostEqual(float(physical.magnitude), 1000, places=10)
-        self.assertEqual(u.physical_to_apparent_mass(u.Q_(D(1000), "kg"), **{**conditions, "air_density": u.Q_(0, "kg/meter**3")}).magnitude, 1000)
+        self.assertEqual(_domain_assays_energy_petroleum.physical_to_apparent_mass(u.Q_(D(1000), "kg"), **{**conditions, "air_density": u.Q_(0, "kg/meter**3")}).magnitude, 1000)
         with self.assertRaises(ValueError):
-            u.physical_to_apparent_mass(u.Q_(1, "kg"), **{**conditions, "air_density": u.Q_(900, "kg/meter**3")})
+            _domain_assays_energy_petroleum.physical_to_apparent_mass(u.Q_(1, "kg"), **{**conditions, "air_density": u.Q_(900, "kg/meter**3")})
 
     def test_liquid_states_reject_gauge_datum_temperature_intervals_and_nonfinite(self):
         for changes in (dict(temperature=u.Q_(20, "delta_degC")), dict(temperature=u.Q_(0, "kelvin")),
@@ -170,7 +172,7 @@ class PetroleumMeasurementTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises((ValueError, TypeError)):
                 replace(self.reference, **changes)
         with self.assertRaises(pint.DimensionalityError):
-            u.correct_liquid_volume(u.Q_(1, "kg"), spec=self.spec, observed=self.observed, method=self.method)
+            _domain_assays_energy_petroleum.correct_liquid_volume(u.Q_(1, "kg"), spec=self.spec, observed=self.observed, method=self.method)
 
     def test_frozen_inputs_cannot_be_changed_through_in_place_quantity_conversion(self):
         original = self.method.factors(self.spec, self.observed)
@@ -227,7 +229,7 @@ class PetroleumMeasurementTests(unittest.TestCase):
         assay = u.CrudeAssay(density_kg_per_m3=820, product_group="distillate")
         with self.assertRaisesRegex(ValueError, "exact correction class"):
             assay.as_liquid_spec()
-        self.assertEqual(assay.as_liquid_spec(product="jet").product, u.LiquidProduct.JET)
+        self.assertEqual(assay.as_liquid_spec(product="jet").product, _domain_assays_energy_petroleum.LiquidProduct.JET)
         method = replace(self.method, products=frozenset({"jet"}))
         self.assertGreater(assay.correction_factors(self.observed, method=method).ctpl, 0)
         with self.assertRaises(ValueError):
@@ -236,9 +238,9 @@ class PetroleumMeasurementTests(unittest.TestCase):
 
 class TankCalibrationTests(unittest.TestCase):
     def setUp(self):
-        points = tuple(u.TankCalibrationPoint(u.Q_(level, "meter"), u.Q_(volume, "meter**3"), u.Q_(D(".1"), "meter**3"))
+        points = tuple(_domain_assays_energy_petroleum.TankCalibrationPoint(u.Q_(level, "meter"), u.Q_(volume, "meter**3"), u.Q_(D(".1"), "meter**3"))
                        for level, volume in ((0, 0), (1, 10), (2, 30)))
-        self.table = u.TankCalibrationTable("tank-1", "bottom-datum", "certificate-1", u.Q_(20, "degC"), points,
+        self.table = _domain_assays_energy_petroleum.TankCalibrationTable("tank-1", "bottom-datum", "certificate-1", u.Q_(20, "degC"), points,
                                             D(1), valid_from="2026-01-01", valid_to="2027-01-01")
         self.parameters = dict(datum_id="bottom-datum", level_standard_uncertainty=u.Q_(D(".01"), "meter"), measurement_date="2026-11-25")
 
@@ -268,7 +270,7 @@ class TankCalibrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             replace(self.table, points=tuple(reversed(self.table.points)))
         with self.assertRaises(ValueError):
-            u.TankCalibrationPoint(u.Q_(1, "meter"), u.Q_(10, "meter**3"), u.Q_(-1, "meter**3"))
+            _domain_assays_energy_petroleum.TankCalibrationPoint(u.Q_(1, "meter"), u.Q_(10, "meter**3"), u.Q_(-1, "meter**3"))
 
 
 class PetroleumBlendingTests(unittest.TestCase):
@@ -276,12 +278,12 @@ class PetroleumBlendingTests(unittest.TestCase):
         self.reference = u.LiquidState(u.Q_(60, "degF"), u.Q_(101325, "Pa"))
         self.light = u.LiquidProductSpec("light", "crude", self.reference, u.Q_(D(800), "kg/meter**3"), D(".005"))
         self.heavy = u.LiquidProductSpec("heavy", "crude", self.reference, u.Q_(D(1000), "kg/meter**3"), D(".03"))
-        self.ideal = u.BlendVolumeModel("explicit additive volumes", "engineering assumption", u.ideal_blend_volume)
-        self.components = (u.LiquidBlendComponent(self.light, u.Q_(D(1), "meter**3")),
-                           u.LiquidBlendComponent(self.heavy, u.Q_(D(1000), "kg")))
+        self.ideal = _domain_assays_energy_petroleum.BlendVolumeModel("explicit additive volumes", "engineering assumption", _domain_assays_energy_petroleum.ideal_blend_volume)
+        self.components = (_domain_assays_energy_petroleum.LiquidBlendComponent(self.light, u.Q_(D(1), "meter**3")),
+                           _domain_assays_energy_petroleum.LiquidBlendComponent(self.heavy, u.Q_(D(1000), "kg")))
 
     def test_mass_volume_sulfur_and_api_blending_conserve_their_actual_bases(self):
-        result = u.blend_petroleum(self.components, volume_model=self.ideal)
+        result = _domain_assays_energy_petroleum.blend_petroleum(self.components, volume_model=self.ideal)
         self.assertEqual(result.total_mass.magnitude, 1800)
         self.assertEqual(result.blend_volume.magnitude, 2)
         self.assertEqual(result.reference_density.magnitude, 900)
@@ -292,46 +294,46 @@ class PetroleumBlendingTests(unittest.TestCase):
         self.assertNotAlmostEqual(float(result.api_gravity), arithmetic_api, places=5)
 
     def test_non_additive_volume_model_changes_density_without_changing_mass_or_sulfur(self):
-        model = u.BlendVolumeModel("measured 1 percent contraction", "synthetic experiment",
-                                   lambda components: u.ideal_blend_volume(components) * D(".99"))
-        result = u.blend_petroleum(self.components, volume_model=model)
+        model = _domain_assays_energy_petroleum.BlendVolumeModel("measured 1 percent contraction", "synthetic experiment",
+                                   lambda components: _domain_assays_energy_petroleum.ideal_blend_volume(components) * D(".99"))
+        result = _domain_assays_energy_petroleum.blend_petroleum(self.components, volume_model=model)
         self.assertEqual(result.blend_volume.magnitude, D("1.98"))
         self.assertEqual(result.total_mass.magnitude, 1800)
         self.assertGreater(result.reference_density.magnitude, 900)
         self.assertAlmostEqual(float(result.sulfur_mass_fraction * 1800), 34, places=12)
         with self.assertRaises(ValueError):
-            u.blend_petroleum(self.components, volume_model=replace(model, calculator=lambda components: u.Q_(-1, "meter**3")))
+            _domain_assays_energy_petroleum.blend_petroleum(self.components, volume_model=replace(model, calculator=lambda components: u.Q_(-1, "meter**3")))
 
     def test_nonlinear_viscosity_requires_a_common_temperature_and_explicit_method(self):
         components = (replace(self.components[0], kinematic_viscosity=u.Q_(D(10), "centistokes"), viscosity_temperature=u.Q_(50, "degC")),
                       replace(self.components[1], kinematic_viscosity=u.Q_(D(100), "centistokes"), viscosity_temperature=u.Q_(50, "degC")))
         with self.assertRaises(ValueError):
-            u.blend_petroleum(components, volume_model=self.ideal)
-        result = u.blend_petroleum(components, volume_model=self.ideal, viscosity_method="refutas_mass")
-        reference_vbn = (800 * conversions._viscosity_blending_number(10) + 1000 * conversions._viscosity_blending_number(100)) / 1800
-        self.assertAlmostEqual(float(result.kinematic_viscosity.magnitude), conversions._viscosity_from_vbn(reference_vbn), places=10)
+            _domain_assays_energy_petroleum.blend_petroleum(components, volume_model=self.ideal)
+        result = _domain_assays_energy_petroleum.blend_petroleum(components, volume_model=self.ideal, viscosity_method="refutas_mass")
+        reference_vbn = (800 * _domain_conversions._viscosity_blending_number(10) + 1000 * _domain_conversions._viscosity_blending_number(100)) / 1800
+        self.assertAlmostEqual(float(result.kinematic_viscosity.magnitude), _domain_conversions._viscosity_from_vbn(reference_vbn), places=10)
         self.assertNotAlmostEqual(float(result.kinematic_viscosity.magnitude), (800 * 10 + 1000 * 100) / 1800)
         with self.assertRaises(ValueError):
-            u.blend_petroleum((components[0], replace(components[1], viscosity_temperature=u.Q_(40, "degC"))), volume_model=self.ideal, viscosity_method="refutas_mass")
+            _domain_assays_energy_petroleum.blend_petroleum((components[0], replace(components[1], viscosity_temperature=u.Q_(40, "degC"))), volume_model=self.ideal, viscosity_method="refutas_mass")
         with self.assertRaises(ValueError):
-            u.blend_petroleum((replace(components[0], kinematic_viscosity=u.Q_(D(".2"), "centistokes")), components[1]), volume_model=self.ideal, viscosity_method="refutas_mass")
+            _domain_assays_energy_petroleum.blend_petroleum((replace(components[0], kinematic_viscosity=u.Q_(D(".2"), "centistokes")), components[1]), volume_model=self.ideal, viscosity_method="refutas_mass")
 
     def test_blending_never_guesses_missing_quality_reference_state_or_alcohol_contraction(self):
         unknown = replace(self.components[1], spec=replace(self.heavy, sulfur_mass_fraction=None))
-        self.assertIsNone(u.blend_petroleum((self.components[0], unknown), volume_model=self.ideal).sulfur_mass_fraction)
+        self.assertIsNone(_domain_assays_energy_petroleum.blend_petroleum((self.components[0], unknown), volume_model=self.ideal).sulfur_mass_fraction)
         other_reference = replace(self.reference, temperature=u.Q_(15, "degC"))
         with self.assertRaises(ValueError):
-            u.blend_petroleum((self.components[0], replace(self.components[1], spec=replace(self.heavy, reference=other_reference))), volume_model=self.ideal)
+            _domain_assays_energy_petroleum.blend_petroleum((self.components[0], replace(self.components[1], spec=replace(self.heavy, reference=other_reference))), volume_model=self.ideal)
         ethanol = replace(self.light, product="denatured_ethanol", ethanol_volume_fraction=D(".95"))
         with self.assertRaisesRegex(ValueError, "non-ideal"):
-            u.blend_petroleum((replace(self.components[0], spec=ethanol), self.components[1]), volume_model=self.ideal)
-        nonstandard = u.blend_petroleum((replace(self.components[0], spec=replace(self.light, reference=other_reference)),), volume_model=self.ideal)
+            _domain_assays_energy_petroleum.blend_petroleum((replace(self.components[0], spec=ethanol), self.components[1]), volume_model=self.ideal)
+        nonstandard = _domain_assays_energy_petroleum.blend_petroleum((replace(self.components[0], spec=replace(self.light, reference=other_reference)),), volume_model=self.ideal)
         with self.assertRaisesRegex(ValueError, "60°F"):
             _ = nonstandard.api_gravity
         # Bubble point is composition-specific, not part of the common T/P basis.
         first = replace(self.light, product="lpg", reference=replace(self.reference, absolute_pressure=u.Q_(2000000, "Pa"), saturation_pressure=u.Q_(700000, "Pa")))
         second = replace(self.heavy, product="ngl", reference=replace(first.reference, saturation_pressure=u.Q_(1200000, "Pa")))
-        result = u.blend_petroleum((u.LiquidBlendComponent(first, u.Q_(1, "meter**3")), u.LiquidBlendComponent(second, u.Q_(1, "meter**3"))), volume_model=self.ideal)
+        result = _domain_assays_energy_petroleum.blend_petroleum((_domain_assays_energy_petroleum.LiquidBlendComponent(first, u.Q_(1, "meter**3")), _domain_assays_energy_petroleum.LiquidBlendComponent(second, u.Q_(1, "meter**3"))), volume_model=self.ideal)
         self.assertIsNone(result.reference.saturation_pressure)
         self.assertIsNotNone(result.components[0].spec.reference.saturation_pressure)
 

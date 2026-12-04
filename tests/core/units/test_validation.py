@@ -1,8 +1,9 @@
 """Physical-domain boundaries, parameter exclusivity and specific error contracts."""
+import commodex.core.units.processing as _domain_processing
 from decimal import Decimal as D
 import pytest
 import pint
-import core.units as u
+import commodex.core.units as u
 
 
 @pytest.mark.parametrize('value',[float('nan'),float('inf'),float('-inf'),D('sNaN'),None,True,complex(1,2)])
@@ -13,10 +14,10 @@ def test_invalid_magnitude_input_is_rejected(value):
 
 @pytest.mark.parametrize('constructor,args,kwargs',[
     (u.MaterialProperties,(),{'density':u.Q_(0,'kg/m^3')}),
-    (u.EnergyLoss,('invalid',-1),{}),(u.EnergyLoss,('invalid',1.01),{}),
-    (u.HeatPumpSpecification,(0,),{}),(u.GenerationProcess,(),{'efficiency':0}),
-    (u.GenerationProcess,(),{'efficiency':1.01}),
-    (u.GenerationProcess,(),{'efficiency':.5,'heat_rate':u.Q_(2,'MWh_th/MWh_e')}),
+    (_domain_processing.EnergyLoss,('invalid',-1),{}),(_domain_processing.EnergyLoss,('invalid',1.01),{}),
+    (_domain_processing.HeatPumpSpecification,(0,),{}),(_domain_processing.GenerationProcess,(),{'efficiency':0}),
+    (_domain_processing.GenerationProcess,(),{'efficiency':1.01}),
+    (_domain_processing.GenerationProcess,(),{'efficiency':.5,'heat_rate':u.Q_(2,'MWh_th/MWh_e')}),
     (u.MaterialComposition,({'a':.8,'b':.8},),{}),
 ])
 def test_invalid_density_efficiency_loss_composition_and_mutually_exclusive_parameters(constructor,args,kwargs):

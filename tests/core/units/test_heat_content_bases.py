@@ -1,11 +1,16 @@
 """Analytical bases, explicit fuel states and wet/dry gas calorific parity."""
+import commodex.core.units.composition as _domain_composition
+import commodex.core.units.heat_content as _domain_heat_content
+import commodex.core.units.thermodynamics as _domain_thermodynamics
+import commodex.core.units.assays.energy.lng as _domain_assays_energy_lng
+import commodex.core.units.conversions as _domain_conversions
 
 from dataclasses import FrozenInstanceError, replace
 from decimal import Decimal as D
 import unittest
 
 import pint
-import core.units as u
+import commodex.core.units as u
 
 
 SOLID_BASES = ("AR", "AD", "DB", "DAF", "DMMF", "AS_FIRED", "AS_DELIVERED", "REFERENCE_MOISTURE")
@@ -16,15 +21,15 @@ def solid_spec():
         moisture_pct=D(20), air_dried_moisture_pct=D(10), ash_db_pct=D(10), mineral_matter_db_pct=D(20), method="latent_water",
         mineral_matter_gcv_correction=u.Q_(D(1), "MJ/kg"), mineral_matter_ncv_correction=u.Q_(D(".5"), "MJ/kg"),
         density=u.Q_(D(650), "kg/m^3"),
-        as_fired_state=u.FuelCondition(D(5), temperature=u.Q_(D(40), "degC"), density=u.Q_(D(700), "kg/m^3"), label="burner feed"),
-        as_delivered_state=u.FuelCondition(D(25), density=u.Q_(D(600), "kg/m^3"), label="delivery survey"),
-        reference_moisture_state=u.FuelCondition(D(12), label="contract moisture 12%"))
+        as_fired_state=_domain_heat_content.FuelCondition(D(5), temperature=u.Q_(D(40), "degC"), density=u.Q_(D(700), "kg/m^3"), label="burner feed"),
+        as_delivered_state=_domain_heat_content.FuelCondition(D(25), density=u.Q_(D(600), "kg/m^3"), label="delivery survey"),
+        reference_moisture_state=_domain_heat_content.FuelCondition(D(12), label="contract moisture 12%"))
 
 
 def gas_spec(*, dry_z=D(1), wet_z=D(1), water=D(".1")):
     dry_reference = u.GasReferenceConditions.from_standard("iso15", compressibility_factor=dry_z)
     wet_reference = replace(dry_reference, compressibility_factor=wet_z, water_mole_fraction=water)
-    composition = u.GasComposition({"CH4": D(".9"), "N2": D(".1")})
+    composition = _domain_composition.GasComposition({"CH4": D(".9"), "N2": D(".1")})
     return u.HeatContentAssay.from_gas_composition(composition, dry_reference=dry_reference, wet_reference=wet_reference), composition
 
 
@@ -112,7 +117,7 @@ class SolidCalorificBasisTests(unittest.TestCase):
 
     def test_missing_counterpart_is_resolved_before_rebasing_when_estimation_data_exists(self):
         assay = u.HeatContentAssay(gcv=u.Q_(D(20), "MJ/kg"), moisture_pct=10, hydrogen_pct=5,
-                                  as_fired_state=u.FuelCondition(5), method="latent_water")
+                                  as_fired_state=_domain_heat_content.FuelCondition(5), method="latent_water")
         fired = assay.for_basis("AS_FIRED")
         self.assertQuantityClose(fired.ncv, assay.calorific_value("ncv", basis="AS_FIRED"))
         self.assertIsNone(fired.hydrogen_pct)
@@ -123,19 +128,19 @@ class SolidCalorificBasisTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit"):
             u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="AS_FIRED", moisture_pct=5)
         with self.assertRaisesRegex(ValueError, "conflicts"):
-            u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="AS_DELIVERED", moisture_pct=5, as_delivered_state=u.FuelCondition(10))
+            u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="AS_DELIVERED", moisture_pct=5, as_delivered_state=_domain_heat_content.FuelCondition(10))
         density = u.Q_(D(700), "kg/m^3")
-        condition = u.FuelCondition(D(10), density=density)
+        condition = _domain_heat_content.FuelCondition(D(10), density=density)
         density.ito("g/liter")
         condition.density.ito("g/liter")
         self.assertEqual(condition.density.units, u.ureg.kg / u.ureg.meter ** 3)
         with self.assertRaises(FrozenInstanceError):
             condition.moisture_pct = D(20)
         with self.assertRaises(ValueError):
-            u.FuelCondition(10, absolute_pressure=u.Q_(1, "psig"))
+            _domain_heat_content.FuelCondition(10, absolute_pressure=u.Q_(1, "psig"))
         for moisture in (-1, 100, float("nan"), True):
             with self.subTest(moisture=moisture), self.assertRaises((ValueError, TypeError)):
-                u.FuelCondition(moisture)
+                _domain_heat_content.FuelCondition(moisture)
         for kwargs in ({"mineral_matter_db_pct": 100}, {"mineral_matter_db_pct": True},
                        {"mineral_matter_gcv_correction": u.Q_(1, "kg")}, {"mineral_matter_gcv_correction": u.Q_(float("nan"), "MJ/kg")}):
             with self.subTest(kwargs=kwargs), self.assertRaises((ValueError, TypeError, pint.PintError)):
@@ -161,7 +166,7 @@ class GasCalorificBasisTests(unittest.TestCase):
         dry_ratio = assay.gcv.magnitude / assay.ncv.magnitude
         wet = assay.for_basis("WET_GAS")
         self.assertAlmostEqual(wet.gcv.magnitude / wet.ncv.magnitude, dry_ratio, places=25)
-        self.assertEqual(u.GasComposition({"H2O": 1}).calorific_values().hhv.magnitude, 0)
+        self.assertEqual(_domain_composition.GasComposition({"H2O": 1}).calorific_values().hhv.magnitude, 0)
 
     def test_compressibility_temperature_pressure_and_molar_mass_are_all_respected(self):
         assay, _ = gas_spec(dry_z=D(".99"), wet_z=D(".95"))
@@ -179,7 +184,7 @@ class GasCalorificBasisTests(unittest.TestCase):
     def test_contexts_amounts_flows_quotes_float_decimal_and_original_gas_engine_agree(self):
         dry, composition = gas_spec()
         wet = dry.for_basis("WET_GAS")
-        backend = u.builtin_gas_backend("ideal", temperature_range=(u.Q_(270, "K"), u.Q_(330, "K")),
+        backend = _domain_thermodynamics.builtin_gas_backend("ideal", temperature_range=(u.Q_(270, "K"), u.Q_(330, "K")),
                                         pressure_range=(u.Q_(50000, "Pa"), u.Q_(200000, "Pa")))
         for assay, volume_unit, gas_composition, reference in (
             (dry, "Sm3", composition, dry.dry_gas_state.reference),
@@ -190,7 +195,7 @@ class GasCalorificBasisTests(unittest.TestCase):
                     with self.subTest(state=assay.basis, kind=kind, numeric=type(numeric)):
                         quantity = u.Q_(numeric, volume_unit)
                         actual = u.convert(quantity, "MWh", assay=assay, basis=kind)
-                        expected = u.composition_gas_energy(quantity, gas_composition, reference, backend=backend, basis=kind, target_unit="MWh")
+                        expected = _domain_assays_energy_lng.composition_gas_energy(quantity, gas_composition, reference, backend=backend, basis=kind, target_unit="MWh")
                         self.assertRelativeClose(actual, expected)
                         self.assertRelativeClose(u.convert(actual, volume_unit, assay=assay, basis=kind), quantity)
                         self.assertIsInstance(actual.magnitude, type(numeric))
@@ -205,7 +210,7 @@ class GasCalorificBasisTests(unittest.TestCase):
     def test_molar_only_and_volume_only_gas_values_do_not_require_unrelated_metadata(self):
         dry_ref = u.GasReferenceConditions.from_standard("iso15", compressibility_factor=None)
         wet_ref = replace(dry_ref, water_mole_fraction=D(".1"))
-        dry_state, wet_state = u.GasMoistureState(dry_ref), u.GasMoistureState(wet_ref)
+        dry_state, wet_state = _domain_heat_content.GasMoistureState(dry_ref), _domain_heat_content.GasMoistureState(wet_ref)
         molar = u.HeatContentAssay(gcv=u.Q_(D(".9"), "MJ/mol"), ncv=u.Q_(D(".8"), "MJ/mol"), basis="DRY_GAS", dry_gas_state=dry_state, wet_gas_state=wet_state)
         self.assertEqual(molar.calorific_value("gcv", basis="WET_GAS").magnitude, D(".81"))
         self.assertEqual(u.convert(u.Q_(D(2), "mol"), "MJ", assay=molar).magnitude, D("1.6"))
@@ -248,33 +253,33 @@ class GasCalorificBasisTests(unittest.TestCase):
     def test_missing_gas_states_unknown_water_and_inconsistent_composition_are_rejected(self):
         ref = u.GasReferenceConditions.from_standard("iso15", compressibility_factor=D(1))
         with self.assertRaisesRegex(ValueError, "water_mole_fraction"):
-            u.GasMoistureState(replace(ref, water_mole_fraction=None))
+            _domain_heat_content.GasMoistureState(replace(ref, water_mole_fraction=None))
         with self.assertRaisesRegex(ValueError, "explicit"):
             u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="WET_GAS")
         with self.assertRaisesRegex(ValueError, "zero water"):
-            u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="DRY_GAS", dry_gas_state=u.GasMoistureState(replace(ref, water_mole_fraction=D(".1"))))
+            u.HeatContentAssay(gcv=u.Q_(20, "MJ/kg"), basis="DRY_GAS", dry_gas_state=_domain_heat_content.GasMoistureState(replace(ref, water_mole_fraction=D(".1"))))
         dry, _ = gas_spec()
         with self.assertRaisesRegex(ValueError, "same dry-gas"):
             replace(dry, wet_gas_state=replace(dry.wet_gas_state, dry_gas_molar_mass=u.Q_(D(40), "g/mol")))
         with self.assertRaisesRegex(ValueError, "mole fractions"):
             replace(dry, moisture_pct=10)
         with self.assertRaisesRegex(ValueError, "conflicts"):
-            u.GasMoistureState.from_composition(u.GasComposition({"CH4": D(".9"), "H2O": D(".1")}), ref)
+            _domain_heat_content.GasMoistureState.from_composition(_domain_composition.GasComposition({"CH4": D(".9"), "H2O": D(".1")}), ref)
 
     def test_original_seven_gas_reference_routes_survive_explicit_moisture_profiles(self):
-        composition = u.GasComposition({"CH4": D(".9"), "N2": D(".1")})
+        composition = _domain_composition.GasComposition({"CH4": D(".9"), "N2": D(".1")})
         gas = composition.to_gas_assay()
         reference = u.GasReferenceConditions.from_standard("ferc", compressibility_factor=D(1))
-        dry_state = u.GasMoistureState.from_composition(composition, reference)
-        wet_state = u.GasMoistureState.from_composition(composition.with_water(D(".05")), replace(reference, water_mole_fraction=D(".05")))
-        explicit = u.heat_content_from_assay(gas, basis="DRY_GAS", dry_gas_state=dry_state, wet_gas_state=wet_state)
+        dry_state = _domain_heat_content.GasMoistureState.from_composition(composition, reference)
+        wet_state = _domain_heat_content.GasMoistureState.from_composition(composition.with_water(D(".05")), replace(reference, water_mole_fraction=D(".05")))
+        explicit = _domain_heat_content.heat_content_from_assay(gas, basis="DRY_GAS", dry_gas_state=dry_state, wet_gas_state=wet_state)
         for projected in (explicit, explicit.for_basis("WET_GAS").for_basis("DRY_GAS")):
             for source in ("Nm3", "Sm3", "scf", "scf_tx", "scf_60F_14696psi_dry", "Sm3_20C", "m3_Groningen"):
                 for kind in ("gcv", "ncv"):
                     with self.subTest(source=source, kind=kind):
                         quantity = u.Q_(D(1000), source)
                         actual = u.convert(quantity, "MWh", assay=projected, basis=kind)
-                        expected = u.convert_gas_energy(quantity, "MWh", assay=gas, basis=kind)
+                        expected = _domain_conversions.convert_gas_energy(quantity, "MWh", assay=gas, basis=kind)
                         self.assertRelativeClose(actual, expected)
                         self.assertRelativeClose(u.convert(actual, source, assay=projected, basis=kind), quantity)
 

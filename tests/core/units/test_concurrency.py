@@ -1,4 +1,6 @@
 """Task/thread/process isolation, recovery and bounded resource checks."""
+import commodex.core.units.registry as _domain_registry
+import commodex.core.units.conversions as _domain_conversions
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as D
@@ -8,12 +10,12 @@ import subprocess
 import sys
 import tracemalloc
 import pytest
-import core.units as u
+import commodex.core.units as u
 
 
 def test_async_fx_context_isolation_nested_context_cleanup_and_exception_recovery():
     async def worker(rate,fail=False):
-        context = u.create_fx_context({"USD":D(1),"EUR":D(rate)})
+        context = _domain_conversions.create_fx_context({"USD":D(1),"EUR":D(rate)})
         with u.ureg.context(context):
             await asyncio.sleep(.001)
             assert u.Q_(D(100),"USD").to("EUR").magnitude == D(100)*D(rate)
@@ -39,7 +41,7 @@ def test_concurrent_assay_conversion_does_not_cross_contaminate():
 def test_registry_initialisation_and_lock_order_do_not_deadlock():
     program = """
 from concurrent.futures import ThreadPoolExecutor
-import core.units as u
+import commodex.core.units as u
 with ThreadPoolExecutor(max_workers=8) as executor:
     values=list(executor.map(lambda _: (id(u.get_registry()),u.parse_unit('kg')),range(200)))
 assert len({value[0] for value in values}) == 1
@@ -55,7 +57,7 @@ def test_multiprocessing_start_method_preserves_registry_schema(method):
     from tests.core.units.test_serialisation import _restore_in_child
     context = multiprocessing.get_context(method)
     parent,child = context.Pipe(duplex=False)
-    payload = u.quantity_to_dict(u.Q_(D(2),"USD/MWh_e"),include_metadata=True)
+    payload = _domain_registry.quantity_to_dict(u.Q_(D(2),"USD/MWh_e"),include_metadata=True)
     process = context.Process(target=_restore_in_child,args=(payload,child))
     process.start()
     try:

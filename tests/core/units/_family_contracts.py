@@ -1,11 +1,15 @@
 """Shared mathematical contracts; each leaf module selects its own specimens."""
+import commodex.core.units.assays.energy.lng as _domain_assays_energy_lng
+import commodex.core.units.standards as _domain_standards
+import commodex.core.units.composition as _domain_composition
+import commodex.core.units.assays.energy.refining as _domain_assays_energy_refining
 from dataclasses import FrozenInstanceError, fields, is_dataclass
 from decimal import Decimal as D
 from functools import lru_cache
 import pickle
 import pint
 import pytest
-import core.units as u
+import commodex.core.units as u
 
 
 @lru_cache(maxsize=1)
@@ -14,14 +18,14 @@ def specimens():
     from tests.core.units.assays.agriculture.test_families import examples as agricultural_examples
     values = []
     for category in ("crude_oil","refined_products","natural_gas","coal","alternative_fuels","metals","chemicals","agriculture"):
-        for record in u.reference_records(category):
+        for record in _domain_standards.reference_records(category):
             cls = getattr(u,record.id.split('.')[0])
             args,kwargs = record.constructor_arguments()
             values.append(cls(*args,**kwargs))
     values.extend(sector_examples())
     values.extend(agricultural_examples())
-    values.append(u.RefineryCrudeAssay(u.CrudeAssay.brent(),(u.DistillationCut("whole",0,800,100,100,.84),)))
-    values.append(u.LNGCargo("measured example",u.GasComposition({"CH4":D(1)}),u.LiquidState(u.Q_(112,"K"),u.Q_(150000,"Pa")),measured_density=u.Q_(D(450),"kg/m^3"),density_source="test density certificate"))
+    values.append(u.RefineryCrudeAssay(u.CrudeAssay.brent(),(_domain_assays_energy_refining.DistillationCut("whole",0,800,100,100,.84),)))
+    values.append(_domain_assays_energy_lng.LNGCargo("measured example",_domain_composition.GasComposition({"CH4":D(1)}),u.LiquidState(u.Q_(112,"K"),u.Q_(150000,"Pa")),measured_density=u.Q_(D(450),"kg/m^3"),density_source="test density certificate"))
     unique = {}
     for value in values:
         unique.setdefault(type(value),value)
@@ -43,7 +47,7 @@ def assert_snapshot_and_ownership(value):
 
 
 def assert_physical_or_energy_contract(value):
-    if isinstance(value,u.LNGCargo):
+    if isinstance(value,_domain_assays_energy_lng.LNGCargo):
         assert value.mass(u.Q_(D(2),"m^3")).to("kg").magnitude == 900
         return
     if isinstance(value,u.RefineryCrudeAssay):

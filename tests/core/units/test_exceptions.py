@@ -1,12 +1,16 @@
 from __future__ import annotations
+from commodex.core.units.config import conversion_policy as _test_conversion_policy
+import commodex.core.units.heat_content as _domain_heat_content
+import commodex.core.units.analytical_basis as _domain_analytical_basis
+import commodex.core.units.thermodynamics as _domain_thermodynamics
 
 from decimal import Decimal
 import subprocess
 import sys
 import unittest
 
-import core.units as cu
-from core.units import (
+import commodex.core.units as cu
+from commodex.core.units import (
     AmbiguousUnitError,
     BatteryMaterialAssay,
     BulkOreAssay,
@@ -63,19 +67,17 @@ from core.units import (
     triangulate_fx_rate,
     ureg,
 )
-from core.units.converters.petroleum import (
-    LiquidApplicability,
-    LiquidProduct,
-    LiquidProductSpec,
-    LiquidState,
-    constant_coefficient_liquid_method,
-    infer_liquid_reference_density,
-)
-from core.units.converters.viscosity import DomainError as ViscosityDomainError
+from commodex.core.units.assays.energy.petroleum import LiquidApplicability as LiquidApplicability
+from commodex.core.units.assays.energy.petroleum import LiquidProduct as LiquidProduct
+from commodex.core.units.assays.energy.petroleum import LiquidProductSpec as LiquidProductSpec
+from commodex.core.units.assays.energy.petroleum import LiquidState as LiquidState
+from commodex.core.units.assays.energy.petroleum import constant_coefficient_liquid_method as constant_coefficient_liquid_method
+from commodex.core.units.assays.energy.petroleum import infer_liquid_reference_density as infer_liquid_reference_density
+from commodex.core.units.conversions import DomainError as ViscosityDomainError
 
 
 class TestDomainExceptionHierarchy(unittest.TestCase):
-    """Verify MRO, package re-exports, and end-to-end raising across core.units."""
+    """Verify MRO, package re-exports, and end-to-end raising across commodex.core.units."""
 
     def test_all_requested_exceptions_exported_and_inherit_commodity_unit_error(self) -> None:
         expected_classes = (
@@ -174,6 +176,7 @@ class TestDomainExceptionHierarchy(unittest.TestCase):
         with self.assertRaises(MissingAssayError):
             convert_viscosity(Q_(10.0, "centipoise"), "centistokes")
 
+    @_test_conversion_policy('research')
     def test_missing_reference_conditions_error(self) -> None:
         # Geometric gas volume to energy without reference_conditions
         with self.assertRaises(MissingReferenceConditionsError):
@@ -210,7 +213,7 @@ class TestDomainExceptionHierarchy(unittest.TestCase):
             niso4.dmt_to_lce(Q_(10.0, "dmt"))
 
         # Passing DGE GallonEquivalent into gge_to_energy
-        dge = cu.energy_to_dge(Q_(1.0, "MMBtu_it"), "NIST_HB44", basis="LHV")
+        dge = _domain_heat_content.energy_to_dge(Q_(1.0, "MMBtu_it"), "NIST_HB44", basis="LHV")
         with self.assertRaises(IncompatibleCommodityError):
             gge_to_energy(dge)
 
@@ -250,7 +253,7 @@ class TestDomainExceptionHierarchy(unittest.TestCase):
 
         # Conflicting semantic target unit tag in moisture conversion (wet_to_dry targeting wmt)
         with self.assertRaises(IncompatibleAnalyticalBasisError):
-            cu.wet_to_dry_mass(Q_(100.0, "kg"), moisture_pct=10.0, target_unit="wmt")
+            _domain_analytical_basis.wet_to_dry_mass(Q_(100.0, "kg"), moisture_pct=10.0, target_unit="wmt")
 
         # MaterialComposition non-gravimetric projection (MOLAR -> DRY)
         comp = MaterialComposition(components={"CH4": Decimal("0.95")}, basis=CompositionBasis.MOLAR)
@@ -299,7 +302,7 @@ class TestDomainExceptionHierarchy(unittest.TestCase):
 
         # Real-gas solver out-of-domain physical state (negative pressure)
         with self.assertRaises(InvalidPhysicalStateError) as ctx:
-            cu.solve_z_factor(Q_(-50.0, "kPa"), Q_(300.0, "K"), 0.60)
+            _domain_thermodynamics.solve_z_factor(Q_(-50.0, "kPa"), Q_(300.0, "K"), 0.60)
         self.assertIsInstance(ctx.exception, SolverDomainError)
 
     def test_conversion_convergence_error(self) -> None:
@@ -361,7 +364,7 @@ class TestDomainExceptionHierarchy(unittest.TestCase):
 
     def test_registry_frozen_error_in_isolated_subprocess(self) -> None:
         code = """
-import core.units as cu
+import commodex.core.units as cu
 cu.freeze_registry()
 assert cu.is_registry_frozen()
 try:

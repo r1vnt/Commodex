@@ -2,8 +2,8 @@
 from decimal import Decimal as D, localcontext, getcontext, ROUND_HALF_EVEN, ROUND_HALF_UP
 import math
 import pytest
-import core.units as u
-from core.units.precision import decimal_precision
+import commodex.core.units as u
+from commodex.core.units.precision import decimal_precision as decimal_precision
 
 
 @pytest.mark.parametrize("magnitude", [D('1e-250'),D('1e250'),D('1e-25'),D('1e25'),D(0),D('-1e-25')])
@@ -42,7 +42,7 @@ def test_float_overflow_is_rejected_while_finite_decimal_extremes_remain_represe
 
 
 def test_decimal_affine_temperature_compatibility_preserves_precision_and_inverse():
-    from core.units.registry import _DecimalOffsetConverter
+    from commodex.core.units.registry import _DecimalOffsetConverter
     converter = _DecimalOffsetConverter(1, 273.15)
     value = D('25.123456789012345678901234')
     assert converter.from_reference(converter.to_reference(value)) == value

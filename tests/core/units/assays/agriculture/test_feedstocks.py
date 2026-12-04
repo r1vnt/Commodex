@@ -1,4 +1,7 @@
 """Grain ethanol yield, DDGS, density and gross crush economics regressions."""
+import commodex.core.units.assays.agriculture.feedstocks as _domain_assays_agriculture_feedstocks
+import commodex.core.units.agricultural_specs as _domain_agricultural_specs
+import commodex.core.units.conversions as _domain_conversions
 
 from dataclasses import replace
 from decimal import Decimal
@@ -6,9 +9,9 @@ import unittest
 
 import pint
 
-from core.units import agricultural_specs as a
-from core.units import conversions as c
-from core.units.registry import ureg
+from commodex.core.units import agricultural_specs as a
+from commodex.core.units import conversions as c
+from commodex.core.units.registry import ureg as ureg
 
 
 class EthanolFeedstockAssayTests(unittest.TestCase):
@@ -17,7 +20,7 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
         self.assertFalse(set(a.__all__) - vars(a).keys())
         for name in ("EthanolFeedstockAssay", "create_ethanol_feedstock_context", "convert_ethanol_feedstock"):
             self.assertIn(name, a.__all__)
-        for assay, bushel_unit in ((a.EthanolFeedstockAssay.us_corn_ethanol(), "bushel_corn"), (a.EthanolFeedstockAssay.wheat_ethanol(), "bushel_wheat")):
+        for assay, bushel_unit in ((_domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol(), "bushel_corn"), (_domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.wheat_ethanol(), "bushel_wheat")):
             for count in (100.0, Decimal("100.123456789")):
                 with self.subTest(feedstock=assay.feedstock, count=count):
                     mass = assay.bushels_to_feedstock_mass(count)
@@ -30,7 +33,7 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
                         self.assertIsInstance(back, Decimal)
 
     def test_ethanol_and_ddgs_reference_yields_and_inverse(self):
-        for assay in (a.EthanolFeedstockAssay.us_corn_ethanol(), a.EthanolFeedstockAssay.wheat_ethanol()):
+        for assay in (_domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol(), _domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.wheat_ethanol()):
             for magnitude in (1.0, Decimal("1")):
                 feed = ureg.Quantity(magnitude * (Decimal(str(assay.bushel_weight_lb)) if isinstance(magnitude, Decimal) else assay.bushel_weight_lb), "lb")
                 ethanol = assay.feedstock_mass_to_ethanol_volume(feed)
@@ -44,13 +47,13 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
                 one_tonne = ureg.Quantity(magnitude, "mt")
                 litres = assay.feedstock_mass_to_ethanol_volume(one_tonne).to("liter").magnitude
                 self.assertAlmostEqual(float(litres), assay.ethanol_litres_per_mt_feedstock, places=4)
-        no_ddgs = replace(a.EthanolFeedstockAssay.us_corn_ethanol(), ddgs_lb_per_bushel=0)
+        no_ddgs = replace(_domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol(), ddgs_lb_per_bushel=0)
         self.assertEqual(no_ddgs.feedstock_mass_to_ddgs_mass(ureg.Quantity(1, "mt")).magnitude, 0)
         with self.assertRaises(ValueError):
             no_ddgs.ddgs_mass_to_feedstock_mass(ureg.Quantity(1, "mt"))
 
     def test_ethanol_density_is_separate_from_feedstock_yield(self):
-        assay = a.EthanolFeedstockAssay.us_corn_ethanol()
+        assay = _domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol()
         for magnitude in (1.0, Decimal("1")):
             ethanol = ureg.Quantity(magnitude, "m^3")
             mass = assay.ethanol_volume_to_mass(ethanol)
@@ -58,13 +61,13 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
             self.assertAlmostEqual(float(assay.ethanol_mass_to_volume(mass).magnitude), 1)
             if isinstance(magnitude, Decimal):
                 self.assertIsInstance(mass.magnitude, Decimal)
-            feed = a.convert_ethanol_feedstock(ethanol, "mt", assay=assay)
+            feed = _domain_agricultural_specs.convert_ethanol_feedstock(ethanol, "mt", assay=assay)
             self.assertNotAlmostEqual(float(feed.magnitude), float(mass.magnitude))
-            direct = a.convert_ethanol_feedstock(ethanol, "kg", assay=assay, mode="ethanol_vol_to_mass")
+            direct = _domain_agricultural_specs.convert_ethanol_feedstock(ethanol, "kg", assay=assay, mode="ethanol_vol_to_mass")
             self.assertAlmostEqual(float(direct.magnitude), 789)
 
     def test_crush_margin_and_breakeven_prices(self):
-        assay = a.EthanolFeedstockAssay.us_corn_ethanol()
+        assay = _domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol()
         for grain, ethanol, ddgs in ((4.5, 2.0, 150.0), (Decimal("4.5"), Decimal("2"), Decimal("150"))):
             margin = assay.gross_crush_margin_usd_per_bushel(grain, ethanol, ddgs)
             self.assertAlmostEqual(float(margin), 2.475)
@@ -79,23 +82,23 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
         self.assertLess(assay.gross_crush_margin_usd_per_bushel(10, 1, 0), 0)
 
     def test_modes_context_rates_and_quote_router(self):
-        assay = a.EthanolFeedstockAssay.us_corn_ethanol()
+        assay = _domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol()
         for magnitude in (100.0, Decimal("100")):
             feed = ureg.Quantity(magnitude, "mt")
             for forward, reverse, target in (("feedstock_to_ethanol", "ethanol_to_feedstock", "gallon"), ("feedstock_to_ddgs", "ddgs_to_feedstock", "mt")):
-                changed = a.convert_ethanol_feedstock(feed, target, assay=assay, mode=forward)
-                restored = a.convert_ethanol_feedstock(changed, "mt", assay=assay, mode=reverse)
+                changed = _domain_agricultural_specs.convert_ethanol_feedstock(feed, target, assay=assay, mode=forward)
+                restored = _domain_agricultural_specs.convert_ethanol_feedstock(changed, "mt", assay=assay, mode=reverse)
                 self.assertAlmostEqual(float(restored.magnitude), 100)
-            rate = a.convert_ethanol_feedstock(ureg.Quantity(magnitude, "mt/day"), "gallon/hour", assay=assay)
-            back = a.convert_ethanol_feedstock(rate, "mt/day", assay=assay)
+            rate = _domain_agricultural_specs.convert_ethanol_feedstock(ureg.Quantity(magnitude, "mt/day"), "gallon/hour", assay=assay)
+            back = _domain_agricultural_specs.convert_ethanol_feedstock(rate, "mt/day", assay=assay)
             self.assertAlmostEqual(float(back.magnitude), 100)
-            quote = c.convert_commodity_quote(ureg.Quantity(magnitude, "USD/mt"), "EUR/gallon", assay=assay, rates={"EUR": Decimal("0.9")})
-            inverse = c.convert_commodity_quote(quote, "USD/mt", assay=assay, rates={"EUR": Decimal("0.9")})
+            quote = _domain_conversions.convert_commodity_quote(ureg.Quantity(magnitude, "USD/mt"), "EUR/gallon", assay=assay, rates={"EUR": Decimal("0.9")})
+            inverse = _domain_conversions.convert_commodity_quote(quote, "USD/mt", assay=assay, rates={"EUR": Decimal("0.9")})
             self.assertAlmostEqual(float(inverse.magnitude), 100)
-        self.assertEqual(a.convert_ethanol_feedstock(ureg.Quantity(100, "kg"), "kg", assay=assay).magnitude, 100)
+        self.assertEqual(_domain_agricultural_specs.convert_ethanol_feedstock(ureg.Quantity(100, "kg"), "kg", assay=assay).magnitude, 100)
 
     def test_validation(self):
-        assay = a.EthanolFeedstockAssay.us_corn_ethanol()
+        assay = _domain_assays_agriculture_feedstocks.EthanolFeedstockAssay.us_corn_ethanol()
         invalid = {"feedstock": ("", " ", None), "bushel_weight_lb": (0, float("nan")), "ethanol_gal_per_bushel": (0, -1), "ddgs_lb_per_bushel": (-1, 57), "ethanol_density_kg_per_m3": (649, 951, float("inf"))}
         for field, values in invalid.items():
             for value in values:
@@ -115,7 +118,7 @@ class EthanolFeedstockAssayTests(unittest.TestCase):
         with self.assertRaises(pint.DimensionalityError):
             assay.feedstock_mass_to_ethanol_volume(ureg.Quantity(1, "m^3"))
         with self.assertRaises(ValueError):
-            a.convert_ethanol_feedstock(ureg.Quantity(1, "kg"), "kg", assay=assay, mode="invalid")
+            _domain_agricultural_specs.convert_ethanol_feedstock(ureg.Quantity(1, "kg"), "kg", assay=assay, mode="invalid")
 
 
 if __name__ == "__main__":
@@ -127,10 +130,10 @@ from tests.core.units._family_contracts import cases as _contract_cases
 from tests.core.units._family_contracts import assert_snapshot_and_ownership as _snapshot_contract
 from tests.core.units._family_contracts import assert_physical_or_energy_contract as _physical_contract
 
-@_contract_pytest.mark.parametrize("specimen", _contract_cases('core.units.assays.agriculture.feedstocks'))
+@_contract_pytest.mark.parametrize("specimen", _contract_cases('commodex.core.units.assays.agriculture.feedstocks'))
 def test_feedstocks_immutable_snapshot_and_foreign_registry_contract(specimen):
     _snapshot_contract(specimen)
 
-@_contract_pytest.mark.parametrize("specimen", _contract_cases('core.units.assays.agriculture.feedstocks'))
+@_contract_pytest.mark.parametrize("specimen", _contract_cases('commodex.core.units.assays.agriculture.feedstocks'))
 def test_feedstocks_independent_density_or_missing_factor_contract(specimen):
     _physical_contract(specimen)

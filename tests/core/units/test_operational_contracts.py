@@ -1,4 +1,21 @@
 """Public imports, assay round trips, quote arbitrage and startup lifecycle."""
+import commodex.core.units.registry as _domain_registry
+import commodex.core.units.assays.metals.ores as _domain_assays_metals_ores
+import commodex.core.units.assays.energy.refining as _domain_assays_energy_refining
+import commodex.core.units.heat_content as _domain_heat_content
+import commodex.core.units.assays.metals.battery_materials as _domain_assays_metals_battery_materials
+import commodex.core.units.assays.metals.precious_metals as _domain_assays_metals_precious_metals
+import commodex.core.units.assays.agriculture.livestock as _domain_assays_agriculture_livestock
+import commodex.core.units.assays.agriculture.seafood as _domain_assays_agriculture_seafood
+import commodex.core.units.assays.agriculture.poultry as _domain_assays_agriculture_poultry
+import commodex.core.units.conversions as _domain_conversions
+import commodex.core.units.agricultural_specs as _domain_agricultural_specs
+import commodex.core.units.assays.energy.petroleum as _domain_assays_energy_petroleum
+import commodex.core.units.assays.agriculture.grains as _domain_assays_agriculture_grains
+import commodex.core.units.assays.energy.biofuels as _domain_assays_energy_biofuels
+import commodex.core.units.assays.energy.ngl as _domain_assays_energy_ngl
+import commodex.core.units.assays.agriculture.vegetable_oils as _domain_assays_agriculture_vegetable_oils
+import commodex.core.units.assays.agriculture.softs as _domain_assays_agriculture_softs
 
 from decimal import Decimal
 import inspect
@@ -9,28 +26,38 @@ from unittest.mock import patch
 
 import pint
 
-import core.units as units
-from core.units import agricultural_specs as agricultural
-from core.units import config, conversions, converters, currencies, heat_content, quote_parsing, registry
+import commodex.core.units as units
+from commodex.core.units import agricultural_specs as agricultural
+from commodex.core.units import config
+from commodex.core.units import conversions
+import commodex.core.units.conversions as converters
+from commodex.core.units import currencies
+from commodex.core.units import heat_content
+import commodex.core.units.quote_parser as quote_parsing
+from commodex.core.units import registry
 from tests.core.units.test_agricultural_specs import agricultural_presets
 from tests.core.units.test_registry_compatibility import assay_presets
 
 
 class OperationalContracts(unittest.TestCase):
     def test_public_surface_is_complete_and_unique(self):
-        from core.units import _spec_engine, material_specs, chemical_specs, energy_environment_specs, materials, agricultural_quality, moisture, exceptions, energy_systems, precision, audit
-        from core.units import reference
-        modules = (registry, conversions, agricultural, heat_content, converters, config, currencies, quote_parsing, reference,
-                   _spec_engine, material_specs, chemical_specs, energy_environment_specs, materials, agricultural_quality, moisture, exceptions, energy_systems, precision, audit)
-        expected = {name for module in modules for name in module.__all__}
-        self.assertEqual(set(units.__all__), expected)
-        self.assertEqual(len(units.__all__), len(expected))
-        namespace = {}
-        exec("from core.units import *", namespace)
-        self.assertEqual(set(namespace) - {"__builtins__"}, expected)
-        for module in modules:
-            for name in module.__all__:
-                self.assertIs(namespace[name], getattr(module, name))
+        from importlib import import_module
+        from commodex.units import advanced,experimental
+        names=set()
+        for tier in (units,advanced,experimental):
+            expected=set(tier.__all__)
+            self.assertEqual(len(expected),len(tier.__all__))
+            self.assertFalse(names & expected)
+            names.update(expected)
+            namespace={}
+            exec("from "+tier.__name__+" import *",namespace)
+            self.assertEqual(set(namespace)-{"__builtins__"},expected)
+            for name in expected:
+                value=getattr(tier,name)
+                self.assertIs(namespace[name],value)
+                owner=getattr(value,"__module__",None)
+                if owner and owner.startswith("commodex."):
+                    self.assertIs(value,getattr(import_module(owner),getattr(value,"__name__",name)))
 
     def test_new_units_and_case_sensitive_nuclear_labels(self):
         for source, target, expected in (
@@ -51,7 +78,7 @@ class OperationalContracts(unittest.TestCase):
             restored = units.convert(converted, gauge)
             self.assertAlmostEqual(float(restored.magnitude), 0)
             self.assertEqual(units.Q_(1, absolute).to(neutral).magnitude, 1)
-        units.verify_registry_integrity()
+        _domain_registry.verify_registry_integrity()
 
     def test_every_assay_class_has_a_decimal_round_trip(self):
         # One representative per class; the existing preset suites exhaust the
@@ -59,12 +86,12 @@ class OperationalContracts(unittest.TestCase):
         examples = {}
         for _, assay in list(assay_presets()) + list(agricultural_presets()):
             examples.setdefault(type(assay), assay)
-        examples[conversions.BulkOreAssay] = conversions.BulkOreAssay(moisture_fraction=.08)
-        examples[conversions.RefineryCrudeAssay] = conversions.RefineryCrudeAssay(
-            conversions.CrudeAssay.brent(),
-            (conversions.DistillationCut("whole", 0, 800, 100, 100, .84),),
+        examples[_domain_assays_metals_ores.BulkOreAssay] = _domain_assays_metals_ores.BulkOreAssay(moisture_fraction=.08)
+        examples[_domain_assays_energy_refining.RefineryCrudeAssay] = _domain_assays_energy_refining.RefineryCrudeAssay(
+            _domain_assays_energy_petroleum.CrudeAssay.brent(),
+            (_domain_assays_energy_refining.DistillationCut("whole", 0, 800, 100, 100, .84),),
         )
-        examples[heat_content.HeatContentAssay] = heat_content.HeatContentAssay(ncv=units.Q_(18, "MJ/kg"))
+        examples[_domain_heat_content.HeatContentAssay] = _domain_heat_content.HeatContentAssay(ncv=units.Q_(18, "MJ/kg"))
         expected_classes = {
             value for module in (conversions, agricultural, heat_content)
             for value in vars(module).values()
@@ -72,11 +99,11 @@ class OperationalContracts(unittest.TestCase):
         }
         self.assertEqual(set(examples), expected_classes)
         special_methods = {
-            conversions.BatteryMaterialAssay: ("wmt_to_dmt", "dmt_to_wmt"),
-            conversions.BullionAssay: ("gross_to_fine", "fine_to_gross"),
-            agricultural.LivestockDairyAssay: ("live_to_carcass_mass", "carcass_to_live_mass"),
-            agricultural.SeafoodAssay: ("whole_to_edible", "edible_to_whole"),
-            agricultural.PoultryEggAssay: ("live_to_rtc_mass", "rtc_to_live_mass"),
+            _domain_assays_metals_battery_materials.BatteryMaterialAssay: ("wmt_to_dmt", "dmt_to_wmt"),
+            _domain_assays_metals_precious_metals.BullionAssay: ("gross_to_fine", "fine_to_gross"),
+            _domain_assays_agriculture_livestock.LivestockDairyAssay: ("live_to_carcass_mass", "carcass_to_live_mass"),
+            _domain_assays_agriculture_seafood.SeafoodAssay: ("whole_to_edible", "edible_to_whole"),
+            _domain_assays_agriculture_poultry.PoultryEggAssay: ("live_to_rtc_mass", "rtc_to_live_mass"),
         }
         representatives = {}
         for name in tuple(units.ureg._units):
@@ -95,10 +122,10 @@ class OperationalContracts(unittest.TestCase):
                         original = units.Q_(Decimal("2.5"), "wmt")
                     converted = getattr(assay, forward)(original)
                     restored = getattr(assay, backward)(converted)
-                elif cls is conversions.RefineryCrudeAssay:
+                elif cls is _domain_assays_energy_refining.RefineryCrudeAssay:
                     converted = units.convert(original, "oil_barrel", assay=assay.bulk)
                     restored = units.convert(converted, original.units, assay=assay.bulk)
-                elif cls is conversions.BulkOreAssay:
+                elif cls is _domain_assays_metals_ores.BulkOreAssay:
                     original = units.Q_(Decimal("2.5"), "wmt")
                     converted = units.convert(original, "dmt", assay=assay)
                     restored = units.convert(converted, original.units, assay=assay)
@@ -120,10 +147,10 @@ class OperationalContracts(unittest.TestCase):
         cases = [
             ("EUR/MWh", "USD/MMBtu", None),
             ("p/th", "$/MMBtu", None),
-            ("c/bu", "$/mt", agricultural.GrainAssay.corn_56lb()),
-            ("$/gal", "$/mt", conversions.BiofuelAssay.ethanol()),
-            ("$/gal", "$/mt", conversions.NGLAssay.propane()),
-            ("$/gal", "$/mt", agricultural.OliveOilAssay.extra_virgin_evoo()),
+            ("c/bu", "$/mt", _domain_assays_agriculture_grains.GrainAssay.corn_56lb()),
+            ("$/gal", "$/mt", _domain_assays_energy_biofuels.BiofuelAssay.ethanol()),
+            ("$/gal", "$/mt", _domain_assays_energy_ngl.NGLAssay.propane()),
+            ("$/gal", "$/mt", _domain_assays_agriculture_vegetable_oils.OliveOilAssay.extra_virgin_evoo()),
         ]
         for source, target, assay in cases:
             for amount in (Decimal("125.123456789"), Decimal(0), Decimal(-10)):
@@ -140,11 +167,11 @@ class OperationalContracts(unittest.TestCase):
 
     def test_auto_wrappers_use_master_but_processing_modes_remain_explicit(self):
         cases = (
-            (agricultural.convert_softs, agricultural.SoftsAssay.raw_sugar_no11(), "raw_to_processed"),
-            (agricultural.convert_livestock_dairy, agricultural.LivestockDairyAssay.live_cattle_standard(), "live_to_carcass"),
+            (_domain_agricultural_specs.convert_softs, _domain_assays_agriculture_softs.SoftsAssay.raw_sugar_no11(), "raw_to_processed"),
+            (_domain_agricultural_specs.convert_livestock_dairy, _domain_assays_agriculture_livestock.LivestockDairyAssay.live_cattle_standard(), "live_to_carcass"),
         )
         for converter, assay, mode in cases:
-            with patch.object(conversions, "convert", wraps=conversions.convert) as master:
+            with patch.object(conversions, "convert", wraps=_domain_conversions.convert) as master:
                 result = converter(units.Q_(Decimal(10), "kg"), "g", assay=assay)
                 master.assert_called_once()
                 self.assertEqual(result.magnitude, 10000)
@@ -155,17 +182,17 @@ class OperationalContracts(unittest.TestCase):
     def test_custom_latent_heat_round_trip_and_explicit_crude_calorific_data(self):
         for magnitude in (18., Decimal(18)):
             original = units.Q_(magnitude, "MJ/kg")
-            dry = heat_content.as_received_to_dry(original, 20, kind="ncv", latent_heat_mj_per_kg_water=Decimal("2.5"), method="latent_water")
-            restored = heat_content.dry_to_as_received(dry, 20, kind="ncv", latent_heat_mj_per_kg_water=Decimal("2.5"), method="latent_water")
+            dry = _domain_heat_content.as_received_to_dry(original, 20, kind="ncv", latent_heat_mj_per_kg_water=Decimal("2.5"), method="latent_water")
+            restored = _domain_heat_content.dry_to_as_received(dry, 20, kind="ncv", latent_heat_mj_per_kg_water=Decimal("2.5"), method="latent_water")
             self.assertAlmostEqual(float(restored.magnitude), float(magnitude), places=12)
             self.assertIsInstance(restored.magnitude, type(magnitude))
         for invalid in (-1, 0, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
-                heat_content.dry_to_as_received(units.Q_(18, "MJ/kg"), 20, latent_heat_mj_per_kg_water=invalid)
-        crude = conversions.CrudeAssay.brent()
+                _domain_heat_content.dry_to_as_received(units.Q_(18, "MJ/kg"), 20, latent_heat_mj_per_kg_water=invalid)
+        crude = _domain_assays_energy_petroleum.CrudeAssay.brent()
         with self.assertRaisesRegex(ValueError, "Supply at least one"):
             units.convert(units.Q_(1, "oil_barrel"), "MMBtu", assay=crude)
-        explicit = heat_content.heat_content_from_assay(
+        explicit = _domain_heat_content.heat_content_from_assay(
             crude, ncv=units.Q_(42, "MJ/kg"), density=units.Q_(crude.density_kg_per_m3, "kg/m^3"),
         )
         original = units.Q_(Decimal(1), "oil_barrel")
@@ -179,12 +206,12 @@ class OperationalContracts(unittest.TestCase):
         with self.assertRaises(pint.DimensionalityError):
             units.convert(units.Q_(1, "oil_barrel"), "mt")
         with self.assertRaisesRegex(ValueError, "Supply at least one"):
-            units.convert(units.Q_(1, "kg"), "MJ", assay=agricultural.GrainAssay.corn_56lb())
+            units.convert(units.Q_(1, "kg"), "MJ", assay=_domain_assays_agriculture_grains.GrainAssay.corn_56lb())
         # Tagged pressure dimensionality alone never replaces datum routing.
         with self.assertRaises(ValueError):
             units.convert(units.Q_(-1, "psia"), "psig")
         absolute = units.convert(units.Q_(0, "psig"), "psia")
-        self.assertAlmostEqual(float(absolute.magnitude), conversions.STANDARD_ATMOSPHERE_PSI)
+        self.assertAlmostEqual(float(absolute.magnitude), _domain_conversions.STANDARD_ATMOSPHERE_PSI)
         for magnitude in (Decimal(-1), float("nan"), Decimal("Infinity"), float("-inf")):
             with self.subTest(magnitude=magnitude), self.assertRaises(ValueError):
                 units.convert(units.Q_(magnitude, "kg"), "g")
@@ -193,7 +220,7 @@ class OperationalContracts(unittest.TestCase):
         script = '''
 from decimal import Decimal
 import pint
-import core.units as u
+import commodex.core.units as u
 application = pint.get_application_registry().get()
 u.load_desk_config({
     "currencies": [{"code": "LIFECYCLECCY", "decimals": 8, "symbols": ["LC$"]}],

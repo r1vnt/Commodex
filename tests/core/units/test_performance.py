@@ -1,4 +1,7 @@
 """Opt-in correctness-checked timings, throughput and memory observations."""
+import commodex.core.units.conversions as _domain_conversions
+import commodex.core.units.thermodynamics as _domain_thermodynamics
+import commodex.core.units.registry as _domain_registry
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as D
 import json
@@ -10,8 +13,8 @@ import sys
 import time
 import tracemalloc
 import pytest
-import core.units as u
-from core.units.batch import convert_many
+import commodex.core.units as u
+from commodex.core.units.batch import convert_many as convert_many
 
 pytestmark=pytest.mark.performance
 
@@ -39,10 +42,10 @@ def _operation(name):
         'assay_construction':lambda:u.CrudeAssay.brent(),
         'context_creation':lambda:u.CrudeAssay.brent().as_context(),
         'contextual_conversion':lambda:u.convert(u.Q_(D(100),'bbl'),'kg',assay=u.CrudeAssay.brent()),
-        'fx_triangulation':lambda:u.triangulate_fx_rate({'USD/EUR':D('.9'),'EUR/GBP':D('.8')},'USD','GBP'),
-        'thermodynamic_solver':lambda:u.calculate_z_factor(u.Q_(1000,'kPa'),u.Q_(300,'K'),method='dak'),
-        'serialisation':lambda:u.quantity_to_dict(u.Q_(D('123.45'),'USD/MWh_e'),include_metadata=True),
-        'cache':lambda:u.decompose_quote('USD/kg'),
+        'fx_triangulation':lambda:_domain_conversions.triangulate_fx_rate({'USD/EUR':D('.9'),'EUR/GBP':D('.8')},'USD','GBP'),
+        'thermodynamic_solver':lambda:_domain_thermodynamics.calculate_z_factor(u.Q_(1000,'kPa'),u.Q_(300,'K'),method='dak'),
+        'serialisation':lambda:_domain_registry.quantity_to_dict(u.Q_(D('123.45'),'USD/MWh_e'),include_metadata=True),
+        'cache':lambda:_domain_registry.decompose_quote('USD/kg'),
         'concurrent_conversion':_threaded,
         'multiprocessing':_pool,
     }[name]
@@ -61,7 +64,7 @@ def test_operation_benchmarks(name,request,record_property):
 def test_cold_registry_startup_benchmark(request):
     pytest.importorskip('pytest_benchmark')
     benchmark=request.getfixturevalue('benchmark')
-    result=benchmark.pedantic(lambda:subprocess.run([sys.executable,'-B','-c','import core.units as u; u.verify_registry_integrity()'],capture_output=True,text=True,timeout=30),rounds=3,iterations=1)
+    result=benchmark.pedantic(lambda:subprocess.run([sys.executable,'-B','-c','import commodex.core.units as u; u.verify_registry_integrity()'],capture_output=True,text=True,timeout=30),rounds=3,iterations=1)
     assert result.returncode == 0,result.stderr
 
 

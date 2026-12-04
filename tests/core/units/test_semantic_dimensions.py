@@ -1,12 +1,15 @@
 """Semantic dimensions are an invariant, not merely a .to() runtime check."""
+import commodex.core.units.assays.metals.ores as _domain_assays_metals_ores
+import commodex.core.units.conversions as _domain_conversions
+import commodex.core.units.assays.energy.petcoke as _domain_assays_energy_petcoke
 
 from decimal import Decimal
 import unittest
 
 import pint
 
-import core.units as units
-from core.units import conversions as c
+import commodex.core.units as units
+from commodex.core.units import conversions as c
 
 
 class SemanticDimensionTests(unittest.TestCase):
@@ -30,7 +33,7 @@ class SemanticDimensionTests(unittest.TestCase):
         self.assertEqual(units.Q_(100, "DMTU").to("contained_metal_tonne").magnitude, 1)
 
     def test_wet_dry_contained_and_payable_round_trip(self):
-        assay = c.OreAssay.copper_concentrate()
+        assay = _domain_assays_metals_ores.OreAssay.copper_concentrate()
         original = units.Q_(Decimal(100), "wmt")
         for target in ("dmt", "contained_metal_tonne", "payable_metal_tonne"):
             converted = units.convert(original, target, assay=assay)
@@ -47,19 +50,19 @@ class SemanticDimensionTests(unittest.TestCase):
             with self.assertRaises((ValueError, pint.DimensionalityError)):
                 units.convert(units.Q_(1, "wmt"), target)
         with self.assertRaisesRegex(ValueError, "Payable"):
-            c.convert_bulk_ore(units.Q_(1, "dmt"), "payable_metal_tonne", grade=.25)
-        assay = c.OreAssay.copper_concentrate()
+            _domain_conversions.convert_bulk_ore(units.Q_(1, "dmt"), "payable_metal_tonne", grade=.25)
+        assay = _domain_assays_metals_ores.OreAssay.copper_concentrate()
         with self.assertRaisesRegex(ValueError, "dry-basis"):
             assay.dmt_to_contained_metal(units.Q_(1, "wmt"))
         with self.assertRaisesRegex(ValueError, "Contained-metal"):
-            c.extract_dry_mass_from_contained(units.Q_(1, "dmt"), 25)
+            _domain_conversions.extract_dry_mass_from_contained(units.Q_(1, "dmt"), 25)
         with self.assertRaisesRegex(ValueError, "output unit"):
-            c.extract_contained_metal(units.Q_(1, "dmt"), 25, target_unit="wmt")
+            _domain_conversions.extract_contained_metal(units.Q_(1, "dmt"), 25, target_unit="wmt")
         with self.assertRaisesRegex(ValueError, "output unit"):
-            c.extract_dry_mass_from_contained(units.Q_(1, "contained_metal_tonne"), 25, target_unit="payable_metal_tonne")
+            _domain_conversions.extract_dry_mass_from_contained(units.Q_(1, "contained_metal_tonne"), 25, target_unit="payable_metal_tonne")
 
     def test_semantic_rates_and_fx_quotes(self):
-        assay = c.OreAssay.copper_concentrate()
+        assay = _domain_assays_metals_ores.OreAssay.copper_concentrate()
         for source, target in (("wmt/day", "dmt/hour"), ("USD/wmt", "EUR/contained_metal_tonne")):
             original = units.Q_(Decimal(24), source)
             kwargs = {"rates": {"EUR": Decimal(".9")}} if "USD" in source else {}
@@ -68,7 +71,7 @@ class SemanticDimensionTests(unittest.TestCase):
             self.assertAlmostEqual(float(restored.magnitude), 24, places=10)
 
     def test_thermal_rate_retains_semantic_mass_on_reverse_conversion(self):
-        assay = c.PetcokeAssay.usgc_fuel_grade_65s()
+        assay = _domain_assays_energy_petcoke.PetcokeAssay.usgc_fuel_grade_65s()
         original = units.Q_(Decimal(24), "wmt/day")
         energy = units.convert(original, "MW", assay=assay)
         restored = units.convert(energy, original.units, assay=assay)

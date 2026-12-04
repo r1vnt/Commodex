@@ -1,11 +1,12 @@
 """Generated algebraic and metamorphic tests, independent of implementation paths."""
+import commodex.core.units.registry as _domain_registry
 import math
 from decimal import Decimal as D
 import pytest
 import pint
 pytest.importorskip("hypothesis", reason="Install commodex[dev] for generated property tests")
 from hypothesis import given, strategies as st
-import core.units as u
+import commodex.core.units as u
 
 PAIRS = [("kg", "lb"), ("liter", "bbl"), ("J", "kWh"), ("bar", "Pa"), ("m", "ft"), ("kg/hour", "lb/day")]
 numbers = st.floats(min_value=1e-8, max_value=1e8, allow_nan=False, allow_infinity=False)
@@ -59,7 +60,8 @@ def test_permutation_invariance_of_linear_aggregation(order):
 def test_exhaustive_compatible_pairs_in_the_versioned_unit_catalogue():
     import json
     from collections import defaultdict
-    from core.units.standards import REFERENCE_DIRECTORY,REFERENCE_VERSION
+    from commodex.core.units.standards import REFERENCE_DIRECTORY
+    from commodex.core.units.standards import REFERENCE_VERSION as REFERENCE_VERSION
     rows=json.loads((REFERENCE_DIRECTORY/'units'/REFERENCE_VERSION/'registry_units.json').read_text(encoding='utf-8'))['records']
     groups=defaultdict(list)
     for row in rows:
@@ -70,7 +72,7 @@ def test_exhaustive_compatible_pairs_in_the_versioned_unit_catalogue():
         for source in units:
             for target in units:
                 original=u.Q_(1.25,source)
-                if u.are_convertible(source,target):
+                if _domain_registry.are_convertible(source,target):
                     assert original.to(target).to(source).magnitude == pytest.approx(1.25,rel=2e-12)
                 else:
                     with pytest.raises(pint.DimensionalityError): original.to(target)
