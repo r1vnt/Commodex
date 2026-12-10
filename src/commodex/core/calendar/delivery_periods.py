@@ -22,6 +22,11 @@ from .periods.weights.base import calculate_period_weight
 
 _EPOCH_UTC = UTCTimestamp(datetime(1970, 1, 1, 0, 0, tzinfo=timezone.utc))
 
+
+def list_delivery_conventions():
+    """Names of built-in research models; these are not verified market definitions."""
+    return tuple(sorted(_SYNTHETIC_CONVENTIONS))
+
 _SYNTHETIC_CONVENTIONS: dict[str, dict[str, Any]] = {
     "UK_POWER": dict(
         timezone="Europe/London",

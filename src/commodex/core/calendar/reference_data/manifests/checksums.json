@@ -343,6 +343,10 @@
       "sha256": "0790c7ba86d61e99346809a9b34217d9a9c0c1ff879014674bd9b4754907dd91"
     },
     {
+      "path": "verification_cases/ice_brent_expiry.json",
+      "sha256": "281743f77cf01ec42061b7003e5f8b9a55fa30cf1432a5bbc9d572464680059e"
+    },
+    {
       "path": "verification_cases/physical_delivery.json",
       "sha256": "0b4ebd7fbe4d2e410a047297def0584109ddeaa2b404d6869d478411ffbcf32e"
     },

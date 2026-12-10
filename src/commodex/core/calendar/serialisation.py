@@ -35,12 +35,13 @@ from .lifecycle.enums import (ContractEventType, EventApplicability, EventResolu
 from .rolling.enums import ROLL_ENUMS
 from .periods.enums import PERIOD_ENUMS
 from .prompts import enums as prompt_enums
+from .settlement_calendars import SETTLEMENT_ENUMS
 _PROMPT_SERIAL_ENUMS=tuple(value for value in vars(prompt_enums).values() if isinstance(value,type)
     and issubclass(value,prompt_enums.CalendarEnum) and value.__module__==prompt_enums.__name__)
 _SERIAL_ENUMS = ALL_CALENDAR_ENUMS + (MarketType, MarketRelationship, CoverageState, ActivityType, AuctionEventType,
     MarketSessionState, TimeBasis, ContractEventType, EventApplicability, EventResolutionStatus, InstrumentType,
     SettlementMethod, PositionSide, TemporalPrecision, AnchorType, EventRelationship, AmendmentPolicy,
-    CutoffType, BoundaryPolicy, LifecycleWindowType, LifecycleCompleteness, LifecycleState) + ROLL_ENUMS + PERIOD_ENUMS + _PROMPT_SERIAL_ENUMS
+    CutoffType, BoundaryPolicy, LifecycleWindowType, LifecycleCompleteness, LifecycleState) + ROLL_ENUMS + PERIOD_ENUMS + SETTLEMENT_ENUMS + _PROMPT_SERIAL_ENUMS
 from .exceptions import (BackendUnavailableError, InvalidCalendarPayloadError, InvalidSchemaVersionError,
     ReferenceDataIntegrityError, TimezoneVersionMismatchError, UnsupportedSerialisationError)
 
@@ -140,8 +141,8 @@ def _record_types():
     modules += (delivery_periods, period_fixings,period_quotational)
     from .physical import common as physical_common, load_profiles, nominations, windows, compliance_periods
     modules += (physical_common,load_profiles,nominations,windows,compliance_periods)
-    from . import reference, reference_adapters
-    modules += (reference,reference_adapters)
+    from . import reference, reference_adapters, settlement_calendars
+    modules += (reference,reference_adapters,settlement_calendars)
     result = {f"{cls.__module__}.{cls.__qualname__}": cls for module in modules for cls in vars(module).values()
               if isinstance(cls, type) and not cls.__name__.startswith("_") and is_dataclass(cls) and cls.__dataclass_params__.frozen and cls.__module__ == module.__name__}
     result[f"{PersistenceContext.__module__}.{PersistenceContext.__qualname__}"] = PersistenceContext

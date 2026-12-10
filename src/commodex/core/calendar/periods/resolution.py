@@ -202,7 +202,9 @@ def _relative(tenor,profile,context):
             if profile.monthly_resolution=='most_liquid':raise MissingPeriodContextError('Liquidity prompt must be selected externally with point-in-time observations.')
             allowed={'eligible':{'valid','eligible','listed','active','tradable'},'listed':{'listed','active','tradable'},'active':{'active','tradable'}}[profile.monthly_resolution]
             chain=tuple(sorted((c for c in context.contract_chain if getattr(getattr(c,'status',None),'value',getattr(c,'status',None)) in allowed
-                and getattr(c,'as_of',None) is not None and c.as_of<=context.as_of and t.tenor_to_date_range(c.tenor).end>label),key=lambda c:t.tenor_to_date_range(c.tenor).start))
+                and getattr(c,'as_of',None) is not None and c.as_of<=context.as_of and t.tenor_to_date_range(c.tenor).end>label
+                and (getattr(c,'first_listing_at',None) is None or c.first_listing_at<=context.reference_timestamp)
+                and (getattr(c,'last_trade_at',None) is None or context.reference_timestamp<c.last_trade_at)),key=lambda c:t.tenor_to_date_range(c.tenor).start))
             if offset<1 or len(chain)<offset:raise MissingPeriodContextError('Insufficient explicit eligible contract maturities.')
             record=chain[offset-1]
             if getattr(record,'as_of',None) is None or record.as_of>context.as_of or getattr(record,'is_projected',False) and not context.allow_projected:

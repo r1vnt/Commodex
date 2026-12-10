@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "scope": "Calendar v1 engine sign-off. Research delivery/assessment models remain labelled unverified. Official ICE date fixtures verify only the listed dates/events, not full market compliance.",
+  "coverage": {
+    "line_percent": 100,
+    "branch_percent": 100,
+    "rounded_percentages_accepted": false
+  },
+  "criteria": [
+    {
+      "id": "sessions.regular",
+      "description": "Regular label, permissions and local/UTC boundaries",
+      "tests": [
+        "tests/core/calendar/test_sessions.py::test_state_timeline_and_independent_permissions"
+      ]
+    },
+    {
+      "id": "sessions.overnight",
+      "description": "Prior/following-date assignment and DST",
+      "tests": [
+        "tests/core/calendar/test_sessions.py::test_overnight_and_multi_day_mapping_including_internal_gaps",
+        "tests/core/calendar/test_sessions.py::test_dst_elapsed_duration_and_explicit_boundary_resolution"
+      ]
+    },
+    {
+      "id": "sessions.special",
+      "description": "Closures, early close and interruptions",
+      "tests": [
+        "tests/core/calendar/test_sessions.py::test_overrides_closure_reopening_early_close_late_open_and_scope",
+        "tests/core/calendar/test_sessions.py::test_interruptions_order_cancel_only_halts_and_remaining_duration"
+      ]
+    },
+    {
+      "id": "contracts.dates",
+      "description": "Independent LTD/FND/LND and separate expiry semantics",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_ice_brent_dates_match_independent_published_table",
+        "tests/core/calendar/test_contract_lifecycle.py::test_date_only_cannot_become_an_elapsed_expiry",
+        "tests/core/calendar/test_contract_lifecycle.py::test_override_conflicts_supersession_and_original_value_checks"
+      ]
+    },
+    {
+      "id": "business.offsets",
+      "description": "Positive, negative, zero and anchor treatment",
+      "tests": [
+        "tests/core/calendar/test_business_days.py::test_offsets_do_not_pre_roll_and_zero_policy_is_explicit",
+        "tests/core/calendar/test_business_days.py::test_offsets_match_independent_scalar_enumeration"
+      ]
+    },
+    {
+      "id": "periods.absolute",
+      "description": "Month, quarter, year, cross-year season and leap February",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_absolute_tenors_and_leap_february",
+        "tests/core/calendar/test_pricing_periods.py::test_seasons_are_profile_data_and_cross_year_boundaries_are_preserved"
+      ]
+    },
+    {
+      "id": "periods.relative",
+      "description": "Explicit relative month, weekend and balance policies",
+      "tests": [
+        "tests/core/calendar/test_pricing_periods.py::test_relative_month_policy_is_explicit_and_calendar_displacement_is_not_fixed_days",
+        "tests/core/calendar/test_pricing_periods.py::test_balance_of_month_excludes_current_day_without_rolling_an_empty_balance",
+        "tests/core/calendar/test_pricing_periods.py::test_spot_and_weekends_need_actual_product_policies"
+      ]
+    },
+    {
+      "id": "periods.prompt_roll",
+      "description": "M1 and M2 immediately before/at declared boundary",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_listed_m1_and_m2_roll_at_the_explicit_last_trade_boundary"
+      ]
+    },
+    {
+      "id": "periods.validation",
+      "description": "Aliases, context and unsupported notation",
+      "tests": [
+        "tests/core/calendar/test_pricing_periods.py::test_existing_tenor_parser_is_reused",
+        "tests/core/calendar/test_pricing_periods.py::test_tomorrow_next_requires_a_contractual_window"
+      ]
+    },
+    {
+      "id": "physical.gas",
+      "description": "Regional winter/summer, adjacency and gas-month boundary",
+      "tests": [
+        "tests/core/calendar/physical/test_gas_days.py::test_eu_and_uk_boundaries_are_independent_of_midnight",
+        "tests/core/calendar/physical/test_gas_days.py::test_gas_period_boundaries_and_balancing_slots"
+      ]
+    },
+    {
+      "id": "physical.dst",
+      "description": "23/24/25 hours, half/quarter hours and distinct folds",
+      "tests": [
+        "tests/core/calendar/physical/test_power_delivery.py::test_gb_elapsed_settlement_acceptance_cases",
+        "tests/core/calendar/physical/test_power_delivery.py::test_repeated_local_hour_has_distinct_absolute_instants_and_folds"
+      ]
+    },
+    {
+      "id": "physical.peak",
+      "description": "Baseload partition and explicitly declared delivery holidays",
+      "tests": [
+        "tests/core/calendar/physical/test_power_delivery.py::test_named_peak_and_offpeak_partition_the_explicit_baseload",
+        "tests/core/units/test_physical_delivery.py::test_delivery_holidays_apply_only_when_declared_by_the_product"
+      ]
+    },
+    {
+      "id": "physical.energy",
+      "description": "10 MW and independent variable MW-hour sum",
+      "tests": [
+        "tests/core/units/test_physical_delivery.py::test_ten_megawatts_integrates_actual_delivery_hours",
+        "tests/core/calendar/physical/test_load_profiles.py::test_variable_rates_integrate_each_absolute_interval"
+      ]
+    },
+    {
+      "id": "physical.gas_basis",
+      "description": "Fixed 1000 therms versus continuous therms/day",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_long_gas_day_fixed_therms_and_continuous_flow"
+      ]
+    },
+    {
+      "id": "physical.billing",
+      "description": "Partial month capacity proration and tonnes-per-lot notional",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_partial_month_capacity_and_price_per_tonne_notional"
+      ]
+    },
+    {
+      "id": "physical.other",
+      "description": "Nominations, laycan and storage transitions",
+      "tests": [
+        "tests/core/calendar/physical/test_nominations.py::test_local_d_minus_one_nomination_and_elapsed_gate_closure_are_distinct",
+        "tests/core/calendar/physical/test_shipping_windows.py::test_laycan_inclusive_end_is_converted_once_to_half_open_bound",
+        "tests/core/calendar/physical/test_operational_windows.py::test_storage_operation_and_facility_are_explicit"
+      ]
+    },
+    {
+      "id": "fixings.calendars",
+      "description": "Distinct assessment dates, holidays and rolled-date collisions",
+      "tests": [
+        "tests/core/calendar/test_fixing_schedules.py::TestHolidayRollingCollisionAndWeights::test_holiday_rolling_retains_scheduled_and_adjusted_dates_and_handles_collisions",
+        "tests/core/calendar/test_fixing_schedules.py::TestPRASeriesFallbackDeliverySeparationAndSerialisation::test_pra_series_calendars_keyed_by_provider_and_series_with_lag_and_fallback"
+      ]
+    },
+    {
+      "id": "fixings.partial",
+      "description": "15/22 fixed, full denominator, unequal weights",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_average_price_workflow_keeps_twenty_two_contractual_weights",
+        "tests/core/calendar/test_fixing_schedules.py::TestMonthlyEqualScheduleAndPartialAsOfStates::test_monthly_22_observations_partial_as_of_states_and_denominators",
+        "tests/core/calendar/test_fixing_schedules.py::TestHolidayRollingCollisionAndWeights::test_unequal_volume_and_day_count_weights_diverge_from_counts"
+      ]
+    },
+    {
+      "id": "fixings.availability",
+      "description": "Late and missing observation availability",
+      "tests": [
+        "tests/core/calendar/test_fixing_periods.py::test_elapsed_fixings_are_not_automatically_known_prices",
+        "tests/core/calendar/test_fixing_periods.py::test_missing_fixings_stay_in_contractual_denominator_unless_exclusion_is_authorised"
+      ]
+    },
+    {
+      "id": "fixings.corrections",
+      "description": "Original/republication and reception/recording cutoffs",
+      "tests": [
+        "tests/core/calendar/test_fixing_schedules.py::TestMonthlyEqualScheduleAndPartialAsOfStates::test_late_observation_and_correction_after_valuation_as_of"
+      ]
+    },
+    {
+      "id": "history.effective",
+      "description": "Effective date and contract-month applicability",
+      "tests": [
+        "tests/core/calendar/test_reference.py::test_expiry_version_is_selected_by_contract_month_before_calculation",
+        "tests/core/calendar/test_reference.py::test_packaged_session_preserves_opening_when_only_close_changes"
+      ]
+    },
+    {
+      "id": "history.ingestion",
+      "description": "Public versus Commodex system replay",
+      "tests": [
+        "tests/core/calendar/test_reference.py::test_public_knowledge_does_not_require_that_the_notice_was_already_ingested",
+        "tests/core/calendar/test_v1_workflows.py::test_reference_notice_is_available_at_publication_not_one_tick_later"
+      ]
+    },
+    {
+      "id": "history.overrides",
+      "description": "Targeted changes and equal-priority conflicts",
+      "tests": [
+        "tests/core/calendar/test_reference.py::test_session_override_is_targeted_to_one_date",
+        "tests/core/calendar/test_reference.py::test_equal_priority_conflicts_are_rejected_instead_of_order_dependent"
+      ]
+    },
+    {
+      "id": "history.projection",
+      "description": "Projected dates retained in earlier reconstructions",
+      "tests": [
+        "tests/core/calendar/test_historical.py::test_scenario_5_future_unconfirmed_holiday_explicit_projected_status",
+        "tests/core/calendar/test_reference.py::test_projected_rules_do_not_silently_fall_back_to_confirmed_predecessors"
+      ]
+    },
+    {
+      "id": "history.coverage",
+      "description": "Clear errors for missing historical data and validity gaps",
+      "tests": [
+        "tests/core/calendar/test_historical.py::test_scenario_6_missing_historical_data_raises_in_strict_mode",
+        "tests/core/calendar/test_reference.py::test_validity_is_half_open_and_unknown_publication_is_explicit"
+      ]
+    },
+    {
+      "id": "workflow.power",
+      "description": "Public Q1 -> baseload -> hours -> MWh",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_power_workflow_q1_2027"
+      ]
+    },
+    {
+      "id": "workflow.futures",
+      "description": "Public M1 -> contract month -> lifecycle",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_futures_workflow_resolves_m1_before_lifecycle_dates"
+      ]
+    },
+    {
+      "id": "workflow.average",
+      "description": "Public monthly schedule -> historical fixed/outstanding weights",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_average_price_workflow_keeps_twenty_two_contractual_weights"
+      ]
+    },
+    {
+      "id": "conventions.examples",
+      "description": "Every default delivery/assessment model has an executable example",
+      "tests": [
+        "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+        "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+        "tests/core/calendar/test_v1_workflows.py::test_release_inventory_cannot_silently_omit_a_shipped_convention"
+      ]
+    },
+    {
+      "id": "release.mutation",
+      "description": "Actual boundary, duration and publication source mutants",
+      "tests": [
+        "tests/core/calendar/test_v1_release_resilience.py::test_calendar_targeted_source_mutants_are_killed"
+      ]
+    },
+    {
+      "id": "release.performance",
+      "description": "10k/100k/1m exact bounded streaming calculations",
+      "tests": [
+        "tests/core/calendar/test_v1_release_resilience.py::test_million_observation_calendar_stream_is_exact_and_chunked"
+      ]
+    },
+    {
+      "id": "release.concurrency",
+      "description": "Single-flight cache ownership and historical isolation",
+      "tests": [
+        "tests/core/calendar/test_cache.py::test_single_flight_and_invalidation_during_load",
+        "tests/core/calendar/test_cache.py::test_context_dimensions_do_not_collide"
+      ]
+    }
+  ],
+  "conventions": [
+    {
+      "id": "UK_POWER",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "UK_GAS",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "EUROPEAN_POWER",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "EUROPEAN_GAS",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "US_POWER",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "US_GAS",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_builtin_research_convention_has_an_executable_example",
+      "source_fixture": null,
+      "scope": "Synthetic convenience model, not a verified market convention."
+    },
+    {
+      "id": "PLATTS.DATED_BRENT",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "PLATTS.JKM_DES",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "ARGUS.TTF_DA",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "ARGUS.FREIGHT_WEEKLY",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "ICIS.TTF_HEREN",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "FASTMARKETS.LITHIUM_WEEKLY",
+      "classification": "research",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_each_default_assessment_series_has_a_documented_research_example",
+      "source_fixture": null,
+      "scope": "Synthetic assessment model; official provider schedule verification remains a coverage backlog item."
+    },
+    {
+      "id": "ICE.BRENT.LTD_FND_LND.DATE_CASES",
+      "classification": "production",
+      "documented_example": "tests/core/calendar/test_v1_workflows.py::test_ice_brent_dates_match_independent_published_table",
+      "source_fixture": "src/commodex/core/calendar/reference_data/verification_cases/ice_brent_expiry.json",
+      "scope": "Source-checked date cases only. Complete product/venue, expiry timestamp and historical source availability are not certified."
+    }
+  ]
+}

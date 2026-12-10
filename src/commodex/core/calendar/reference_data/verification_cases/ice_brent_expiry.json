@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "fixture_id": "ICE.BRENT.EXPIRY.SOURCE_CHECKED.2026-12-10",
+  "source": {
+    "issuer": "ICE Futures Europe",
+    "url": "https://www.ice.com/products/219/brent-crude-futures/expiry",
+    "document": "Brent Crude Futures 219 — Expiry Details",
+    "retrieved_date": "2026-12-10",
+    "published_at": null,
+    "publication_precision": "unknown"
+  },
+  "verification_status": "source_checked",
+  "independent_expected_values": true,
+  "scope": "Literal published LTD/FND/LND dates. No assertion of full venue calendar, expiry timestamp, historical information availability or regulatory compliance.",
+  "cases": [
+    {
+      "contract_month": "2027-02-01",
+      "last_trade_date": "2026-12-30",
+      "first_notice_date": "2026-12-30",
+      "last_notice_date": "2026-12-30"
+    },
+    {
+      "contract_month": "2027-03-01",
+      "last_trade_date": "2027-01-29",
+      "first_notice_date": "2027-01-29",
+      "last_notice_date": "2027-01-29"
+    },
+    {
+      "contract_month": "2027-04-01",
+      "last_trade_date": "2027-02-26",
+      "first_notice_date": "2027-02-26",
+      "last_notice_date": "2027-02-26"
+    },
+    {
+      "contract_month": "2027-08-01",
+      "last_trade_date": "2027-06-30",
+      "first_notice_date": "2027-06-30",
+      "last_notice_date": "2027-06-30"
+    },
+    {
+      "contract_month": "2028-04-01",
+      "last_trade_date": "2028-02-29",
+      "first_notice_date": "2028-02-29",
+      "last_notice_date": "2028-02-29"
+    }
+  ]
+}

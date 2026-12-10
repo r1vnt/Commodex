@@ -79,7 +79,7 @@ _PERIODS=('PricingPeriod','PricingPeriodContext','PricingPeriodProfile','Deliver
     'validate_period_weights','register_pricing_period_profile','get_pricing_period_profile','list_pricing_period_profiles',
     'get_pricing_period_as_of','get_pricing_period_coverage','validate_pricing_period','explain_pricing_period',
     'resolve_pricing_periods_batch','parse_pricing_periods_batch','calculate_period_weights_batch')
-_DELIVERY=('resolve_delivery_period','parse_period','delivery_schedule','get_period_delivery_hours','get_period_delivery_intervals','get_period_elapsed_seconds',
+_DELIVERY=('resolve_delivery_period','parse_period','delivery_schedule','list_delivery_conventions','get_period_delivery_hours','get_period_delivery_intervals','get_period_elapsed_seconds',
     'get_period_delivery_day_count','get_period_peakload_hours','get_period_offpeak_hours','get_period_capacity_hours','get_period_energy_weight')
 _FIXINGS=('ScheduledFixing','FixingSchedule','PricingObservation','InMemoryPricingObservationProvider','PriceReference',
     'FixingAvailabilityState','HolidayTreatment','HolidayCollisionPolicy','FixingWeightingBasis','AssessmentSeriesSpec',
@@ -93,7 +93,11 @@ _PHYSICAL=('DeliveryConvention','DeliveryInterval','DeliverySchedule','build_del
     'NominationRule','resolve_nomination_deadline','PhysicalWindow','resolve_storage_period','resolve_production_period')
 _REFERENCE=('ReferenceSource','ReferenceRecord','ReferenceLedger','ReferenceResolution','load_reference_records','load_packaged_reference_ledger','lookup_reference_rule')
 _REFERENCE_ADAPTERS=('ReferenceCalculation','resolve_reference_session','calculate_reference_expiry','resolve_reference_delivery_convention','resolve_reference_fixing_schedule')
-__all__ = (*_EXCHANGE, *_MARKET, *_TENORS, *_PROMPTS, *_CYCLES, *_LIFECYCLE, *_EXPIRY, *_LIFECYCLE_BATCH, *_ROLLING,*_PERIODS,*_DELIVERY,*_FIXINGS,*_PHYSICAL,*_REFERENCE,*_REFERENCE_ADAPTERS)
+_SETTLEMENT=('SettlementAnchorKind','SettlementCountingBasis','SettlementEventType','LatePublicationPolicy',
+    'SettlementAnchor','SettlementLagRule','SettlementRuleSpec','SettlementPaymentEvent','SettlementSchedule',
+    'resolve_settlement_anchor','resolve_payment_date','resolve_final_cash_settlement','resolve_invoice_due_date',
+    'generate_settlement_schedule','generate_periodic_swap_settlement_schedule','resolve_reference_settlement_rule')
+__all__ = (*_EXCHANGE, *_MARKET, *_TENORS, *_PROMPTS, *_CYCLES, *_LIFECYCLE, *_EXPIRY, *_LIFECYCLE_BATCH, *_ROLLING,*_PERIODS,*_DELIVERY,*_FIXINGS,*_PHYSICAL,*_REFERENCE,*_REFERENCE_ADAPTERS,*_SETTLEMENT)
 
 
 def __getattr__(name):
@@ -112,6 +116,7 @@ def __getattr__(name):
     elif name in _PHYSICAL: module = '.physical'
     elif name in _REFERENCE: module = '.reference'
     elif name in _REFERENCE_ADAPTERS: module = '.reference_adapters'
+    elif name in _SETTLEMENT: module = '.settlement_calendars'
     else: raise AttributeError(name)
     value = getattr(import_module(module, __name__), name)
     globals()[name] = value

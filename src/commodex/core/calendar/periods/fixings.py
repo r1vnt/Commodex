@@ -782,6 +782,13 @@ def generate_fixing_schedule(
         )
 
     total_w = sum((decimal(f.weight) for f in fixings), Decimal(0)) if fixings else Decimal(0)
+    sources=period.provenance
+    if series_spec is not None:
+        from ..types import CalendarProvenance
+        source=series_spec.provenance or CalendarProvenance(source_id=series_spec.series_id,
+            source_name='Commodex assessment model',verification_status=series_spec.verification_status,
+            notes=('Research model; provider-published schedule has not been independently verified.',))
+        sources=sources+(source,)
     return FixingSchedule(
         f"{period.period_id}:fixings",
         period.period_id,
@@ -790,7 +797,7 @@ def generate_fixing_schedule(
         period.as_of,
         is_projected=period.is_projected,
         calendar_versions=period.calendar_versions + (() if calendar_version is None else (calendar_version,)),
-        provenance=period.provenance,
+        provenance=sources,
         weighting_basis=w_basis,
         total_weight=total_w if (w_basis is not None or weights is not None) else None,
         price_reference=p_ref,
