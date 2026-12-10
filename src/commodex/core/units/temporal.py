@@ -320,9 +320,7 @@ class ThermalEnergyResult:
     efficiency: Decimal | None = None
 
     def to_electrical(self, *, efficiency: Decimal | float | int | str) -> pint.Quantity:
-        eta = _pos_dec(efficiency, "efficiency")
-        if eta > 1:
-            raise ValueError("Thermal conversion efficiency must lie in (0, 1].")
+        eta = _electrical_efficiency(efficiency)
         return self.quantity * (eta if isinstance(self.quantity.magnitude, Decimal) else float(eta))
 
 
@@ -359,6 +357,13 @@ def _dec(value: Any, label: str = "value") -> Decimal:
             raise ValueError(f"{label} must be finite.")
         return Decimal(str(value))
     raise TypeError(f"{label} must be Decimal, int, float, or str; got {type(value).__name__}.")
+
+
+def _electrical_efficiency(efficiency: Any) -> Decimal:
+    eta = _pos_dec(efficiency, "efficiency")
+    if eta > 1:
+        raise ValueError("Thermal conversion efficiency must lie in (0, 1].")
+    return eta
 
 
 def _pos_dec(value: Any, label: str = "value") -> Decimal:
@@ -424,15 +429,18 @@ def power_to_energy(
         if schedule is None or not hasattr(schedule, "intervals"):
             raise MissingReferenceConditionsError("Variable MW profiles require a calendar schedule with inspectable intervals.")
         intervals = tuple(schedule.intervals)
+        if not intervals:
+            raise ValueError("mw_profile schedule intervals cannot be empty.")
         if len(mw_profile) != len(intervals):
             raise ValueError(f"mw_profile length ({len(mw_profile)}) must match interval count ({len(intervals)}).")
-        total = reg.Quantity(Decimal(0), dst_u)
+        total_mag = Decimal(0)
         for iv, p_val in zip(intervals, mw_profile):
             qty = p_val if isinstance(p_val, pint.Quantity) else reg.Quantity(_dec(p_val, "mw"), parse_unit("MW", registry=reg))
             validate_registry_quantity(qty, registry=reg)
             dur = reg.Quantity(float(_interval_hours(iv)) if not isinstance(qty.magnitude, Decimal) else _interval_hours(iv), "hour")
-            total = total + (qty * dur).to(dst_u)
-        return total
+            term = (qty * dur).to(dst_u)
+            total_mag += Decimal(str(term.magnitude))
+        return reg.Quantity(total_mag, dst_u)
 
     qty = power if isinstance(power, pint.Quantity) else reg.Quantity(_dec(power, "power"), parse_unit("MW", registry=reg))
     validate_registry_quantity(qty, registry=reg)
@@ -460,11 +468,8 @@ def thermal_power_to_energy(
         )
     hrs = _extract_hours(schedule, hours) if mwth_profile is None else sum((_interval_hours(iv) for iv in schedule.intervals), Decimal(0))
     raw_energy = power_to_energy(thermal_power, schedule, hours=hrs, mw_profile=mwth_profile, target_unit=target_unit)
-    eta = _pos_dec(efficiency, "efficiency") if efficiency is not None else None
+    eta = _electrical_efficiency(efficiency) if efficiency is not None else None
     if target_output == "electrical":
-        assert eta is not None
-        if eta > 1:
-            raise ValueError("Thermal efficiency must lie in (0, 1].")
         scaled = raw_energy * (eta if isinstance(raw_energy.magnitude, Decimal) else float(eta))
         return ThermalEnergyResult(quantity=scaled, is_thermal=False, elapsed_hours=hrs, efficiency=eta)
     return ThermalEnergyResult(quantity=raw_energy, is_thermal=True, elapsed_hours=hrs, efficiency=eta)
@@ -671,10 +676,11 @@ def peak_power_intervals_to_value(
     mwh_u = parse_unit("MWh", registry=reg)
     mw_u = parse_unit("MW", registry=reg)
 
-    total_mwh = reg.Quantity(Decimal(0), mwh_u)
+    total_mwh_mag = Decimal(0)
     total_hrs = Decimal(0)
     total_val_dec = Decimal(0)
-    qty_val: pint.Quantity | None = None
+    qty_val_mag: Decimal | None = None
+    qty_unit: pint.Unit | None = None
 
     for iv, mw_item, p_item in zip(intervals, mws, prices):
         hrs = _interval_hours(iv)
@@ -682,18 +688,22 @@ def peak_power_intervals_to_value(
         mw_q = mw_item if isinstance(mw_item, pint.Quantity) else reg.Quantity(_dec(mw_item, "mw"), mw_u)
         validate_registry_quantity(mw_q, registry=reg)
         e_q = (mw_q * reg.Quantity(hrs if isinstance(mw_q.magnitude, Decimal) else float(hrs), "hour")).to(mwh_u)
-        total_mwh = total_mwh + e_q
         e_mag = Decimal(str(e_q.magnitude))
+        total_mwh_mag += e_mag
         if isinstance(p_item, pint.Quantity):
             validate_registry_quantity(p_item, registry=reg)
             contrib = p_item * (e_mag if isinstance(p_item.magnitude, Decimal) else float(e_mag))
-            qty_val = contrib if qty_val is None else (qty_val + contrib)
+            if qty_unit is None:
+                qty_unit = contrib.units
+                qty_val_mag = Decimal(str(contrib.magnitude))
+            else:
+                qty_val_mag = qty_val_mag + Decimal(str(contrib.to(qty_unit).magnitude))  # type: ignore[operator]
         else:
             total_val_dec += e_mag * _dec(p_item, "price_per_mwh")
 
     return PeakDeliveryValuation(
-        total_energy=total_mwh,
-        total_value=qty_val if qty_val is not None else total_val_dec,
+        total_energy=reg.Quantity(total_mwh_mag, mwh_u),
+        total_value=reg.Quantity(qty_val_mag, qty_unit) if qty_val_mag is not None else total_val_dec,
         interval_count=n,
         total_hours=total_hrs,
     )

@@ -38,6 +38,8 @@ def day_measure(period,intervals,*,calendar=None,kind='calendar',as_of=None):
                 else:
                     from ...trading_days import is_trading_day
                     eligible=is_trading_day(label,calendar,as_of=as_of or period.as_of)
+                from ...historical import HistoricalArithmeticResult
+                if isinstance(eligible,HistoricalArithmeticResult):eligible=eligible.value
             if eligible:
                 left,right=max(a,interval.start),min(b,interval.end)
                 if left<right:result+=Fraction(microseconds(right-left),microseconds(b-a))

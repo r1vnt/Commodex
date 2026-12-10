@@ -98,7 +98,7 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
     clean_source.mkdir()
     for directory in ("src", "tests"):
         shutil.copytree(repository_root / directory, clean_source / directory, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for filename in ("pyproject.toml", "pylock.toml", "MANIFEST.in", "requirements.txt"):
+    for filename in ("pyproject.toml", "pylock.toml", "MANIFEST.in", "requirements.txt", "README.md"):
         shutil.copyfile(repository_root / filename, clean_source / filename)
     if importlib.util.find_spec("build.__main__") is not None:
         build_cmd = [sys.executable, "-B", "-m", "build", "--no-isolation", "--outdir", str(output)]
@@ -135,14 +135,17 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
     for artifact, label in ((wheel, "wheel"), (source, "sdist")):
         target = tmp_path / label
         installed = subprocess.run(
-            [sys.executable, "-B", "-m", "pip", "install", "--no-index", "--no-deps", "--no-build-isolation", "--target", str(target), str(artifact)],
+            [sys.executable, "-B", "-m", "pip", "install", "--no-cache-dir", "--no-index", "--no-deps", "--no-build-isolation", "--target", str(target), str(artifact)],
             capture_output=True,
             text=True,
             timeout=120,
         )
         assert installed.returncode == 0, installed.stdout + installed.stderr
+        # Reuse installed dependency directories, including user-site packages,
+        # while -I excludes PYTHONPATH and the checkout from the smoke process.
+        dependency_paths = [path for path in sys.path if Path(path).name == "site-packages"]
         code = (
-            "import sys; sys.path.insert(0,"
+            "import sys; sys.path.extend(" + repr(dependency_paths) + "); sys.path.insert(0,"
             + repr(str(target))
             + "); from pathlib import Path; import commodex.units as u; import commodex.core.units as cu; "
             + "assert Path(cu.__file__).is_relative_to(Path("
@@ -150,7 +153,10 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
             + ")); from commodex.units.advanced import verify_registry_integrity, reference_records; "
             + "verify_registry_integrity(); assert u.CrudeAssay.brent().sulfur_percentage == .4; assert len(reference_records('natural_gas')) == 9"
         )
-        checked = subprocess.run([sys.executable, "-B", "-c", code], cwd=tmp_path, capture_output=True, text=True, timeout=30)
+        smoke = tmp_path / "calendar_installed_smoke.py"
+        shutil.copyfile(repository_root / "tests/calendar_installed_smoke.py", smoke)
+        code += "; import runpy; runpy.run_path(" + repr(str(smoke)) + ", run_name='__main__')"
+        checked = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=tmp_path, capture_output=True, text=True, timeout=60)
         assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
@@ -158,7 +164,7 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
 def test_editable_installation_resolves_back_to_source(tmp_path, repository_root):
     target = tmp_path / "editable"
     result = subprocess.run(
-        [sys.executable, "-B", "-m", "pip", "install", "--no-index", "--no-deps", "--no-build-isolation", "--target", str(target), "-e", str(repository_root)],
+        [sys.executable, "-B", "-m", "pip", "install", "--no-cache-dir", "--no-index", "--no-deps", "--no-build-isolation", "--target", str(target), "-e", str(repository_root)],
         capture_output=True,
         text=True,
         timeout=120,

@@ -196,7 +196,7 @@
     },
     {
       "path": "manifests/coverage.json",
-      "sha256": "1257f9ed332cb04bcb2164b3d82b7c207126f3e00050da787b3531d7c66a2dad"
+      "sha256": "c4d70247412c040d0d33ff51a4cc4df99af44f5654b5e86f74bf12f58f5f3e90"
     },
     {
       "path": "manifests/rule_catalogue.json",

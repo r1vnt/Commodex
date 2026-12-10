@@ -254,44 +254,51 @@ def from_rule_result(result, *, calendar_id, calendar_version, provenance=(), as
         timezone=result.context.get("timezone") if timezone is None else timezone, definition_hash=result.definition_hash)
 
 
-def from_historical_reconstruction(reconstruction, value, *, calculation_method, parameters=None):
-    from .versioning import ReconstructedCalendar
+def from_historical_reconstruction(reconstruction, value, *, calculation_method, effective_date=None, parameters=None):
+    """Audit the current historical resolver at an explicit effective date.
+
+    Amendments live in immutable calendar versions; their publication availability
+    and precedence are captured separately from the selected version's recorded time.
+    """
+    from .historical import HistoricalCalendar
     from .policies import _sources
-    if not isinstance(reconstruction, ReconstructedCalendar):
-        raise TypeError("Expected ReconstructedCalendar.")
-    sources = merge_provenance(p for p in _sources(reconstruction.calendar.definition, reconstruction.effective_date) if p is not None)
+    from .versioning import resolve_overrides
+    if not isinstance(reconstruction, HistoricalCalendar):
+        raise TypeError("Expected HistoricalCalendar.")
+    if type(effective_date) is not date:
+        raise TypeError("An explicit effective_date is required.")
+    view = reconstruction.resolve(effective_date)
+    definition = getattr(view, "definition", view)
+    sources = merge_provenance(p for p in _sources(definition, effective_date) if p is not None)
     ids = tuple(dict.fromkeys(source.source_id for source in sources))
-    version = reconstruction.version
-    trace = [CalculationStep(0, "historical_reconstruction", {"effective_date": reconstruction.effective_date},
-        {"published_as_of": reconstruction.as_of, "recorded_as_of": reconstruction.recorded_as_of,
-         "effective_from": version.effective_from, "effective_to": version.effective_to,
-         "published_at": version.published_at, "recorded_at": version.recorded_at,
-         "history_hash": reconstruction.history_hash, "content_hash": version.content_hash,
-         "include_unpublished": reconstruction.include_unpublished, "allow_projected": reconstruction.allow_projected},
-        {"calendar_id": version.calendar_id, "version_id": version.version_id}, version.calendar_id, version.version_id, ids)]
-    applied = {(r.metadata.calendar_id, r.metadata.version_id) for r in reconstruction.amendments}
-    for record in reconstruction._records:
-        if record.kind != "override":
-            continue
-        meta = record.metadata
-        selected = (meta.calendar_id, meta.version_id) in applied
-        reason = "selected_by_temporal_precedence" if selected else "not_selected_in_this_temporal_context"
-        trace.append(CalculationStep(len(trace), "historical_override", parameters={"amendment_id": meta.version_id,
-            "calendar_id": meta.calendar_id, "published_at": meta.published_at, "recorded_at": meta.recorded_at,
-            "effective_from": meta.effective_from, "effective_to": meta.effective_to, "desk": record.desk,
-            "priority": record.priority, "content_hash": meta.content_hash}, calendar_id=meta.calendar_id,
-            calendar_version=record.target_version_id, status="applied" if selected else "rejected", reason=reason))
-    trace.append(CalculationStep(len(trace), calculation_method, {"effective_date": reconstruction.effective_date},
-        {} if parameters is None else parameters, value, version.calendar_id, version.version_id, ids))
-    warnings = () if reconstruction.recorded_as_of <= reconstruction.as_of else ("Explicit later recorded_as_of: hindsight/backfill reconstruction.",)
-    if not sources:
-        warnings = (*warnings, "No publisher/source provenance was recorded for this calendar definition.")
-    return create_result(value, calendar_id=version.calendar_id, calendar_version=version.version_id,
+    cutoff = reconstruction.as_of
+    recorded = reconstruction.recorded_as_of or cutoff
+    version = definition.version
+    metadata = next((r.version for r in reconstruction.history.records if r.version.version_id == version), None) if reconstruction.history else None
+    trace = [CalculationStep(0, "historical_reconstruction", {"effective_date": effective_date},
+        {"published_as_of": None if cutoff is None else cutoff.value,
+         "recorded_as_of": None if recorded is None else recorded.value,
+         "version_metadata": metadata}, {"calendar_id": definition.calendar_id, "version_id": version},
+         definition.calendar_id, version, ids)]
+    eligible = tuple(ov for ov in definition.overrides if ov.effective_date == effective_date
+        and (cutoff is None or ov.published_at is not None and ov.published_at <= cutoff))
+    applied = resolve_overrides(eligible, as_of=cutoff)
+    for override in eligible:
+        selected = override in applied
+        trace.append(CalculationStep(len(trace), "historical_override",
+            parameters={"amendment_id": override.reason, "published_at": override.published_at},
+            calendar_id=definition.calendar_id, calendar_version=version,
+            status="applied" if selected else "rejected", reason="publication_and_revision_precedence"))
+    trace.append(CalculationStep(len(trace), calculation_method, {"effective_date": effective_date},
+        {} if parameters is None else parameters, value, definition.calendar_id, version, ids))
+    warnings = tuple(sorted(reconstruction.warnings))
+    if recorded is not None and cutoff is not None and recorded > cutoff:
+        warnings = (*warnings, "Explicit later recorded_as_of: hindsight/backfill reconstruction.")
+    return create_result(value, calendar_id=definition.calendar_id, calendar_version=version,
         calculation_method=calculation_method, calculation_trace=trace, provenance=sources,
-        as_of=reconstruction.as_of, is_projected=version.status not in {CalendarStatus.CONFIRMED, CalendarStatus.REVISED},
-        definition_hash=reconstruction.calendar.definition_hash, warnings=warnings,
-        timezone=getattr(reconstruction.calendar.definition, "timezone", None),
-        applied_overrides=tuple(record.payload for record in reconstruction.amendments if isinstance(record.payload, ct.CalendarOverride)))
+        as_of=cutoff, is_projected=reconstruction.is_projected,
+        definition_hash=definition.definition_hash(), warnings=warnings,
+        timezone=definition.timezone, applied_overrides=applied)
 
 
 def verify_result_integrity(result, expected_hash=None):

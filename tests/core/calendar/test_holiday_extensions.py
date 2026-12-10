@@ -205,7 +205,7 @@ def test_invalid_substitution_outputs_and_policies_are_rejected():
         h.apply_substitution(CHRISTMAS, 'custom', custom=lambda day, mask, blocked: day + timedelta(days=367))
     with pytest.raises(TypeError):
         h.apply_substitution(CHRISTMAS, 'custom', custom=lambda *args: datetime(2027, 12, 27))
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         h.HolidayRule('x', 'X', month=1, day=1, allow_observed_overlap=1)
     with pytest.raises(ValueError):
         h.HolidayDayEffect(CHRISTMAS, True, True, True, (), 'invalid', False)

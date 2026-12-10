@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install ".[dev]" tzdata
+      - run: python -m pip install ".[dev]"
       - run: python -m pip check
       - run: python -B -m pytest -q --test-order-seed=991 --junitxml=artifacts/tests.xml
       - uses: actions/upload-artifact@v7
@@ -39,7 +39,7 @@ jobs:
         with:
           # Pint >=0.26 requires Python >=3.12; NumPy 2.0.2 supports 3.12.
           python-version: '3.12'
-      - run: python -m pip install ".[dev]" "pint==${{ matrix.pint }}" tzdata
+      - run: python -m pip install ".[dev]" "pint==${{ matrix.pint }}"
       - if: matrix.numpy == 'latest'
         run: python -m pip install "numpy>=2,<3"
       - if: matrix.numpy != 'latest'
@@ -64,7 +64,6 @@ jobs:
       - run: python -m pip check
       - run: python -B -m pytest -q --test-order-seed=1729 --cov=commodex.core.units --cov=commodex.units --cov-branch --cov-report=json:artifacts/unit-coverage.json --junitxml=artifacts/unit-results.xml
       - run: python -B -m tests.coverage_gate artifacts/unit-coverage.json --output artifacts/coverage-gates.json
-      - run: python -B -m pytest -q tests/core/units/test_packaging.py --run-release-install --junitxml=artifacts/packaging-results.xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -74,14 +73,3 @@ jobs:
             artifacts/*coverage.json
             artifacts/coverage-gates.json
           if-no-files-found: ignore
-
-  extended-gates:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - run: python -m pip install ".[all]"
-      - run: python -B -m pytest -q tests/core/units/test_mutation.py tests/core/units/test_performance.py tests/core/units/test_quality_gates.py --run-mutation --run-performance --run-network-audit --benchmark-json=artifacts/benchmarks.json

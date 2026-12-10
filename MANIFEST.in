@@ -1,4 +1,4 @@
-include pyproject.toml pylock.toml requirements.txt
+include pyproject.toml pylock.toml requirements.txt README.md
 recursive-include tests *.py *.json
 include tests/core/units/reference_data/standards/NIST-LICENSE.txt
 recursive-include src/commodex/core/units/reference_data *.json *.xml

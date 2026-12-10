@@ -220,12 +220,14 @@ def test_shared_reference_forward_resolution_and_expansion_limit():
 def test_json_schema_allowlist():
     schema = s.json_schema()
     assert schema["additionalProperties"] is False
-    validator = pytest.importorskip("jsonschema")
+    import jsonschema
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
     document = s.to_dict((definition(), interval(), policy_profile()))
-    validator.validate(document, schema)
+    validator.validate(document)
     document["value"] = {"type": "record", "name": "os.system", "fields": {}}
-    with pytest.raises(validator.ValidationError):
-        validator.validate(document, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        validator.validate(document)
 
 
 def test_csv_roundtrip_sessions_and_index_tampering():

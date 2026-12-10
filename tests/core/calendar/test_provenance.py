@@ -10,12 +10,13 @@ import pytest
 from commodex.core.calendar import provenance as p
 from commodex.core.calendar import types as ct
 from commodex.core.calendar.config import compile_configuration
-from commodex.core.calendar.date_rules import SequenceRule, MonthOffsetRule, FixedDayOfMonthRule, BusinessDayOffsetRule, RuleContext
+from commodex.core.calendar.date_rules import SequenceRule, MonthOffsetRule, FixedDayOfMonthRule, BusinessDayOffsetRule, RuleContext, evaluate_rule
 from commodex.core.calendar.enums import CalendarStatus as Status, VerificationStatus as Verification
 from commodex.core.calendar.exceptions import HistoricalDataUnavailableError, InvalidCalendarPayloadError, ReferenceDataIntegrityError
 from commodex.core.calendar.policies import CalendarCalculator, RESEARCH, shift_date
 from commodex.core.calendar.registry import CalendarRegistry
-from commodex.core.calendar.versioning import CalendarHistory, CalendarVersion, calendar_content_hash
+from commodex.core.calendar.versioning import CalendarVersionHistory
+from commodex.core.calendar.historical import HistoricalCalendar
 
 
 DAY = date(2027, 1, 4)
@@ -169,7 +170,7 @@ def test_policy_calculator_audits_actual_reads_and_scoped_amendments():
 
 def test_declarative_rules_preserve_calculation_order_and_parameters():
     rule = SequenceRule((MonthOffsetRule(-1), FixedDayOfMonthRule(25), BusinessDayOffsetRule(-3)))
-    native = rule.evaluate(date(2027, 3, 1), context=RuleContext(as_of=ct.UTCTimestamp(ASOF)))
+    native = evaluate_rule(rule, date(2027, 3, 1), context=RuleContext(as_of=ct.UTCTimestamp(ASOF)), return_result=True)
     audited = p.from_rule_result(native, calendar_id="CUSTOM.AUDIT", calendar_version="1", provenance=[source()])
     assert audited.value == date(2027, 2, 22)
     assert len(audited.calculation_trace) == len(native.trace) + 1
@@ -179,27 +180,35 @@ def test_declarative_rules_preserve_calculation_order_and_parameters():
 
 
 def test_historical_audit_records_both_axes_and_known_applied_rejected_amendments():
-    calendar = configured()
-    ledger = CalendarHistory()
-    meta = CalendarVersion(calendar.calendar_id, "1", date(2027, 1, 1), None, PUB, PUB + timedelta(days=1), None,
-        Status.CONFIRMED, calendar_content_hash(calendar))
-    ledger.append_version(meta, calendar)
-    close = ct.CalendarOverride(DAY, "Closed", published_at=ct.UTCTimestamp(PUB))
-    override_meta = CalendarVersion(calendar.calendar_id, "CLOSE", DAY, date(2027, 1, 5), PUB,
-        PUB + timedelta(days=2), None, Status.CONFIRMED, calendar_content_hash(close))
-    ledger.append_override(override_meta, close, target_version_id="1")
-    opening = ct.CalendarOverride(DAY, "Desk open", override_type="reopening", published_at=ct.UTCTimestamp(PUB))
-    ledger.append_override(replace(override_meta, version_id="DESK", recorded_at=PUB + timedelta(days=3), content_hash=calendar_content_hash(opening)),
-        opening, target_version_id="1", desk="A")
-    reconstruction = ledger.reconstruct_calendar(calendar.calendar_id, DAY, as_of=ASOF, recorded_as_of=ASOF + timedelta(days=1), desk="A")
-    audited = p.from_historical_reconstruction(reconstruction, reconstruction.is_business_day(DAY), calculation_method="is_business_day")
+    calendar = ct.CalendarDefinition("CUSTOM.AUDIT", "Audit fixture", ct.CalendarType.BUSINESS,
+        "UTC", weekmask=ct.WeekMask.MON_FRI, provenance=source(), valid_from=date(2027, 1, 1),
+        holiday_rules=(), session_templates=(), overrides=(), valid_to=None, version="1")
+    close = ct.CalendarOverride(DAY, "CLOSE", published_at=ct.UTCTimestamp(PUB), amendment_version="0")
+    opening = ct.CalendarOverride(DAY, "DESK", override_type="reopening", published_at=ct.UTCTimestamp(PUB + timedelta(days=1)), amendment_version="1")
+    future = ct.CalendarOverride(DAY, "FUTURE", published_at=ct.UTCTimestamp(ASOF + timedelta(days=1)), amendment_version="2")
+    calendar = replace(calendar, overrides=(close, opening, future))
+    ledger = CalendarVersionHistory(calendar.calendar_id).append_version(calendar,
+        recorded_at=PUB + timedelta(days=3), published_at=PUB)
+    reconstruction = HistoricalCalendar(ledger, as_of=ASOF, recorded_as_of=ASOF + timedelta(days=1))
+    audited = p.from_historical_reconstruction(reconstruction, reconstruction.is_business_day(DAY),
+        effective_date=DAY, calculation_method="is_business_day")
     historical = audited.calculation_trace[0]
     assert historical.parameters["recorded_as_of"] == ASOF + timedelta(days=1)
     assert historical.parameters["published_as_of"] == ASOF
     assert "hindsight/backfill" in audited.warnings[0]
     statuses = {step.parameters["amendment_id"]: step.status for step in audited.calculation_trace if step.method == "historical_override"}
     assert statuses == {"CLOSE": "rejected", "DESK": "applied"}
+    assert "FUTURE" not in audited.to_json()
     assert p.verify_result_integrity(audited)
+    assert p.result_from_json(audited.to_json()) == audited
+    early = HistoricalCalendar(ledger, as_of=PUB, recorded_as_of=ASOF)
+    assert not early.is_business_day(DAY)
+    early_audit = p.from_historical_reconstruction(early, False, effective_date=DAY,
+        calculation_method="is_business_day")
+    assert {step.parameters["amendment_id"] for step in early_audit.calculation_trace
+        if step.method == "historical_override"} == {"CLOSE"}
+    with pytest.raises(HistoricalDataUnavailableError):
+        HistoricalCalendar(ledger, as_of=ASOF, recorded_as_of=PUB).is_business_day(DAY)
 
 
 def test_timezone_database_attribution_is_an_observation_not_verification():

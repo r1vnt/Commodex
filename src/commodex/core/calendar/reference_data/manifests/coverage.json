@@ -6,6 +6,165 @@
   "environmental_unit_references": 30,
   "independently_verified_schedules": 0,
   "officially_verified_schedules": 0,
-  "calendar_activities": ["trading", "holidays", "clearing", "settlement", "pricing", "interruptions", "historical_amendments"],
-  "note": "Engine capabilities and reference-data coverage are independent. Bundled identities are discovery candidates."
+  "calendar_activities": [
+    "trading",
+    "holidays",
+    "clearing",
+    "settlement",
+    "pricing",
+    "interruptions",
+    "historical_amendments"
+  ],
+  "note": "Engine capabilities and reference-data coverage are independent. Bundled identities are discovery candidates unless explicitly listed with source_checked or verified status in support_table.",
+  "documented_routes": {
+    "futures_lifecycle": "resolve_pricing_period('M1', context=...) -> get_contract_lifecycle(...) -> get_last_trade_date(...)",
+    "power_delivery": "parse_period(..., convention='UK_POWER', reference_timestamp=..., as_of=...) -> delivery_schedule(..., product='BASELOAD')",
+    "gas_delivery": "parse_period(..., convention='UK_GAS', reference_timestamp=..., as_of=...) -> delivery_schedule(...)",
+    "fixing_to_payment": "generate_monthly_fixing_schedule(...) -> resolve_payment_date(..., spec=..., payment_calendar=..., as_of=..., recorded_as_of=...)"
+  },
+  "support_table": [
+    {
+      "convention_id": "ICE.BRENT.LTD_FND_LND.DATE_CASES",
+      "product_or_commodity": "crude_oil",
+      "activities": ["expiry_dates", "first_notice_date", "last_notice_date"],
+      "coverage_start": "2026-12-30",
+      "coverage_end": "2028-02-29",
+      "source": "https://www.ice.com/products/219/brent-crude-futures/expiry",
+      "verification_status": "source_checked",
+      "projection_status": "confirmed",
+      "limitations": "Source-checked literal LTD/FND/LND dates for listed fixture contract months only; full venue trading/holiday schedules, expiry cutoff timestamps, and historical publication times are not certified."
+    },
+    {
+      "convention_id": "UK_POWER",
+      "product_or_commodity": "electricity",
+      "activities": ["delivery", "period_boundaries", "peakload_partition"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (Europe/London 00:00, Peakload 07:00-19:00 Mon-Fri)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; not a verified Elexon/exchange settlement specification."
+    },
+    {
+      "convention_id": "UK_GAS",
+      "product_or_commodity": "natural_gas",
+      "activities": ["delivery", "period_boundaries"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (Europe/London 05:00 gas day)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; verify contractual gas-day nominations and flow rules against active shipper terms."
+    },
+    {
+      "convention_id": "EUROPEAN_POWER",
+      "product_or_commodity": "electricity",
+      "activities": ["delivery", "period_boundaries", "peakload_partition"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (Europe/Berlin 00:00, Peakload 08:00-20:00 Mon-Fri)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; does not supply regional exchange holidays or auction closures."
+    },
+    {
+      "convention_id": "EUROPEAN_GAS",
+      "product_or_commodity": "natural_gas",
+      "activities": ["delivery", "period_boundaries"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (Europe/Amsterdam 06:00 gas day)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; verify TTF/hub flow conventions independently."
+    },
+    {
+      "convention_id": "US_POWER",
+      "product_or_commodity": "electricity",
+      "activities": ["delivery", "period_boundaries", "peakload_partition"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (America/New_York 00:00, Peakload 07:00-23:00 Mon-Fri)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; does not encode ISO/RTO NERC holiday schedules."
+    },
+    {
+      "convention_id": "US_GAS",
+      "product_or_commodity": "natural_gas",
+      "activities": ["delivery", "period_boundaries"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic research convention (America/Chicago 09:00 gas day)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic convenience model only; verify NAESB pipeline nomination rules independently."
+    },
+    {
+      "convention_id": "PLATTS.DATED_BRENT",
+      "product_or_commodity": "crude_oil",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (Platts Europe/London 16:30)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official S&P Global Platts holiday/publication schedule verification pending."
+    },
+    {
+      "convention_id": "PLATTS.JKM_DES",
+      "product_or_commodity": "lng",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (Platts Asia/Singapore 16:30)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official S&P Global Platts Singapore schedule verification pending."
+    },
+    {
+      "convention_id": "ARGUS.TTF_DA",
+      "product_or_commodity": "natural_gas",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (Argus Europe/London 18:00)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official Argus Media holiday/publication schedule verification pending."
+    },
+    {
+      "convention_id": "ARGUS.FREIGHT_WEEKLY",
+      "product_or_commodity": "freight",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (Argus weekly Friday Europe/London 17:30)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official Argus Media weekly freight schedule verification pending."
+    },
+    {
+      "convention_id": "ICIS.TTF_HEREN",
+      "product_or_commodity": "natural_gas",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (ICIS Europe/London 17:00)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official ICIS Heren methodology schedule verification pending."
+    },
+    {
+      "convention_id": "FASTMARKETS.LITHIUM_WEEKLY",
+      "product_or_commodity": "lithium",
+      "activities": ["pricing", "fixing", "publication_schedule"],
+      "coverage_start": null,
+      "coverage_end": null,
+      "source": "Commodex synthetic assessment clock model (Fastmarkets weekly Thursday Europe/London 16:00)",
+      "verification_status": "synthetic",
+      "projection_status": "synthetic",
+      "limitations": "Synthetic schedule model; official Fastmarkets weekly publication schedule verification pending."
+    }
+  ]
 }

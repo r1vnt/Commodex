@@ -257,6 +257,55 @@
         "tests/core/calendar/test_cache.py::test_single_flight_and_invalidation_during_load",
         "tests/core/calendar/test_cache.py::test_context_dimensions_do_not_collide"
       ]
+    },
+    {
+      "id": "settlement.cutoffs",
+      "description": "Direct and reference settlement preserve public and recorded cutoffs with serialisation audit",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_settlement_both_cutoffs_match_direct_and_reference_and_roundtrip"
+      ]
+    },
+    {
+      "id": "settlement.publication",
+      "description": "Fixing-summary cutoff and timestamp-localised publication anchor",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_fixing_summary_cutoff_and_local_publication_timestamp"
+      ]
+    },
+    {
+      "id": "settlement.final_fixing",
+      "description": "Final scheduled fixing independent of adjusted-date and publication ordering",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_final_fixing_uses_scheduled_order_despite_rolls_and_publications"
+      ]
+    },
+    {
+      "id": "settlement.anchors",
+      "description": "Contractual month, period and last eligible delivery anchors across both schedule APIs",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_delivery_anchor_choices_agree_across_period_and_schedule_families"
+      ]
+    },
+    {
+      "id": "settlement.identity",
+      "description": "Stable contract and payment-leg identities for coincident cashflows",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_schedule_contract_and_payment_leg_ids_are_unique_and_stable"
+      ]
+    },
+    {
+      "id": "settlement.terms",
+      "description": "Explicit contractual terms and named-rule calendar matching",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_production_convenience_paths_require_terms_and_enforce_named_rule"
+      ]
+    },
+    {
+      "id": "settlement.overrides",
+      "description": "Reference-backed rules reject anchor and calendar identity mismatches",
+      "tests": [
+        "tests/core/calendar/test_settlement_review_regressions.py::test_reference_rejects_override_anchor_kind_and_calendar_identity"
+      ]
     }
   ],
   "conventions": [

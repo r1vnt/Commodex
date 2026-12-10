@@ -53,7 +53,7 @@ EXPECTED_ENUM_MEMBERS: dict[type[ce.CalendarEnum], tuple[str, ...]] = {
         "peak_hours", "off_peak_hours", "pricing_days", "calendar_months", "contractual_periods",
     ),
     ce.CalendarCombination: (
-        "intersection", "union", "difference", "symmetric_difference", "k_of_n", "custom",
+        "intersection", "union", "difference", "symmetric_difference", "k_of_n", "exclusive", "majority", "custom",
     ),
     ce.CalendarStatus: (
         "confirmed", "projected", "provisional", "revised", "withdrawn",

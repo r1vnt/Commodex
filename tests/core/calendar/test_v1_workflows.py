@@ -89,6 +89,12 @@ def test_release_inventory_cannot_silently_omit_a_shipped_convention():
     entries={entry['id'] for entry in policy['conventions']}
     assert set(cal.list_delivery_conventions())<=entries
     assert {s.series_id for s in fixing.list_assessment_series()}<=entries
+    coverage=json.loads(files('commodex.core.calendar').joinpath('reference_data','manifests','coverage.json').read_text(encoding='utf-8'))
+    supported={row['convention_id']:row for row in coverage['support_table']}
+    assert entries<=set(supported)
+    assert supported['ICE.BRENT.LTD_FND_LND.DATE_CASES']['verification_status']=='source_checked'
+    assert all(supported[cid]['verification_status']=='synthetic' for cid in cal.list_delivery_conventions())
+    assert set(coverage['documented_routes'])=={'futures_lifecycle','power_delivery','gas_delivery','fixing_to_payment'}
 
 
 def test_absolute_tenors_and_leap_february():

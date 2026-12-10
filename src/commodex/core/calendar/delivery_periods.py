@@ -1,7 +1,7 @@
 """Delivery schedules and period helpers shared cleanly with core/units via duration/interval data."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -12,12 +12,13 @@ from .types import CalendarProvenance, TimeInterval, UTCTimestamp
 from .periods.arithmetic import get_elapsed_period, get_remaining_period
 from .periods.decomposition import iter_decompose_period
 from .periods.enums import PeriodPurpose, WeightingMethod
-from .periods.exceptions import InvalidPricingPeriodError, MissingPeriodContextError
+from .periods.exceptions import InvalidPricingPeriodError, MissingPeriodContextError, IncompatiblePeriodError, HistoricalPeriodCoverageError
 from .periods.profiles import construct_delivery_intervals, operational_boundary, operational_day
 from .periods.registry import get_pricing_period_profile
 from .periods.resolution import resolve_pricing_period
 from .periods.types import DeliveryProfile, PricingPeriod, PricingPeriodContext, PricingPeriodProfile
 from .periods.weights.base import calculate_period_weight
+from .lifecycle.types import instant,content_hash
 
 
 _EPOCH_UTC = UTCTimestamp(datetime(1970, 1, 1, 0, 0, tzinfo=timezone.utc))
@@ -91,6 +92,14 @@ class DeliverySchedule:
     charging_months: Decimal
     as_of: UTCTimestamp | None = None
     provenance: tuple[CalendarProvenance, ...] = ()
+    period: PricingPeriod | None = None
+    reference_timestamp: UTCTimestamp | None = None
+    calendar_versions: tuple[str,...] = ()
+    timezone_version: str | None = None
+    is_projected: bool = False
+    convention_version: str | None = None
+    delivery_profile: DeliveryProfile | None = None
+    warnings: tuple[str,...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "purpose", PeriodPurpose.from_wire(self.purpose))
@@ -99,7 +108,7 @@ class DeliverySchedule:
             object.__setattr__(self, "eligible_intervals", IntervalSet(self.intervals))
 
 
-def _convention_profile(convention: str) -> PricingPeriodProfile:
+def _convention_profile(convention: str) -> PricingPeriodProfile | str:
     key = convention.strip().upper()
     if key in _SYNTHETIC_CONVENTIONS:
         spec = _SYNTHETIC_CONVENTIONS[key]
@@ -120,7 +129,8 @@ def _convention_profile(convention: str) -> PricingPeriodProfile:
                 recorded_at=_EPOCH_UTC,
             ),
         )
-    return get_pricing_period_profile(convention, as_of=_EPOCH_UTC, on_date=_EPOCH_UTC.value.date())
+    # A registered name must use the same versioned resolver as profile=name.
+    return convention
 
 
 def parse_period(
@@ -135,6 +145,9 @@ def parse_period(
     **options,
 ) -> PricingPeriod:
     """Parse an absolute or convention-scoped delivery/pricing period cleanly without importing core/units."""
+    if profile is not None and convention is not None:
+        if (profile.profile_id if isinstance(profile,PricingPeriodProfile) else profile)!=convention:
+            raise InvalidPricingPeriodError('Select one convention/profile identity.')
     if profile is None:
         if convention is not None:
             profile = _convention_profile(convention)
@@ -151,17 +164,20 @@ def parse_period(
                 verification_status="synthetic",
             )
 
-    if isinstance(value, str) and value.strip().upper() in {
-        "SPOT", "CASH", "PROMPT", "TOD", "TOM", "TON", "WD", "ID", "DA", "WE", "NWE",
-        "BOD", "BOW", "BOM", "BOQ", "BOH", "BOS", "BOY", "BOGY", "BALMO",
-    }:
-        if reference_timestamp is None:
-            raise MissingPeriodContextError(f"Relative period token {value!r} requires reference_timestamp.")
-
-    eff_ref = reference_timestamp if reference_timestamp is not None else _EPOCH_UTC
+    eff_ref = reference_timestamp if reference_timestamp is not None else as_of if as_of is not None else _EPOCH_UTC
     eff_as_of = as_of if as_of is not None else (eff_ref if not strict else None)
     if eff_as_of is None:
         raise MissingPeriodContextError("Strict period resolution requires an explicit as_of timestamp.")
+
+    if reference_timestamp is None:
+        from .periods.resolution import parse_pricing_period, _profile
+        from .tenors import RelativeTenor
+        probe_context=PricingPeriodContext(eff_ref,eff_as_of,period_profile=profile,strict=False)
+        probe_profile=_profile(profile,probe_context,options.get('registry'),instant(eff_ref).value.date())
+        parsed=parse_pricing_period(value,context=probe_context,profile=probe_profile)
+        def relative(tenor):
+            return isinstance(tenor,RelativeTenor) or any(relative(child) for child in getattr(tenor,'component_tenors',()))
+        if relative(parsed):raise MissingPeriodContextError('Relative tenors require reference_timestamp; as_of is an information cutoff, not a tenor anchor.')
 
     if isinstance(profile, PricingPeriodProfile) and profile.commodity_id is not None and "commodity_id" not in options:
         options["commodity_id"] = profile.commodity_id
@@ -235,13 +251,20 @@ def delivery_schedule(
     time_windows: tuple[tuple[time, time], ...] | None = None,
     weekdays: tuple[int, ...] | None = None,
     as_of: UTCTimestamp | datetime | None = None,
+    unknown_publication: str = 'raise',
 ) -> DeliverySchedule:
     """Resolve an inspectable :class:`DeliverySchedule` exposing intervals and exact elapsed hours."""
     if not isinstance(period, PricingPeriod):
         raise TypeError("Expected PricingPeriod.")
+    if as_of is not None and instant(as_of)!=period.as_of:
+        raise HistoricalPeriodCoverageError('Rebuild the period and its dependencies to change the information cutoff.')
+    if unknown_publication not in ('raise','include_unpublished'):
+        raise InvalidPricingPeriodError('Choose an explicit eligibility-calendar publication policy.')
     prod_key = str(product).strip().upper()
     if not prod_key:
         raise InvalidPricingPeriodError("product must be non-empty.")
+    aliases={'BASE':'BASELOAD','ALL':'BASELOAD','GAS_DAY':'BASELOAD','PEAK':'PEAKLOAD','OFF_PEAK':'OFFPEAK','OFF-PEAK':'OFFPEAK'}
+    prod_key=aliases.get(prod_key,prod_key)
 
     base_prof = (
         profile
@@ -249,15 +272,28 @@ def delivery_schedule(
         else (period.profile or PricingPeriodProfile(period.profile_id, period.timezone, published_at=_EPOCH_UTC, recorded_at=_EPOCH_UTC, verification_status="synthetic"))
     )
 
-    if prod_key in {"BASELOAD", "GAS_DAY", "ALL"} and not isinstance(profile, DeliveryProfile) and time_windows is None and calendar is None:
+    explicit_profile=profile if isinstance(profile,DeliveryProfile) else profile.delivery_profile if isinstance(profile,PricingPeriodProfile) else None
+    if prod_key not in {'BASELOAD','PEAKLOAD','OFFPEAK'} and explicit_profile is None:
+        raise InvalidPricingPeriodError('Unknown delivery product; custom products require a declared delivery profile.')
+    if base_prof.timezone!=period.timezone:
+        raise IncompatiblePeriodError('Resolve the period under the requested convention before changing delivery timezone.')
+    dp=None;extra_versions=();warnings=()
+    if prod_key=='BASELOAD' and explicit_profile is None and time_windows is None and calendar is None and weekdays is None:
         iv_set = period.eligible_intervals
     else:
-        if isinstance(profile, DeliveryProfile):
-            dp = profile
+        if explicit_profile is not None:
+            dp = explicit_profile
+            if weekdays is not None:dp=replace(dp,weekdays=weekdays)
+            if time_windows is not None:dp=replace(dp,time_windows=time_windows)
         elif prod_key in {"PEAKLOAD", "OFFPEAK"}:
             conv_spec = _SYNTHETIC_CONVENTIONS.get(base_prof.profile_id, {})
-            win = time_windows or conv_spec.get("peak_windows") or ((time(8, 0), time(20, 0)),)
-            wds = weekdays or conv_spec.get("peak_weekdays") or (0, 1, 2, 3, 4)
+            declared=base_prof.delivery_profile
+            win = time_windows if time_windows is not None else conv_spec.get('peak_windows')
+            wds = weekdays if weekdays is not None else conv_spec.get('peak_weekdays')
+            if win is None and declared is not None and declared.kind in ('peakload','offpeak'):
+                win=declared.time_windows
+                if wds is None:wds=declared.weekdays
+            if not win or wds is None:raise MissingPeriodContextError('Peak hours require explicitly configured clock windows and eligible weekdays.')
             dp = DeliveryProfile(
                 profile_id=f"{base_prof.profile_id}.{prod_key}",
                 kind="peakload",
@@ -265,42 +301,47 @@ def delivery_schedule(
                 time_windows=win,
                 eligibility="business" if calendar is not None else "all",
                 calendar_id=period.calendar_id,
-                published_at=_EPOCH_UTC,
-                recorded_at=_EPOCH_UTC,
+                published_at=base_prof.published_at,
+                recorded_at=base_prof.recorded_at,
             )
         else:
             dp = DeliveryProfile(
                 profile_id=f"{base_prof.profile_id}.{prod_key}",
                 kind="baseload",
-                weekdays=weekdays or (0, 1, 2, 3, 4, 5, 6),
+                weekdays=weekdays if weekdays is not None else (0, 1, 2, 3, 4, 5, 6),
+                time_windows=time_windows if time_windows is not None else (),
                 eligibility="business" if calendar is not None else "all",
-                published_at=_EPOCH_UTC,
-                recorded_at=_EPOCH_UTC,
+                published_at=base_prof.published_at,
+                recorded_at=base_prof.recorded_at,
             )
-
-        eff_prof = PricingPeriodProfile(
-            profile_id=base_prof.profile_id,
-            timezone=base_prof.timezone,
-            day_boundary=base_prof.day_boundary,
-            day_label=base_prof.day_label,
-            delivery_profile=dp,
-            published_at=base_prof.published_at or _EPOCH_UTC,
-            recorded_at=base_prof.recorded_at or _EPOCH_UTC,
-            verification_status=base_prof.verification_status,
-        )
+        key=dp.calendar_id or period.calendar_id or 'BUSINESS'
+        calendars={}
+        if calendar is not None:
+            from .historical import bind_calendar
+            calendar=bind_calendar(calendar,as_of=period.as_of,unknown_publication=unknown_publication,allow_projected=period.is_projected)
+            calendars[key]=calendar
+            dp=replace(dp,calendar_id=key,eligibility='business')
+        eff_prof = replace(base_prof,delivery_profile=dp)
         ctx = PricingPeriodContext(
             reference_timestamp=period.reference_timestamp or period.as_of,
-            as_of=as_of or period.as_of,
-            calendars={period.calendar_id or "BUSINESS": calendar} if calendar is not None else {},
+            as_of=period.as_of,
+            calendar_id=key,
+            calendars=calendars,
+            commodity_id=period.commodity_id,product_id=period.product_id,market_id=period.market_id,
+            allow_projected=period.is_projected,unknown_publication=unknown_publication,
             strict=False,
         )
         peak_or_custom = construct_delivery_intervals(period.start, period.end, eff_prof, ctx).intersection(
             period.eligible_intervals
         )
-        if prod_key == "OFFPEAK":
+        if prod_key == "OFFPEAK" and dp.kind!='offpeak':
             iv_set = period.eligible_intervals.difference(peak_or_custom)
         else:
             iv_set = peak_or_custom
+        if calendar is not None:
+            report=calendar.report(None)
+            extra_versions=tuple(f'{identifier}:{version}' for identifier,version in report.calendar_versions if identifier is not None and version is not None)
+            warnings=report.warnings
 
     total_us = sum(((iv.end.value - iv.start.value) // timedelta(microseconds=1) for iv in iv_set), 0)
     with localcontext() as ctx:
@@ -313,7 +354,7 @@ def delivery_schedule(
     months_dec = _count_charging_months(period)
 
     return DeliverySchedule(
-        schedule_id=f"{period.period_id}:{prod_key}",
+        schedule_id='DELIVERY:'+content_hash((period.period_id,prod_key,iv_set,base_prof.version,period.as_of))[:32],
         period_id=period.period_id,
         product=prod_key,
         purpose=period.purpose,
@@ -327,6 +368,10 @@ def delivery_schedule(
         charging_months=months_dec,
         as_of=period.as_of,
         provenance=period.provenance,
+        period=period,reference_timestamp=period.reference_timestamp,
+        calendar_versions=tuple(sorted(set(period.calendar_versions+extra_versions))),
+        timezone_version=period.timezone_version,is_projected=period.is_projected or bool(dp and dp.is_projected),
+        convention_version=base_prof.version,delivery_profile=dp,warnings=tuple(warnings),
     )
 
 

@@ -176,6 +176,8 @@ class FixingSchedule:
             tw = decimal(self.total_weight)
             if tw < 0:
                 raise NegativePeriodWeightError("Total schedule weight must be nonnegative.")
+            if tw != sum((f.weight for f in self.fixings), Decimal(0)):
+                raise InvalidPeriodWeightError("Total schedule weight must equal the contractual fixing weights.")
             object.__setattr__(self, "total_weight", tw)
         if self.price_reference is not None and not isinstance(self.price_reference, PriceReference):
             raise TypeError("Expected PriceReference.")
@@ -374,6 +376,23 @@ class InMemoryPricingObservationProvider:
             and (start is None or start <= o.observation_timestamp)
             and (end is None or o.observation_timestamp < end)
         )
+
+
+class LegacyPricingObservationProviderAdapter:
+    """Explicitly adapt a three-argument provider; fallback lookup uses a second call.
+
+    Provider exceptions propagate unchanged. Use this only for providers whose
+    ``get_observations(benchmark_id, period, as_of)`` lacks the fallback keyword.
+    """
+
+    def __init__(self, provider: Any) -> None:
+        self.provider = provider
+
+    def get_observations(self, benchmark_id, period, as_of, *, fallback_benchmark_id=None):
+        primary = tuple(self.provider.get_observations(benchmark_id, period, as_of))
+        if fallback_benchmark_id is None or fallback_benchmark_id == benchmark_id:
+            return primary
+        return primary + tuple(self.provider.get_observations(fallback_benchmark_id, period, as_of))
 
 
 def _calendar_as_of(calendar: Any, as_of: UTCTimestamp | None) -> UTCTimestamp | None:
@@ -590,7 +609,7 @@ def generate_fixing_schedule(
                 publication_lag_days=publication_lag_days,
                 publication_lag=publication_lag,
                 calendar=eff_cal,
-                as_of=period.as_of,
+                as_of=_calendar_as_of(eff_cal, period.as_of),
             )
         if publication_time is not None and ref_d is not None:
             return expected_publication_timestamp(
@@ -895,7 +914,7 @@ def generate_monthly_fixing_schedule(
         collision_policy=collision_policy,
         weighting_basis=weighting_basis,
         weights=weights,
-        price_reference=p_ref if price_reference is None or not isinstance(price_reference, str) else price_reference,
+        price_reference=series_spec if series_spec is not None else p_ref,
         weekday=weekday,
         month_day=month_day,
         calendar_version=calendar_version,
@@ -949,17 +968,10 @@ def get_period_observation_schedule_as_of(
             if o.recorded_at <= cutoff and query_period.start <= o.observation_timestamp < query_period.end
         )
     else:
-        try:
-            records = tuple(
-                provider.get_observations(
-                    schedule.benchmark_id,
-                    query_period,
-                    cutoff,
-                    fallback_benchmark_id=fallback_benchmark_id,
-                )
-            )
-        except TypeError:
-            records = tuple(provider.get_observations(schedule.benchmark_id, query_period, cutoff))
+        records = tuple(provider.get_observations(
+            schedule.benchmark_id, query_period, cutoff,
+            fallback_benchmark_id=fallback_benchmark_id,
+        ))
 
     expected = {f.fixing_id: f for f in schedule.fixings}
     by_obs_ts: dict[UTCTimestamp, list[ScheduledFixing]] = {}
@@ -985,6 +997,8 @@ def get_period_observation_schedule_as_of(
             fb_key = (fallback_benchmark_id, record.observation_timestamp, record.source_id)
             old_fb = fallback_revisions.get(fb_key)
             r_new = _rank_record(record, availability)
+            if old_fb is not None and _rank_record(old_fb, availability) == r_new and old_fb != record:
+                raise HistoricalPeriodCoverageError("Ambiguous observation correction precedence.")
             if old_fb is None or r_new > _rank_record(old_fb, availability):
                 fallback_revisions[fb_key] = record
             continue
@@ -1010,22 +1024,24 @@ def get_period_observation_schedule_as_of(
             if old is None or r_new > _rank_record(old, availability):
                 revisions[key] = record
 
-    selected: dict[str, PricingObservation] = {}
-    for fixing_id in expected:
-        candidates = [o for (fid, _source), o in revisions.items() if fid == fixing_id]
-        if not candidates:
-            continue
-        if len(candidates) > 1:
-            ranked = [o for source in source_priority for o in candidates if o.source_id == source]
-            if ranked:
-                record = ranked[0]
-            elif len({o.value for o in candidates}) == 1:
-                record = min(candidates, key=lambda o: (o.source_id, o.observation_id))
-            else:
-                raise HistoricalPeriodCoverageError("Conflicting pricing sources require explicit precedence.")
-        else:
-            record = candidates[0]
-        selected[fixing_id] = record
+    # Group once: resolving a long strip must not scan every revision for each fixing.
+    grouped: dict[str, list[PricingObservation]] = {}
+    for (fid, _source), record in revisions.items():
+        grouped.setdefault(fid, []).append(record)
+    fallback_grouped: dict[UTCTimestamp, list[PricingObservation]] = {}
+    for (_benchmark, obs_ts, _source), record in fallback_revisions.items():
+        fallback_grouped.setdefault(obs_ts, []).append(record)
+    priorities = {source: index for index, source in reversed(tuple(enumerate(source_priority)))}
+
+    def select_source(candidates: list[PricingObservation]) -> PricingObservation:
+        ranked = [o for o in candidates if o.source_id in priorities]
+        if ranked:
+            return min(ranked, key=lambda o: priorities[o.source_id])
+        if len({o.value for o in candidates}) == 1:
+            return min(candidates, key=lambda o: (o.source_id, o.observation_id))
+        raise HistoricalPeriodCoverageError("Conflicting pricing sources require explicit precedence.")
+
+    selected = {fid: select_source(candidates) for fid, candidates in grouped.items()}
 
     valid_policies = {
         "raise",
@@ -1067,11 +1083,9 @@ def get_period_observation_schedule_as_of(
             if missing_policy == "fallback_assessment":
                 if fallback_benchmark_id is None:
                     raise MissingPeriodContextError("fallback_assessment policy requires fallback_benchmark_id.")
-                fb_cands = [
-                    o for (_fb, obs_ts, _src), o in fallback_revisions.items() if obs_ts == fixing.observation_timestamp
-                ]
+                fb_cands = fallback_grouped.get(fixing.observation_timestamp, [])
                 if fb_cands:
-                    chosen_fb = min(fb_cands, key=lambda o: (o.source_id, o.observation_id))
+                    chosen_fb = select_source(fb_cands)
                     results.append(ResolvedFixing(fixing, FixingStatus.SUBSTITUTED, chosen_fb, fallback_benchmark_id))
                     continue
             status = FixingStatus.PENDING if missing_policy == "pending" else FixingStatus.UNAVAILABLE
@@ -1342,6 +1356,7 @@ __all__ = (
     "FixingSchedule",
     "FixingScheduleResult",
     "InMemoryPricingObservationProvider",
+    "LegacyPricingObservationProviderAdapter",
     "PartialFixingEntry",
     "PartialFixingSummary",
     "PriceReference",

@@ -665,10 +665,10 @@ class _PolicyTraversal:
     def is_settlement_day(self, day): return self._view(day).is_settlement_day(day)
 
     def session_for_date(self, day):
-        self._view(day)
+        view = self._view(day)
         from .historical import bind_calendar
-        calendar = bind_calendar(self.calendar_id, registry=self.registry, version=self.version, as_of=self.as_of,
-            desk=self.desk, unknown_publication='raise' if self.profile.historical.require_publication else 'include_unpublished',
+        calendar = bind_calendar(view.definition, as_of=self.as_of,
+            unknown_publication='raise' if self.profile.historical.require_publication else 'include_unpublished',
             allow_projected=self.profile.projection.allow_unconfirmed)
         return calendar.session_for_date(day)
 

@@ -53,9 +53,13 @@ def eligible_day(label,delivery,context):
         raise HistoricalPeriodCoverageError('Eligibility calendar needs matching historical cutoff and recorded version identity.')
     if eligibility=='trading':
         from ..trading_days import is_trading_day
-        return is_trading_day(label,calendar,as_of=context.as_of)
+        result=is_trading_day(label,calendar,as_of=context.as_of)
+        from ..historical import HistoricalArithmeticResult
+        return result.value if isinstance(result,HistoricalArithmeticResult) else result
     from ..business_days import is_business_day,is_holiday
-    return is_holiday(label,calendar,as_of=context.as_of) if eligibility=='holiday' else is_business_day(label,calendar,as_of=context.as_of)
+    result=is_holiday(label,calendar,as_of=context.as_of) if eligibility=='holiday' else is_business_day(label,calendar,as_of=context.as_of)
+    from ..historical import HistoricalArithmeticResult
+    return result.value if isinstance(result,HistoricalArithmeticResult) else result
 
 
 def construct_delivery_intervals(start,end,profile,context,*,delivery_profile=None,max_days=36600):

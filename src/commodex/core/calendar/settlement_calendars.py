@@ -18,6 +18,8 @@ from calendar import monthrange
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from hashlib import sha256
+from urllib.parse import quote
 from typing import Any
 
 from . import business_days as bd
@@ -75,6 +77,7 @@ class SettlementAnchorKind(CalendarEnum):
     FINAL_FIXING = "final_fixing"
     END_OF_DELIVERY_MONTH = "end_of_delivery_month"
     END_OF_DELIVERY_PERIOD = "end_of_delivery_period"
+    LAST_ELIGIBLE_DELIVERY_DAY = "last_eligible_delivery_day"
     INVOICE_DATE = "invoice_date"
     NOTICE_DATE = "notice_date"
     EXERCISE_DATE = "exercise_date"
@@ -160,10 +163,16 @@ class SettlementAnchor:
     adjusted_anchor_date: date | None = None
     reference_id: str | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    publication_timestamp: UTCTimestamp | None = None
+    as_of: UTCTimestamp | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "kind", SettlementAnchorKind.from_wire(self.kind))
         object.__setattr__(self, "scheduled_date", _require_date(self.scheduled_date, "SettlementAnchor.scheduled_date"))
+        if self.publication_timestamp is not None:
+            object.__setattr__(self, "publication_timestamp", _to_instant(self.publication_timestamp))
+        if self.as_of is not None:
+            object.__setattr__(self, "as_of", _to_instant(self.as_of))
         if self.publication_date is not None:
             object.__setattr__(
                 self,
@@ -293,8 +302,12 @@ class SettlementPaymentEvent:
     anchor_reference_id: str | None = None
     spec_id: str | None = None
     provenance: CalendarProvenance | None = None
+    recorded_as_of: UTCTimestamp | None = None
+    publication_timestamp: UTCTimestamp | None = None
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "recorded_as_of", _to_instant(self.recorded_as_of))
+        object.__setattr__(self, "publication_timestamp", _to_instant(self.publication_timestamp))
         object.__setattr__(self, "event_id", _require_non_empty_text(self.event_id, "event_id"))
         object.__setattr__(self, "event_type", SettlementEventType.from_wire(self.event_type))
         if not isinstance(self.payment_date, SettlementDate):
@@ -336,8 +349,10 @@ class SettlementSchedule:
     is_projected: bool = False
     warnings: tuple[str, ...] = ()
     provenance: CalendarProvenance | None = None
+    recorded_as_of: UTCTimestamp | None = None
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "recorded_as_of", _to_instant(self.recorded_as_of))
         object.__setattr__(self, "schedule_id", _require_non_empty_text(self.schedule_id, "schedule_id"))
         events = tuple(self.events)
         if any(not isinstance(ev, SettlementPaymentEvent) for ev in events):
@@ -497,6 +512,10 @@ def _bind_payment_calendar(
     allow_trading_calendar: bool = False,
 ) -> tuple[_PaymentCalendarAdapter, bool, UTCTimestamp | None]:
     """Resolve a direct, composite, sequence, or registry-backed payment calendar."""
+    actual_id = (getattr(payment_calendar, "calendar_id", None)
+                 or getattr(getattr(payment_calendar, "definition", None), "calendar_id", None))
+    if calendar_id is not None and actual_id is not None and calendar_id != actual_id:
+        raise InvalidCalendarError(f"Payment calendar identity {actual_id!r} conflicts with rule calendar {calendar_id!r}.")
     cutoff = _to_instant(as_of)
     rec_cutoff = _to_instant(recorded_as_of)
     warnings: list[str] = []
@@ -618,19 +637,37 @@ _LIFECYCLE_EVENT_BY_ANCHOR_KIND: dict[SettlementAnchorKind, str] = {
 }
 
 
-def _extract_fixing_entry(entry: Any) -> tuple[date, date | None, date | None, str]:
-    """Extract (scheduled_date, adjusted_date, publication_date, reference_id) from a fixing record."""
-    if hasattr(entry, "fixing") and hasattr(entry, "observation"):
-        fixing = entry.fixing
-        obs = getattr(entry, "observation", None)
-        sched = getattr(fixing, "scheduled_date", None) or _date_in_tz(fixing.observation_timestamp)
-        adj = getattr(fixing, "adjusted_date", None)
-        pub_date = _date_in_tz(obs.published_at) if obs is not None and getattr(obs, "published_at", None) is not None else None
-        return sched, adj, pub_date, fixing.fixing_id
-    # ScheduledFixing directly
-    sched = getattr(entry, "scheduled_date", None) or _date_in_tz(entry.observation_timestamp)
-    adj = getattr(entry, "adjusted_date", None)
-    return sched, adj, None, entry.fixing_id
+def _extract_fixing_entry(entry: Any, timezone_name: str = "UTC") -> tuple[date, date | None, UTCTimestamp | None, str]:
+    """Preserve actual publication instant until settlement validates its information cutoff."""
+    fixing = getattr(entry, "fixing", entry)
+    obs = getattr(entry, "observation", None)
+    sched = getattr(fixing, "scheduled_date", None) or _date_in_tz(fixing.observation_timestamp, timezone_name)
+    return sched, getattr(fixing, "adjusted_date", None), getattr(obs, "published_at", None), fixing.fixing_id
+
+
+def _final_scheduled_fixing(entries: Any) -> Any:
+    """Final means greatest (scheduled date, observation timestamp, fixing ID), independent of rolls/publication."""
+    return max(entries, key=lambda e: (_extract_fixing_entry(e)[0],
+               getattr(getattr(e, "fixing", e), "observation_timestamp"),
+               _extract_fixing_entry(e)[3]))
+
+
+def _validate_anchor_cutoff(anchor: Any, cutoff: UTCTimestamp | None, recorded_cutoff: UTCTimestamp | None = None) -> None:
+    observation = getattr(anchor, "observation", None)
+    recorded = getattr(observation, "recorded_at", None)
+    if recorded_cutoff is not None and recorded is not None and _to_instant(recorded) > recorded_cutoff:
+        raise HistoricalDataUnavailableError("Fixing observation was recorded after the settlement replay cutoff.")
+    source_cutoff = getattr(anchor, "as_of", None)
+    if cutoff is not None and source_cutoff is not None and _to_instant(source_cutoff) > cutoff:
+        raise HistoricalDataUnavailableError("Settlement anchor was resolved after the requested information cutoff.")
+    publication = getattr(anchor, "publication_timestamp", None)
+    observation = getattr(anchor, "observation", None)
+    publication = publication or getattr(observation, "published_at", None)
+    if cutoff is not None and publication is not None and _to_instant(publication) > cutoff:
+        raise HistoricalDataUnavailableError("Fixing publication is after the settlement information cutoff.")
+    for attribute in ("results", "entries"):
+        for entry in getattr(anchor, attribute, ()):
+            _validate_anchor_cutoff(entry, cutoff, recorded_cutoff)
 
 
 def resolve_settlement_anchor(
@@ -641,8 +678,11 @@ def resolve_settlement_anchor(
 ) -> SettlementAnchor:
     """Normalise a date or calendar domain object into an explicit :class:`SettlementAnchor`.
 
+    Final fixing means the maximum (scheduled date, observation timestamp, fixing ID);
+    adjusted dates and actual publication order do not change the scheduled final fixing.
+
     Supported inputs:
-    - :class:`SettlementAnchor` (returned unchanged, or re-tagged if explicit *kind* disagrees only when ``kind`` is omitted)
+    - :class:`SettlementAnchor` (conflicting explicit kinds are rejected)
     - ``datetime.date`` (paired with *kind*, defaulting to ``EXPLICIT_DATE``)
     - ``ScheduledFixing``, ``ResolvedFixing``, ``PartialFixingEntry``, ``FixingSchedule``, ``FixingScheduleResult``, ``PartialFixingSummary``
     - ``YearMonth`` (resolves to the last day of month with ``END_OF_DELIVERY_MONTH``)
@@ -654,6 +694,9 @@ def resolve_settlement_anchor(
     if isinstance(anchor, SettlementAnchor):
         if explicit_kind is not None and explicit_kind != anchor.kind:
             raise ValueError(f"Anchor kind conflict: {anchor.kind.value!r} vs {explicit_kind.value!r}.")
+        if anchor.publication_timestamp is not None and timezone_name is not None:
+            from dataclasses import replace
+            return replace(anchor, publication_date=_date_in_tz(anchor.publication_timestamp, timezone_name))
         return anchor
 
     if type(anchor) is date:
@@ -676,17 +719,20 @@ def resolve_settlement_anchor(
         inclusive_end = cd.subtract_days(anchor.end, 1)
         return SettlementAnchor(
             kind=explicit_kind or SettlementAnchorKind.END_OF_DELIVERY_PERIOD,
-            scheduled_date=inclusive_end,
+            scheduled_date=(date(inclusive_end.year, inclusive_end.month, monthrange(inclusive_end.year, inclusive_end.month)[1])
+                            if explicit_kind == SettlementAnchorKind.END_OF_DELIVERY_MONTH else inclusive_end),
         )
 
     # ScheduledFixing / ResolvedFixing / PartialFixingEntry
     if hasattr(anchor, "fixing_id") or (hasattr(anchor, "fixing") and hasattr(anchor, "status")):
-        sched, adj, pub, ref_id = _extract_fixing_entry(anchor)
+        sched, adj, pub, ref_id = _extract_fixing_entry(anchor, timezone_name or "UTC")
         return SettlementAnchor(
             kind=explicit_kind or SettlementAnchorKind.FINAL_FIXING,
             scheduled_date=sched,
             adjusted_anchor_date=adj,
-            publication_date=pub,
+            publication_date=_date_in_tz(pub, timezone_name or "UTC") if pub is not None else None,
+            publication_timestamp=pub,
+            as_of=getattr(anchor, "as_of", None),
             reference_id=ref_id,
         )
 
@@ -695,13 +741,15 @@ def resolve_settlement_anchor(
         results = anchor.results
         if not results:
             raise MissingReferenceDataError("Cannot anchor payment to an empty fixing schedule.")
-        last = results[-1]
-        sched, adj, pub, ref_id = _extract_fixing_entry(last)
+        last = _final_scheduled_fixing(results)
+        sched, adj, pub, ref_id = _extract_fixing_entry(last, timezone_name or "UTC")
         return SettlementAnchor(
             kind=explicit_kind or SettlementAnchorKind.FINAL_FIXING,
             scheduled_date=sched,
             adjusted_anchor_date=adj,
-            publication_date=pub,
+            publication_date=_date_in_tz(pub, timezone_name or "UTC") if pub is not None else None,
+            publication_timestamp=pub,
+            as_of=getattr(anchor, "as_of", None),
             reference_id=f"{anchor.schedule.schedule_id}:{ref_id}",
         )
 
@@ -709,13 +757,15 @@ def resolve_settlement_anchor(
         entries = anchor.entries
         if not entries:
             raise MissingReferenceDataError("Cannot anchor payment to an empty partial fixing summary.")
-        last = entries[-1]
-        sched, adj, pub, ref_id = _extract_fixing_entry(last)
+        last = _final_scheduled_fixing(entries)
+        sched, adj, pub, ref_id = _extract_fixing_entry(last, timezone_name or "UTC")
         return SettlementAnchor(
             kind=explicit_kind or SettlementAnchorKind.FINAL_FIXING,
             scheduled_date=sched,
             adjusted_anchor_date=adj,
-            publication_date=pub,
+            publication_date=_date_in_tz(pub, timezone_name or "UTC") if pub is not None else None,
+            publication_timestamp=pub,
+            as_of=getattr(anchor, "as_of", None),
             reference_id=f"{anchor.schedule_id}:{ref_id}",
         )
 
@@ -724,49 +774,52 @@ def resolve_settlement_anchor(
         fixings = anchor.fixings
         if not fixings:
             raise MissingReferenceDataError("Cannot anchor payment to an empty fixing schedule.")
-        sched, adj, pub, ref_id = _extract_fixing_entry(fixings[-1])
+        sched, adj, pub, ref_id = _extract_fixing_entry(_final_scheduled_fixing(fixings), timezone_name or "UTC")
         return SettlementAnchor(
             kind=explicit_kind or SettlementAnchorKind.FINAL_FIXING,
             scheduled_date=sched,
             adjusted_anchor_date=adj,
-            publication_date=pub,
+            publication_date=_date_in_tz(pub, timezone_name or "UTC") if pub is not None else None,
+            publication_timestamp=pub,
+            as_of=getattr(anchor, "as_of", None),
             reference_id=f"{anchor.schedule_id}:{ref_id}",
         )
 
-    # DeliverySchedule (duck-typed from delivery_periods.py)
-    if hasattr(anchor, "intervals") and hasattr(anchor, "period_id"):
+    # Both delivery schedule families adapt through their contractual PricingPeriod.
+    if hasattr(anchor, "intervals") and (hasattr(anchor, "period_id") or hasattr(anchor, "period")):
+        period = getattr(anchor, "period", None)
+        target = explicit_kind or SettlementAnchorKind.END_OF_DELIVERY_PERIOD
+        if target != SettlementAnchorKind.LAST_ELIGIBLE_DELIVERY_DAY:
+            if period is None:
+                raise MissingReferenceDataError("Delivery schedule requires its contractual period for this anchor; use LAST_ELIGIBLE_DELIVERY_DAY for eligible delivery.")
+            return resolve_settlement_anchor(period, kind=target, timezone_name=timezone_name)
         if not anchor.intervals:
             raise MissingReferenceDataError("DeliverySchedule has no delivery intervals to anchor payment.")
-        start_utc = anchor.intervals[0].start
-        end_utc = anchor.intervals[-1].end
-        tz = timezone_name or getattr(anchor, "timezone", "UTC")
-        local_start = from_utc(start_utc, tz).naive
-        local_end = from_utc(end_utc, tz).naive
-        inclusive_end = (
-            cd.subtract_days(local_end.date(), 1)
-            if (
-                local_end.time() == local_start.time()
-                or (local_end.hour == 0 and local_end.minute == 0 and local_end.second == 0 and local_end.microsecond == 0)
-            )
-            else local_end.date()
-        )
-        return SettlementAnchor(
-            kind=explicit_kind or SettlementAnchorKind.END_OF_DELIVERY_PERIOD,
-            scheduled_date=inclusive_end,
-            reference_id=anchor.period_id,
-        )
+        last = anchor.intervals[-1]
+        if hasattr(last, "delivery_date"):
+            last_day = last.delivery_date
+        else:
+            from datetime import timedelta
+            tz = timezone_name or getattr(anchor, "timezone", "UTC")
+            last_day = _date_in_tz(last.end - timedelta(microseconds=1), tz)
+        return SettlementAnchor(target, last_day, reference_id=getattr(anchor, "period_id", None) or period.period_id)
 
-    # PricingPeriod (duck-typed from periods/types.py)
+    # PricingPeriod retains contractual boundaries independently of its eligible mask.
     if hasattr(anchor, "start") and hasattr(anchor, "end") and hasattr(anchor, "profile"):
         from .periods.profiles import operational_day
         from datetime import timedelta
-
-        inclusive_end = operational_day(anchor.end - timedelta(microseconds=1), anchor.profile)
-        return SettlementAnchor(
-            kind=explicit_kind or SettlementAnchorKind.END_OF_DELIVERY_PERIOD,
-            scheduled_date=inclusive_end,
-            reference_id=getattr(anchor, "period_id", None),
-        )
+        target = explicit_kind or SettlementAnchorKind.END_OF_DELIVERY_PERIOD
+        if target == SettlementAnchorKind.LAST_ELIGIBLE_DELIVERY_DAY:
+            intervals = tuple(anchor.eligible_intervals)
+            if not intervals:
+                raise MissingReferenceDataError("Period has no eligible delivery intervals.")
+            end = intervals[-1].end
+        else:
+            end = anchor.end
+        inclusive_end = operational_day(end - timedelta(microseconds=1), anchor.profile)
+        if target == SettlementAnchorKind.END_OF_DELIVERY_MONTH:
+            inclusive_end = date(inclusive_end.year, inclusive_end.month, monthrange(inclusive_end.year, inclusive_end.month)[1])
+        return SettlementAnchor(target, inclusive_end, reference_id=getattr(anchor, "period_id", None), as_of=getattr(anchor, "as_of", None))
 
     # ContractLifecycle
     if isinstance(anchor, ContractLifecycle):
@@ -914,6 +967,7 @@ def resolve_payment_date(
     anchor: Any,
     *,
     lag_rule: SettlementLagRule | None = None,
+    spec: SettlementRuleSpec | None = None,
     counting_basis: SettlementCountingBasis | str | None = None,
     offset: int | None = None,
     day_of_month: int | None = None,
@@ -941,6 +995,14 @@ def resolve_payment_date(
     provenance: CalendarProvenance | None = None,
 ) -> SettlementPaymentEvent:
     """Resolve when a contractual payment falls due under a payment calendar and lag rule."""
+    if spec is not None:
+        if lag_rule is not None or (anchor_kind is not None and SettlementAnchorKind.from_wire(anchor_kind) != spec.anchor_kind):
+            raise ValueError("Settlement terms conflict with the named rule.")
+        lag_rule, anchor_kind, event_type = spec.lag_rule, spec.anchor_kind, spec.event_type
+        if spec.payment_calendar_id is not None and calendar_id is not None and spec.payment_calendar_id != calendar_id:
+            raise InvalidCalendarError("Payment calendar identifier conflicts with the named settlement rule.")
+        calendar_id = spec.payment_calendar_id or calendar_id
+        spec_id = spec.spec_id
     rule = _build_lag_rule(
         lag_rule,
         counting_basis=counting_basis,
@@ -953,7 +1015,10 @@ def resolve_payment_date(
         late_publication_policy=late_publication_policy,
         use_adjusted_anchor=use_adjusted_anchor,
     )
+    as_of = as_of if as_of is not None else getattr(anchor, "as_of", None)
+    _validate_anchor_cutoff(anchor, _to_instant(as_of), _to_instant(recorded_as_of))
     resolved_anchor = resolve_settlement_anchor(anchor, kind=anchor_kind, timezone_name=timezone_name)
+    _validate_anchor_cutoff(resolved_anchor, _to_instant(as_of))
     scheduled_anchor_date, effective_anchor_date, shifted_by_pub, anchor_warnings = _evaluate_anchor_date(
         resolved_anchor,
         rule,
@@ -1071,6 +1136,8 @@ def resolve_payment_date(
         payment_calendar_id=adapter.calendar_id,
         calendar_versions=versions,
         as_of=cutoff,
+        recorded_as_of=_to_instant(recorded_as_of),
+        publication_timestamp=resolved_anchor.publication_timestamp,
         is_projected=projected,
         adjustment_trace=trace,
         warnings=tuple(warnings_list),
@@ -1083,7 +1150,7 @@ def resolve_payment_date(
 def resolve_final_cash_settlement(
     anchor: Any,
     *,
-    settlement_business_days: int = 2,
+    settlement_business_days: int | None = 2,
     lag_rule: SettlementLagRule | None = None,
     holiday_adjustment: BusinessDayConvention | str = BusinessDayConvention.FOLLOWING,
     late_publication_policy: LatePublicationPolicy | str = LatePublicationPolicy.KEEP_SCHEDULED,
@@ -1091,9 +1158,11 @@ def resolve_final_cash_settlement(
     **options: Any,
 ) -> SettlementPaymentEvent:
     """Resolve a final cash-settlement payment date (default: T+2 settlement business days after final fixing)."""
+    if "spec" in options:
+        return resolve_payment_date(anchor, **options)
     rule = lag_rule or SettlementLagRule(
         counting_basis=SettlementCountingBasis.SETTLEMENT_BUSINESS_DAYS,
-        offset=settlement_business_days,
+        offset=settlement_business_days or 0,
         holiday_adjustment=BusinessDayConvention.from_wire(holiday_adjustment),
         late_publication_policy=LatePublicationPolicy.from_wire(late_publication_policy),
     )
@@ -1110,7 +1179,7 @@ def resolve_final_cash_settlement(
 def resolve_invoice_due_date(
     anchor: Any,
     *,
-    day_of_following_month: int | None = 20,
+    day_of_following_month: int | None = None,
     month_offset: int = 1,
     settlement_business_days: int | None = None,
     calendar_days: int | None = None,
@@ -1122,17 +1191,21 @@ def resolve_invoice_due_date(
 ) -> SettlementPaymentEvent:
     """Resolve a physical commodity invoice payment due date.
 
-    Supports either a specified calendar day of the following month (default
-    20th Modified Following), a settlement business-day lag, or a calendar-day
+    Requires explicit invoice terms or a named SettlementRuleSpec. Supports
+    a specified calendar day of the following month, a settlement business-day lag, or a calendar-day
     lag (e.g., Net 30) from delivery month end or invoice date.
     """
+    if "spec" in options:
+        if any(v is not None for v in (lag_rule, day_of_following_month, settlement_business_days, calendar_days)):
+            raise ValueError("Pass either a named SettlementRuleSpec or explicit invoice terms.")
+        return resolve_payment_date(anchor, **options)
     if lag_rule is None:
         if sum(v is not None for v in (settlement_business_days, calendar_days)) > 1:
             raise ValueError("Specify at most one of settlement_business_days or calendar_days.")
         if settlement_business_days is not None:
             lag_rule = SettlementLagRule(
                 counting_basis=SettlementCountingBasis.SETTLEMENT_BUSINESS_DAYS,
-                offset=settlement_business_days,
+                offset=settlement_business_days or 0,
                 holiday_adjustment=BusinessDayConvention.from_wire(holiday_adjustment),
             )
         elif calendar_days is not None:
@@ -1167,6 +1240,7 @@ def generate_settlement_schedule(
     spec: SettlementRuleSpec | None = None,
     schedule_id: str | None = None,
     contract_id: str | None = None,
+    payment_leg_ids: Sequence[str] | None = None,
     event_type: SettlementEventType | str = SettlementEventType.PERIODIC_SWAP_PAYMENT,
     lag_rule: SettlementLagRule | None = None,
     anchor_kind: SettlementAnchorKind | str | None = None,
@@ -1180,22 +1254,45 @@ def generate_settlement_schedule(
     if not anchor_seq:
         raise ValueError("Settlement schedule requires at least one contractual anchor.")
 
+    if schedule_id is None and contract_id is None:
+        raise ValueError("Settlement schedules require contract_id or an explicit schedule_id.")
+    if schedule_id is not None:
+        schedule_id = _require_non_empty_text(schedule_id, "schedule_id")
+    if contract_id is not None:
+        contract_id = _require_non_empty_text(contract_id, "contract_id")
+    if spec is not None and lag_rule is not None:
+        raise ValueError("Pass either a named SettlementRuleSpec or an explicit lag_rule.")
+    if spec is not None and anchor_kind is not None and SettlementAnchorKind.from_wire(anchor_kind) != spec.anchor_kind:
+        raise ValueError("Anchor kind conflicts with the named settlement rule.")
+    if spec is not None and calendar_id is not None and spec.payment_calendar_id is not None and calendar_id != spec.payment_calendar_id:
+        raise InvalidCalendarError("Payment calendar identifier conflicts with the named settlement rule.")
     effective_rule = spec.lag_rule if spec is not None else (lag_rule or SettlementLagRule())
     effective_event = spec.event_type if spec is not None else SettlementEventType.from_wire(event_type)
     effective_kind = spec.anchor_kind if spec is not None else anchor_kind
     effective_cid = (spec.payment_calendar_id if spec is not None else None) or calendar_id
     effective_spec_id = spec.spec_id if spec is not None else options.pop("spec_id", None)
 
+    resolved_anchors = tuple(resolve_settlement_anchor(item, kind=effective_kind, timezone_name=options.get("timezone_name")) for item in anchor_seq)
+    legs = tuple(payment_leg_ids) if payment_leg_ids is not None else tuple(
+        sha256(f"{a.kind.value}|{a.scheduled_date}|{a.reference_id or ''}".encode()).hexdigest()[:20]
+        for a in resolved_anchors)
+    legs = tuple(_require_non_empty_text(leg, "payment_leg_id") for leg in legs)
+    if len(legs) != len(anchor_seq) or len(set(legs)) != len(legs):
+        raise ValueError("Provide a distinct stable payment_leg_id for each settlement anchor.")
+    identity = schedule_id or ":".join(filter(None, (quote(contract_id or "", safe=""), quote(effective_spec_id or "", safe=""), effective_event.value,
+        sha256("|".join(sorted(legs)).encode()).hexdigest()[:20])))
+    if schedule_id is not None and contract_id is not None:
+        identity = f"{quote(contract_id, safe='')}:{quote(schedule_id, safe='')}"
     events: list[SettlementPaymentEvent] = []
     warnings: list[str] = []
     for idx, item in enumerate(anchor_seq):
-        item_kind = item.kind if isinstance(item, SettlementAnchor) else effective_kind
+        item_kind = effective_kind if effective_kind is not None else (item.kind if isinstance(item, SettlementAnchor) else None)
         ev = resolve_payment_date(
             item,
             lag_rule=effective_rule,
             anchor_kind=item_kind,
             event_type=effective_event,
-            event_id=f"{schedule_id or effective_spec_id or 'SETTLEMENT'}:{idx + 1}",
+            event_id=f"{identity}:{quote(legs[idx], safe='')}",
             spec_id=effective_spec_id,
             payment_calendar=payment_calendar,
             registry=registry,
@@ -1209,12 +1306,13 @@ def generate_settlement_schedule(
 
     cal_id = events[0].payment_calendar_id
     return SettlementSchedule(
-        schedule_id=schedule_id or effective_spec_id or f"{cal_id}:{effective_event.value}",
+        schedule_id=identity,
         events=tuple(events),
         payment_calendar_id=cal_id,
         contract_id=contract_id,
         spec_id=effective_spec_id,
         as_of=events[0].as_of,
+        recorded_as_of=events[0].recorded_as_of,
         is_projected=any(ev.is_projected for ev in events),
         warnings=tuple(warnings),
     )
@@ -1223,17 +1321,23 @@ def generate_settlement_schedule(
 def generate_periodic_swap_settlement_schedule(
     periods_or_fixings: Sequence[Any],
     *,
-    settlement_business_days: int = 2,
+    settlement_business_days: int | None = None,
     lag_rule: SettlementLagRule | None = None,
     holiday_adjustment: BusinessDayConvention | str = BusinessDayConvention.FOLLOWING,
     late_publication_policy: LatePublicationPolicy | str = LatePublicationPolicy.KEEP_SCHEDULED,
     anchor_kind: SettlementAnchorKind | str | None = None,
     **options: Any,
 ) -> SettlementSchedule:
-    """Resolve periodic swap payment due dates across monthly/quarterly swap calculation legs."""
+    """Resolve periodic payments using explicit lag terms or a named contractual rule."""
+    if "spec" in options:
+        if lag_rule is not None or settlement_business_days is not None:
+            raise ValueError("Pass either a named SettlementRuleSpec or explicit periodic payment terms.")
+        return generate_settlement_schedule(periods_or_fixings, anchor_kind=anchor_kind, **options)
+    if lag_rule is None and settlement_business_days is None:
+        raise ValueError("Explicit settlement terms or a named SettlementRuleSpec are required.")
     rule = lag_rule or SettlementLagRule(
         counting_basis=SettlementCountingBasis.SETTLEMENT_BUSINESS_DAYS,
-        offset=settlement_business_days,
+        offset=settlement_business_days or 0,
         holiday_adjustment=BusinessDayConvention.from_wire(holiday_adjustment),
         late_publication_policy=LatePublicationPolicy.from_wire(late_publication_policy),
     )
@@ -1280,6 +1384,7 @@ def resolve_reference_settlement_rule(
     payment_calendar: Any = None,
     registry: CalendarRegistry | None = None,
     targets: Mapping[str, str] | None = None,
+    timezone_name: str | None = None,
     **query: Any,
 ) -> ReferenceCalculation:
     """Resolve a historical versioned payment rule from a :class:`ReferenceLedger`.
@@ -1307,10 +1412,16 @@ def resolve_reference_settlement_rule(
     event_type = SettlementEventType.from_wire(data.get("event_type", SettlementEventType.FINAL_CASH_SETTLEMENT.value))
     anchor_kind = SettlementAnchorKind.from_wire(data.get("anchor_kind", SettlementAnchorKind.EXPLICIT_DATE.value))
     cal_id = data.get("payment_calendar_id")
+    actual_id = (payment_calendar if isinstance(payment_calendar, str) else
+                 getattr(payment_calendar, "calendar_id", None) or
+                 getattr(getattr(payment_calendar, "definition", None), "calendar_id", None))
+    if cal_id is not None and actual_id is not None and cal_id != actual_id:
+        raise InvalidCalendarError(f"Payment calendar identity {actual_id!r} conflicts with rule calendar {cal_id!r}.")
 
     if "payment_date" in data:
         explicit_due = date.fromisoformat(str(data["payment_date"]))
-        resolved_anchor = resolve_settlement_anchor(anchor or applicability_date, kind=anchor_kind)
+        _validate_anchor_cutoff(anchor, resolution.as_of)
+        resolved_anchor = resolve_settlement_anchor(anchor or applicability_date, kind=anchor_kind, timezone_name=timezone_name)
         record = resolution.records[-1]
         prov = CalendarProvenance(
             source=record.source.issuer,
@@ -1323,7 +1434,7 @@ def resolve_reference_settlement_rule(
             status=CalendarStatus.PROJECTED if resolution.is_projected else CalendarStatus.CONFIRMED,
         )
         ev = SettlementPaymentEvent(
-            event_id=f"{entity_id}:{event_type.value}:{explicit_due.isoformat()}",
+            event_id=f"{contract_id or entity_id}:{entity_id}:{event_type.value}:{explicit_due.isoformat()}",
             event_type=event_type,
             payment_date=SettlementDate(explicit_due),
             anchor_kind=resolved_anchor.kind,
@@ -1336,6 +1447,8 @@ def resolve_reference_settlement_rule(
             counting_basis=SettlementCountingBasis.ANCHOR_DATE,
             payment_calendar_id=str(cal_id or entity_id),
             as_of=resolution.as_of,
+            recorded_as_of=resolution.recorded_as_of,
+            publication_timestamp=resolved_anchor.publication_timestamp,
             is_projected=resolution.is_projected,
             warnings=resolution.warnings,
             provenance=prov,
@@ -1371,12 +1484,15 @@ def resolve_reference_settlement_rule(
     ev = resolve_payment_date(
         anchor if anchor is not None else applicability_date,
         lag_rule=rule,
-        anchor_kind=anchor_kind if anchor is None else None,
+        anchor_kind=anchor_kind,
+        timezone_name=timezone_name,
         event_type=event_type,
+        event_id=f"{contract_id or entity_id}:{entity_id}:{event_type.value}:{applicability_date.isoformat()}",
         payment_calendar=payment_calendar,
         registry=registry,
-        calendar_id=cal_id if payment_calendar is None else None,
+        calendar_id=cal_id,
         as_of=resolution.as_of,
+        recorded_as_of=resolution.recorded_as_of,
         allow_projected=allow_projected,
         unknown_publication="raise",
     )

@@ -167,6 +167,8 @@ def _relative(tenor,profile,context):
                 from ..trading_days import add_trading_days
                 target=add_trading_days(label,profile.spot_lag,_calendar(profile,context),as_of=context.as_of)
         else:raise MissingPeriodContextError('Cutoff/nomination-dependent spot rules require an explicitly supplied delivery window.')
+        from ..historical import HistoricalArithmeticResult
+        if isinstance(target,HistoricalArithmeticResult):target=target.value
         return _bounds(t.DailyTenor(target),profile,context)
     if symbol in ('TOD','TOM','DA','TON'):
         if symbol=='DA':raise MissingPeriodContextError('Day-ahead must be defined by an explicit notation alias or product rule.')
@@ -266,11 +268,11 @@ def resolve_pricing_period(value,*,context=None,profile=None,reference_timestamp
         from ..registry import CalendarRegistry
         from ..historical import bind_calendar
         pinned={};versions=list(context.calendar_versions)
-        for key,value in context.calendars.items():
-            if isinstance(value,CalendarRegistry):
-                pinned[key]=bind_calendar(registry=value,calendar_id=key,as_of=context.as_of,unknown_publication=context.unknown_publication,allow_projected=context.allow_projected)
-                versions.append(f'{key}:registry:{value.registry_hash()}')
-            else:pinned[key]=bind_calendar(value,as_of=context.as_of,unknown_publication=context.unknown_publication,allow_projected=context.allow_projected)
+        for key,calendar_value in context.calendars.items():
+            if isinstance(calendar_value,CalendarRegistry):
+                pinned[key]=bind_calendar(registry=calendar_value,calendar_id=key,as_of=context.as_of,unknown_publication=context.unknown_publication,allow_projected=context.allow_projected)
+                versions.append(f'{key}:registry:{calendar_value.registry_hash()}')
+            else:pinned[key]=bind_calendar(calendar_value,as_of=context.as_of,unknown_publication=context.unknown_publication,allow_projected=context.allow_projected)
         context=replace(context,calendars=pinned,calendar_versions=tuple(versions))
     selected=_profile(profile,context,registry,context.reference_timestamp.value.date())
     require_profile(selected,context)

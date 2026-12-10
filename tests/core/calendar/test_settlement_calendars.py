@@ -142,7 +142,8 @@ class TestAnchorsAndCountingConventions:
 
         # 4. DeliverySchedule also resolves end of delivery period cleanly
         feb_sched = delivery_schedule(parse_period("2027-02", convention="UK_GAS"))
-        feb_inv = resolve_invoice_due_date(feb_sched, day_of_following_month=20, payment_calendar=chaps)
+        feb_inv = resolve_invoice_due_date(feb_sched, day_of_following_month=20, payment_calendar=chaps,
+            unknown_publication="include_unpublished")
         # 2027-03-20 is Saturday -> Mon 2027-03-22
         assert feb_inv.scheduled_anchor_date == date(2027, 2, 28)
         assert feb_inv.due_date == date(2027, 3, 22)
@@ -173,6 +174,7 @@ class TestAnchorsAndCountingConventions:
             month_offset=1,
             holiday_adjustment=BusinessDayConvention.FOLLOWING,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         ev_mf = resolve_payment_date(
             anchor,
@@ -181,6 +183,7 @@ class TestAnchorsAndCountingConventions:
             month_offset=1,
             holiday_adjustment=BusinessDayConvention.MODIFIED_FOLLOWING,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         ev_p = resolve_payment_date(
             anchor,
@@ -189,6 +192,7 @@ class TestAnchorsAndCountingConventions:
             month_offset=1,
             holiday_adjustment=BusinessDayConvention.PRECEDING,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         assert ev_f.unadjusted_payment_date == date(2027, 7, 31)
         assert ev_f.due_date == date(2027, 8, 2)
@@ -212,6 +216,7 @@ class TestAnchorsAndCountingConventions:
             offset=5,
             month_offset=1,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         # Feb 1 is holiday -> 5 business days in Feb: Feb 2, 3, 4, 5, 8
         assert ev.due_date == date(2027, 2, 8)
@@ -266,6 +271,7 @@ class TestLatePublicationPolicy:
             resolved_fixings,
             settlement_business_days=2,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         assert ev_scheduled.scheduled_anchor_date == date(2027, 1, 29)
         assert ev_scheduled.effective_anchor_date == date(2027, 1, 29)
@@ -280,6 +286,7 @@ class TestLatePublicationPolicy:
             settlement_business_days=2,
             late_publication_policy=LatePublicationPolicy.DEFER_TO_PUBLICATION,
             payment_calendar=bank,
+            unknown_publication="include_unpublished",
         )
         assert ev_deferred.scheduled_anchor_date == date(2027, 1, 29)
         assert ev_deferred.effective_anchor_date == date(2027, 2, 1)
@@ -465,6 +472,7 @@ class TestPaymentCalendarsAndHistoricalResolution:
             fix_q1,
             settlement_business_days=2,
             payment_calendar=target2,
+            unknown_publication="include_unpublished",
             contract_id="SWAP.TTF.Q127",
         )
         assert isinstance(swap_sched, SettlementSchedule)

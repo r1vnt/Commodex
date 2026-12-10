@@ -162,30 +162,73 @@ class TestCalendarSupplyDurationsAndUnitsConversions:
 
 
 class TestOptionalCalendarAdapters:
-    def test_missing_optional_packages_raise_backend_unavailable(self):
+    def test_missing_optional_packages_raise_backend_unavailable(self, monkeypatch):
+        import commodex.core.calendar.adapters.calendar_import as ci_mod
+        import commodex.core.calendar.adapters.exchange_calendars as ec_mod
+        import commodex.core.calendar.adapters.pandas_market_calendars as pmc_mod
+
+        def _missing(name):
+            raise ModuleNotFoundError(name)
+
+        monkeypatch.setattr(pmc_mod, "import_module", _missing)
+        monkeypatch.setattr(ec_mod, "import_module", _missing)
+        monkeypatch.setattr(ci_mod, "import_module", _missing)
+
         with pytest.raises(BackendUnavailableError):
             import_pmc_calendar("NYSE", date(2027, 1, 1), date(2027, 2, 1))
         with pytest.raises(BackendUnavailableError):
             import_exchange_calendar("XNYS", date(2027, 1, 1), date(2027, 2, 1))
         with pytest.raises(BackendUnavailableError):
             import_holidays_calendar("GB", [2027])
+        with pytest.raises(BackendUnavailableError):
+            import_calendar_definition({"calendar_id": "X"}, validate_with_pydantic=True)
 
     def test_injected_adapters_pydantic_validation_and_cross_check(self):
-        import pandas as pd
+        import importlib.util
+
+        # Duck-typed schedule works even when pandas is absent (e.g. supported-platforms CI)
+        class _DuckTable:
+            def iterrows(self):
+                return iter(
+                    [
+                        (
+                            date(2027, 1, 4),
+                            {
+                                "market_open": datetime(2027, 1, 4, 9, 0, tzinfo=timezone.utc),
+                                "market_close": datetime(2027, 1, 4, 17, 0, tzinfo=timezone.utc),
+                                "break_start": None,
+                                "break_end": None,
+                            },
+                        ),
+                        (
+                            date(2027, 1, 5),
+                            {
+                                "market_open": datetime(2027, 1, 5, 9, 30, tzinfo=timezone.utc),
+                                "market_close": datetime(2027, 1, 5, 17, 0, tzinfo=timezone.utc),
+                                "break_start": datetime(2027, 1, 5, 12, 0, tzinfo=timezone.utc),
+                                "break_end": datetime(2027, 1, 5, 13, 0, tzinfo=timezone.utc),
+                            },
+                        ),
+                    ]
+                )
 
         # Mock pandas_market_calendars
         class _FakePMC:
             class _Cal:
                 def schedule(self, start_date, end_date):
-                    return pd.DataFrame(
-                        {
-                            "market_open": [pd.Timestamp("2027-01-04 09:00Z"), pd.Timestamp("2027-01-05 09:30Z")],
-                            "market_close": [pd.Timestamp("2027-01-04 17:00Z"), pd.Timestamp("2027-01-05 17:00Z")],
-                            "break_start": [pd.NaT, pd.Timestamp("2027-01-05 12:00Z")],
-                            "break_end": [pd.NaT, pd.Timestamp("2027-01-05 13:00Z")],
-                        },
-                        index=pd.to_datetime(["2027-01-04", "2027-01-05"]),
-                    )
+                    if importlib.util.find_spec("pandas") is not None:
+                        import pandas as pd
+
+                        return pd.DataFrame(
+                            {
+                                "market_open": [pd.Timestamp("2027-01-04 09:00Z"), pd.Timestamp("2027-01-05 09:30Z")],
+                                "market_close": [pd.Timestamp("2027-01-04 17:00Z"), pd.Timestamp("2027-01-05 17:00Z")],
+                                "break_start": [pd.NaT, pd.Timestamp("2027-01-05 12:00Z")],
+                                "break_end": [pd.NaT, pd.Timestamp("2027-01-05 13:00Z")],
+                            },
+                            index=pd.to_datetime(["2027-01-04", "2027-01-05"]),
+                        )
+                    return _DuckTable()
 
             def get_calendar(self, name):
                 return self._Cal()
@@ -209,16 +252,31 @@ class TestOptionalCalendarAdapters:
         h_cal = import_holidays_calendar("GB", [2027], backend=_FakeHolidays())
         assert not h_cal.is_business_day(date(2027, 1, 1))
 
-        # Pydantic payload validation
-        defn = import_calendar_definition(
+        # Direct payload validation (works even when pydantic is absent)
+        defn_plain = import_calendar_definition(
             {
                 "calendar_id": "BUSINESS.IMPORTED",
                 "name": "Imported Calendar",
                 "effective_from": "2027-01-01",
                 "holidays": [{"name": "New Year", "month": 1, "day": 1}],
             },
-            validate_with_pydantic=True,
+            validate_with_pydantic=False,
         )
-        assert defn.calendar_id == "BUSINESS.IMPORTED"
+        assert defn_plain.calendar_id == "BUSINESS.IMPORTED"
         with pytest.raises(InvalidCalendarPayloadError):
-            import_calendar_definition({"name": "Missing ID"}, validate_with_pydantic=True)
+            import_calendar_definition({"name": "Missing ID"}, validate_with_pydantic=False)
+
+        # Pydantic payload validation when pydantic is installed
+        if importlib.util.find_spec("pydantic") is not None:
+            defn = import_calendar_definition(
+                {
+                    "calendar_id": "BUSINESS.IMPORTED",
+                    "name": "Imported Calendar",
+                    "effective_from": "2027-01-01",
+                    "holidays": [{"name": "New Year", "month": 1, "day": 1}],
+                },
+                validate_with_pydantic=True,
+            )
+            assert defn.calendar_id == "BUSINESS.IMPORTED"
+            with pytest.raises(InvalidCalendarPayloadError):
+                import_calendar_definition({"name": "Missing ID"}, validate_with_pydantic=True)

@@ -6,8 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "commodex"
 version = "0.1.0"
 description = "Physical and financial commodity quantities and explicit assay conversions"
+readme = "README.md"
 requires-python = ">=3.11,<3.15"
-dependencies = ["pint>=0.25.3,<0.27"]
+dependencies = ["pint>=0.25.3,<0.27", "tzdata; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
 numerical = ["numpy>=2,<3", "scipy>=1.14,<2"]
@@ -16,7 +17,7 @@ data = ["pandas>=2.2,<4", "pyarrow>=18,<24", "pint-pandas>=0.6,<0.8", "polars>=1
 uncertainty = ["uncertainties>=3.2,<4"]
 config = ["PyYAML>=6,<7", "pydantic>=2.10,<3"]
 calendars = ["tzdata; sys_platform == 'win32'", "python-dateutil>=2.9,<3", "holidays>=0.50", "exchange-calendars>=4.5", "pandas-market-calendars>=4.4"]
-dev = ["pytest>=8,<10", "pytest-cov>=6,<8", "coverage>=7.6,<8", "hypothesis>=6,<7", "pytest-benchmark>=5,<6", "mypy>=1.14,<2", "ruff>=0.9,<1", "build>=1.2,<2", "setuptools>=77,<82", "wheel", "packaging", "tzdata; sys_platform == 'win32'", "pip-audit>=2.9,<3", "radon>=6,<7", "vulture>=2.14,<3", "mutmut>=3,<4; sys_platform != 'win32'", "freezegun>=1.5"]
+dev = ["pytest>=8,<10", "pytest-cov>=6,<8", "coverage>=7.6,<8", "hypothesis>=6,<7", "pytest-benchmark>=5,<6", "mypy>=1.14,<2", "ruff>=0.9,<1", "build>=1.2,<2", "setuptools>=77,<82", "wheel", "packaging", "tzdata; sys_platform == 'win32'", "pip-audit>=2.9,<3", "radon>=6,<7", "vulture>=2.14,<3", "mutmut>=3,<4; sys_platform != 'win32'", "freezegun>=1.5", "jsonschema>=4.23,<5"]
 all = ["commodex[numerical,thermodynamics,data,uncertainty,config,calendars,dev]"]
 
 [project.scripts]

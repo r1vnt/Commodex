@@ -1,6 +1,5 @@
 """Signed-position arithmetic and vector inventory predicates."""
 from decimal import Decimal as D
-import numpy as np
 import pytest
 
 from commodex.core.units.types import PositionQuantity, ExposureQuantity, PhysicalQuantity
@@ -25,14 +24,18 @@ def test_wrapper_arithmetic_preserves_roles_and_metadata():
 @pytest.mark.parametrize('values,long', [([1, 2], True), ([0, 1], False), ([], False), ([-1, 1], False)])
 @pytest.mark.parametrize('array', [False, True])
 def test_vector_long_predicates_require_every_element_positive(cls, values, long, array):
-    quantity = cls(Q_(np.array(values) if array else values, 'kg'))
+    np = pytest.importorskip("numpy")
+    raw = np.array(values) if array else values
+    quantity = cls(Q_(raw, 'kg'))
     assert quantity.is_long is long
 
 
 @pytest.mark.parametrize('values,flat', [([0, 0], True), ([0, 1], False), ([], True)])
 @pytest.mark.parametrize('array', [False, True])
 def test_vector_flat_predicate_uses_all_elements(values, flat, array):
-    quantity = PositionQuantity(Q_(np.array(values) if array else values, 'kg'))
+    np = pytest.importorskip("numpy")
+    raw = np.array(values) if array else values
+    quantity = PositionQuantity(Q_(raw, 'kg'))
     assert quantity.is_flat is flat
 
 

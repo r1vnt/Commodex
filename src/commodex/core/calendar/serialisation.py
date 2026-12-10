@@ -589,11 +589,29 @@ def json_schema():
     for enum in _SERIAL_ENUMS:
         shapes.append(record_shape("enum", {"type": {}, "name": {"const": _enum_wire_name(enum)},
             "value": {"enum": [member.value for member in enum]}}))
+    # Dispatch on discriminators before visiting recursive fields. A flat anyOf
+    # retries nested payloads for every record class and grows exponentially.
+    tagged = {}
+    records, enums = {}, {}
+    for shape in shapes:
+        tag = shape["properties"]["type"]["const"]
+        if tag in {"record", "enum"}:
+            (records if tag == "record" else enums)[shape["properties"]["name"]["const"]] = shape
+        else:
+            tagged[tag] = shape
+    def dispatch(key, choices):
+        return {"properties": {key: {"enum": sorted(choices)}}, "required": [key],
+            "allOf": [{"if": {"properties": {key: {"const": name}}}, "then": shape}
+                      for name, shape in choices.items()]}
+    tagged["record"] = dispatch("name", records)
+    tagged["enum"] = dispatch("name", enums)
+    value_schema = {"if": {"type": "object"}, "then": dispatch("type", tagged),
+        "else": {"type": ["null", "boolean", "integer", "number", "string"]}}
     return {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Commodex calendar document",
         "type": "object", "required": ["schema_version", "context", "value", "content_hash"], "additionalProperties": False,
         "properties": {"schema_version": {"const": SCHEMA_VERSION}, "content_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-            "context": ref, "value": ref}, "$defs": {"value": {"anyOf": [
-                {"type": ["null", "boolean", "integer", "number", "string"]}, *shapes]}}}
+            "context": ref, "value": ref}, "$defs": {"value": value_schema}}
+
 
 
 _COLUMNS = ("calendar_id", "calendar_version", "trade_date", "record_kind", "start_utc", "end_utc",

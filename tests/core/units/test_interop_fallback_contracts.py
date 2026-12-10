@@ -1,6 +1,5 @@
 """Duck-typed optional integrations preserve data without eager dependencies."""
 from types import SimpleNamespace
-import numpy as np
 import pytest
 
 from commodex.core.units import interop as i, conversions as c, plugins, assays
@@ -35,13 +34,28 @@ def test_compatible_labeled_array_without_copy_reconstructs_coordinates():
     assert result.attrs == {'units': 'mt'}
 
 
-@pytest.mark.parametrize('chunk', [[1000., 2000.], (1000., 2000.), np.array([1000., 2000.]), 1000., np.array(1000.)])
-def test_lazy_chunk_mapper_accepts_arrays_sequences_and_scalars(chunk):
+@pytest.mark.parametrize(('raw', 'use_numpy'), [
+    ([1000., 2000.], False),
+    ((1000., 2000.), False),
+    ([1000., 2000.], True),
+    (1000., False),
+    (1000., True),
+])
+def test_lazy_chunk_mapper_accepts_arrays_sequences_and_scalars(raw, use_numpy):
+    if use_numpy:
+        np = pytest.importorskip("numpy")
+        chunk = np.array(raw)
+        expected = 1. if chunk.ndim == 0 else [1., 2.]
+    else:
+        chunk = raw
+        expected = (1., 2.) if isinstance(raw, tuple) else ([1., 2.] if isinstance(raw, list) else 1.)
+
     class Lazy:
         def map_blocks(self, callback, **kwargs):
             return callback(chunk)
     result = i.convert_dask_collection(Lazy(), 'kg', 'mt')
-    assert np.asarray(result).tolist() == (1. if np.asarray(chunk).ndim == 0 else [1., 2.])
+    actual = result.tolist() if hasattr(result, "tolist") else result
+    assert actual == expected
 
 
 def test_lazy_chunk_mapper_preserves_list_like_array_type():
