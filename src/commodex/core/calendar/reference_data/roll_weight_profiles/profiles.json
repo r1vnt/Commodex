@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "arithmetic": "Decimal",
+  "transfer_states": "N+1 for N transfers",
+  "profiles": [
+    "linear",
+    "front_loaded",
+    "back_loaded",
+    "exponential",
+    "cosine",
+    "logistic",
+    "power",
+    "smoothstep",
+    "smootherstep",
+    "immediate",
+    "custom"
+  ],
+  "observation_dependent_profiles": [
+    "liquidity_weighted",
+    "adaptive",
+    "constant_maturity"
+  ],
+  "immediate_profile": "Full cumulative transfer at the explicitly declared immediate_step",
+  "fill_accumulation": "Exact rational sums; Decimal conversion occurs at the public progress boundary",
+  "official_index_methodology": false
+}

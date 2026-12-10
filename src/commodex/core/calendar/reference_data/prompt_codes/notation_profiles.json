@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "profiles": [
+    {"profile_id": "STANDARD_FUTURES", "allowed_year_lengths": [1, 2, 4], "case_sensitive": false},
+    {"profile_id": "ISO_TEMPORAL", "allowed_year_lengths": [4], "case_sensitive": true},
+    {"profile_id": "ENERGY_EUROPE", "allowed_year_lengths": [1, 2, 4], "case_sensitive": false},
+    {"profile_id": "ENERGY_NORTH_AMERICA", "allowed_year_lengths": [1, 2, 4], "case_sensitive": false},
+    {"profile_id": "CHINA_MONTHLY", "allowed_year_lengths": [2, 4], "case_sensitive": false, "numeric_format": "yymm"},
+    {"profile_id": "LME_PROMPTS", "allowed_year_lengths": [2, 4], "case_sensitive": false},
+    {"profile_id": "AGRICULTURAL_CYCLES", "allowed_year_lengths": [1, 2, 4], "case_sensitive": false},
+    {"profile_id": "ENVIRONMENTAL_VINTAGES", "allowed_year_lengths": [2, 4], "case_sensitive": false}
+  ]
+}

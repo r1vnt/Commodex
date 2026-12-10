@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "families": [
+    {
+      "family": "Weather",
+      "market_candidates": "CME, OTC",
+      "requirements": "Observation schedules"
+    }
+  ]
+}

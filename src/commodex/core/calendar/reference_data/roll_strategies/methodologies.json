@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "scope": "generic user-configurable components; no official product defaults",
+  "automatic_product_assignment": false,
+  "trigger_families": [
+    "calendar",
+    "contract_event",
+    "volume",
+    "open_interest",
+    "liquidity",
+    "custom"
+  ],
+  "selection_families": [
+    "listed_cycle",
+    "deferred",
+    "seasonal",
+    "external_curve_score",
+    "constant_maturity",
+    "designated_inventory"
+  ],
+  "verification_status": "unverified"
+}

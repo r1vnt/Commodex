@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+      "source_url": null,
+      "verification_status": "unverified",
+      "purpose": "Discovery candidates only; not current product listings or operating schedules."
+    },
+    {
+      "source_id": "ISO10383.RA",
+      "source_url": "https://www.iso20022.org/market-identifier-codes",
+      "download_url": "https://www.iso20022.org/sites/default/files/ISO10383_MIC/ISO10383_MIC.csv",
+      "verification_status": "unverified",
+      "records_imported": 0
+    },
+    {
+      "source_id": "CME.SCHEDULES",
+      "source_url": "https://www.cmegroup.com/trading-hours",
+      "verification_status": "unverified",
+      "records_imported": 0
+    },
+    {
+      "source_id": "ICE.SCHEDULES",
+      "source_url": "https://www.ice.com/trading-hours",
+      "holiday_url": "https://www.ice.com/holiday-hours",
+      "verification_status": "unverified",
+      "records_imported": 0
+    },
+    {
+      "source_id": "LME.SCHEDULES",
+      "source_url": "https://www.lme.com/en/Trading/Trading-venues/Trading-times",
+      "verification_status": "unverified",
+      "records_imported": 0
+    }
+  ]
+}

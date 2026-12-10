@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "SYNTHETIC.EUROPEAN_GAS",
+  "timezone": "Europe/London",
+  "day_boundary": "06:00:00",
+  "monthly_resolution": "calendar",
+  "aliases": {
+    "DA": "D+1",
+    "BALMO": "BOM"
+  },
+  "season_definitions": {
+    "summer": {
+      "start_month": 4,
+      "start_day": 1,
+      "end_month": 10,
+      "end_day": 1,
+      "end_exclusive": true
+    },
+    "winter": {
+      "start_month": 10,
+      "start_day": 1,
+      "end_month": 4,
+      "end_day": 1,
+      "end_exclusive": true,
+      "crosses_year_boundary": true
+    }
+  },
+  "gas_year": {
+    "start_month": 10,
+    "start_day": 1,
+    "year_label_policy": "start_year"
+  },
+  "balance_of_month": {
+    "include_current_delivery_day": false
+  },
+  "weighting_method": "delivery_hours",
+  "version": "1",
+  "published_at": null,
+  "recorded_at": null,
+  "verification_status": "synthetic"
+}

@@ -221,3 +221,318 @@ def test_optional_xarray():
     shifted = values.assign_coords(observation=[5, 8])
     with pytest.raises(BatchInputError):
         b.batch_map(lambda a, c: a, values, shifted)
+
+
+
+# ---------------------------------------------------------------------------
+# Comprehensive Verification of All 18 Required Batch Functions & Historical Batches
+# ---------------------------------------------------------------------------
+
+
+def test_all_18_required_batch_functions_exact_scalar_equivalence():
+    from commodex.core.calendar import adjustments as adj
+    from commodex.core.calendar import calendar_days as cd
+    from commodex.core.calendar import counting as cnt
+    from commodex.core.calendar import ordinals as ord_mod
+    from commodex.core.calendar import trading_days as td
+    from commodex.core.calendar.date_rules import BusinessDayOffsetRule, NthWeekdayRule
+    from commodex.core.calendar.enums import EndOfMonthPolicy
+    from commodex.core.calendar.types import YearMonth
+
+    tcal = calendar()
+    bcal = bd.BusinessDayCalendar(holidays=frozenset({date(2027, 1, 18), date(2027, 2, 15)}))
+    dates = [date(2027, 1, 4), date(2027, 1, 18), date(2027, 1, 31), date(2028, 2, 29)]
+    offsets = [-3, 0, 5, 1]
+
+    # 1. is_business_day_batch
+    assert b.is_business_day_batch(dates, bcal) == [bd.is_business_day(d, bcal) for d in dates]
+
+    # 2. is_trading_day_batch
+    assert b.is_trading_day_batch(dates, tcal) == [td.is_trading_day(d, tcal) for d in dates]
+
+    # 3. is_calendar_day_batch
+    assert b.is_calendar_day_batch(dates) == [cd.validate_civil_date(d) == d for d in dates]
+    mixed_inputs = [date(2027, 1, 4), datetime(2027, 1, 4, 12, 0, tzinfo=timezone.utc), "bad"]
+    collected = b.is_calendar_day_batch(mixed_inputs, error_policy="collect")
+    assert collected.values == [True, None, None] and len(collected.errors) == 2
+
+    # 4. add_calendar_days_batch (scalar+array, array+scalar, array+array)
+    assert b.add_calendar_days_batch(dates[0], offsets) == [cd.add_days(dates[0], k) for k in offsets]
+    assert b.add_calendar_days_batch(dates, 10) == [cd.add_days(d, 10) for d in dates]
+    assert b.add_calendar_days_batch(dates, offsets) == [cd.add_days(d, k) for d, k in zip(dates, offsets)]
+
+    # 5. add_calendar_months_batch
+    assert b.add_calendar_months_batch(dates, offsets, end_of_month=EndOfMonthPolicy.PRESERVE) == [
+        cd.add_months(d, k, end_of_month=EndOfMonthPolicy.PRESERVE) for d, k in zip(dates, offsets)
+    ]
+
+    # 6. add_calendar_years_batch (explicit leap_day_policy for 2028-02-29 + 1 year)
+    assert b.add_calendar_years_batch(dates, offsets, leap_day_policy="clamp") == [
+        cd.add_years(d, k, leap_day_policy="clamp") for d, k in zip(dates, offsets)
+    ]
+
+    # 7. add_business_days_batch (scalar+array, array+scalar, array+array)
+    assert b.add_business_days_batch(dates[0], offsets, bcal) == [bd.add_business_days(dates[0], k, bcal) for k in offsets]
+    assert b.add_business_days_batch(dates, 4, bcal) == [bd.add_business_days(d, 4, bcal) for d in dates]
+    assert b.add_business_days_batch(dates, offsets, bcal) == [bd.add_business_days(d, k, bcal) for d, k in zip(dates, offsets)]
+
+    # 8. add_trading_days_batch (scalar+array, array+scalar, array+array)
+    assert b.add_trading_days_batch(dates[0], offsets, tcal) == [td.add_trading_days(dates[0], k, tcal) for k in offsets]
+    assert b.add_trading_days_batch(dates, 3, tcal) == [td.add_trading_days(d, 3, tcal) for d in dates]
+    assert b.add_trading_days_batch(dates, offsets, tcal) == [td.add_trading_days(d, k, tcal) for d, k in zip(dates, offsets)]
+
+    # 9. adjust_dates_batch (with mixed conventions)
+    conventions = ["following", "preceding", "modified_following", "unadjusted"]
+    assert b.adjust_dates_batch(dates, conventions, bcal) == [
+        adj.adjust_date(d, conv, calendar=bcal) for d, conv in zip(dates, conventions)
+    ]
+    assert b.adjust_dates_batch(dates, "following", tcal, eligibility="trading") == [
+        adj.adjust_date(d, "following", calendar=tcal, eligibility="trading") for d in dates
+    ]
+
+    # 10. business_day_distance_batch (including negative distances)
+    ends = [date(2027, 1, 20), date(2027, 1, 4), date(2027, 2, 10), date(2028, 3, 5)]
+    assert b.business_day_distance_batch(dates, ends, bcal) == [
+        bd.business_day_distance(s, e, bcal) for s, e in zip(dates, ends)
+    ]
+
+    # 11. trading_day_distance_batch
+    assert b.trading_day_distance_batch(dates, ends, tcal) == [
+        td.trading_day_distance(s, e, tcal) for s, e in zip(dates, ends)
+    ]
+
+    # 12. count_business_days_batch
+    ordered_starts = [min(s, e) for s, e in zip(dates, ends)]
+    ordered_ends = [max(s, e) for s, e in zip(dates, ends)]
+    assert b.count_business_days_batch(ordered_starts, ordered_ends, bcal, include_end=True) == [
+        cnt.count_business_days(s, e, calendar=bcal, include_end=True) for s, e in zip(ordered_starts, ordered_ends)
+    ]
+
+    # 13. count_trading_days_batch
+    assert b.count_trading_days_batch(ordered_starts, ordered_ends, tcal) == [
+        cnt.count_trading_days(s, e, calendar=tcal) for s, e in zip(ordered_starts, ordered_ends)
+    ]
+
+    # 14. nth_business_day_batch
+    periods = [YearMonth(2027, 1), YearMonth(2027, 2), YearMonth(2027, 3), YearMonth(2028, 2)]
+    ords = [1, 5, -1, -2]
+    assert b.nth_business_day_batch(periods, ords, bcal) == [
+        bd.nth_business_day(p, n, bcal) for p, n in zip(periods, ords)
+    ]
+
+    # 15. nth_weekday_batch
+    weekdays = [0, 2, 4, 0]
+    wk_ords = [1, 4, -1, -2]
+    assert b.nth_weekday_batch(periods, weekdays, wk_ords) == [
+        ord_mod.nth_weekday(p, w, n) for p, w, n in zip(periods, weekdays, wk_ords)
+    ]
+    assert b.nth_weekday_batch(periods, weekdays, ords, invalid="clamp") == [
+        ord_mod.nth_weekday(p, w, n, invalid="clamp") for p, w, n in zip(periods, weekdays, ords)
+    ]
+
+    # 16. month_end_batch
+    assert b.month_end_batch(dates) == [cd.end_of_month(d) for d in dates]
+
+    # 17. business_month_end_batch
+    assert b.business_month_end_batch(dates, bcal) == [bd.last_business_day_of_month(d, calendar=bcal) for d in dates]
+
+    # 18. evaluate_date_rules_batch
+    rules = [BusinessDayOffsetRule(2), NthWeekdayRule(4, -1), BusinessDayOffsetRule(-1), CalendarDayOffsetRule(10)]
+    assert b.evaluate_date_rules_batch(dates, rules, calendars=bcal) == [
+        r.evaluate(d, calendar=bcal) for d, r in zip(dates, rules)
+    ]
+
+
+def test_mixed_historical_versions_and_as_of_broadcast_in_batches():
+    from commodex.core.calendar import adjustments as adj
+    from commodex.core.calendar import counting as cnt
+    from commodex.core.calendar.date_rules import BusinessDayOffsetRule
+    from commodex.core.calendar.enums import OverrideType
+    from commodex.core.calendar.registry import CalendarRegistry
+    from commodex.core.calendar.types import CalendarOverride, YearMonth
+
+    t1 = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    t_mid = datetime(2026, 12, 5, 18, 0, tzinfo=timezone.utc)
+    t2 = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    t_after = datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)
+
+    reg = CalendarRegistry()
+    reg.register_calendar(
+        bd.BusinessDayCalendar(),
+        calendar_id="BUSINESS.HIST",
+        version="1.0",
+        published_at=t1,
+    )
+    reg.register_calendar(
+        bd.BusinessDayCalendar(holidays=frozenset({date(2026, 12, 24), date(2026, 12, 31)})),
+        calendar_id="BUSINESS.HIST",
+        version="2.0",
+        published_at=t2,
+    )
+
+    # Vectorised mixed as_of cutoffs on the same date!
+    cutoffs = [t_mid, t_after]
+    assert b.is_business_day_batch(
+        date(2026, 12, 24), "BUSINESS.HIST", registry=reg, as_of=cutoffs
+    ) == [True, False]
+
+    assert b.add_business_days_batch(
+        date(2026, 12, 23), 1, "BUSINESS.HIST", registry=reg, as_of=cutoffs, workers=2
+    ) == [date(2026, 12, 24), date(2026, 12, 25)]
+
+    assert b.adjust_dates_batch(
+        date(2026, 12, 24), "following", "BUSINESS.HIST", registry=reg, as_of=cutoffs
+    ) == [date(2026, 12, 24), date(2026, 12, 25)]
+
+    assert b.count_business_days_batch(
+        date(2026, 12, 23), date(2026, 12, 26), "BUSINESS.HIST", registry=reg, as_of=cutoffs
+    ) == [
+        cnt.count_business_days(date(2026, 12, 23), date(2026, 12, 26), calendar="BUSINESS.HIST", registry=reg, as_of=c)
+        for c in cutoffs
+    ]
+
+    # Vectorised mixed explicit versions ("1.0" vs "2.0") in one batch!
+    versions = ["1.0", "2.0"]
+    assert b.business_month_end_batch(
+        date(2026, 12, 15), "BUSINESS.HIST", registry=reg, versions=versions, as_of=t_after
+    ) == [date(2026, 12, 31), date(2026, 12, 30)]
+
+    assert b.nth_business_day_batch(
+        YearMonth(2026, 12), -1, "BUSINESS.HIST", registry=reg, versions=versions, as_of=t_after
+    ) == [date(2026, 12, 31), date(2026, 12, 30)]
+
+    assert b.evaluate_date_rules_batch(
+        date(2026, 12, 23), BusinessDayOffsetRule(1),
+        calendars="BUSINESS.HIST", registry=reg, as_of=cutoffs,
+    ) == [date(2026, 12, 24), date(2026, 12, 25)]
+
+    # Mixed CalendarVersionHistory instances in a single batch
+    def1 = CalendarDefinition(
+        "BUSINESS.LEDGER", "Ledger", CalendarType.BUSINESS, "UTC", WeekMask.MON_FRI,
+        (), (), (), date(2020, 1, 1), None, "1.0",
+        CalendarProvenance("Notice 1", published_at=UTCTimestamp(t1), status=CalendarStatus.CONFIRMED),
+    )
+    def2 = CalendarDefinition(
+        "BUSINESS.LEDGER", "Ledger", CalendarType.BUSINESS, "UTC", WeekMask.MON_FRI,
+        (), (), (CalendarOverride(date(2026, 12, 24), "Closed", OverrideType.CLOSURE, published_at=UTCTimestamp(t2)),),
+        date(2020, 1, 1), None, "2.0",
+        CalendarProvenance("Notice 2", published_at=UTCTimestamp(t2), status=CalendarStatus.CONFIRMED),
+    )
+    history = (
+        CalendarVersionHistory("BUSINESS.LEDGER")
+        .append_version(def1, recorded_at=t1, published_at=t1)
+        .append_version(def2, recorded_at=t2, published_at=t2)
+    )
+    assert b.add_business_days_batch(
+        date(2026, 12, 23), 1, history, as_of=cutoffs
+    ) == [date(2026, 12, 24), date(2026, 12, 25)]
+    assert b.adjust_dates_batch(
+        date(2026, 12, 24), "following", history, as_of=cutoffs
+    ) == [
+        adj.adjust_date(date(2026, 12, 24), "following", calendar=history, as_of=c) for c in cutoffs
+    ]
+
+
+def test_arrow_pandas_numpy_across_new_batch_functions():
+    np = pytest.importorskip("numpy")
+    pd = pytest.importorskip("pandas")
+    pa = pytest.importorskip("pyarrow")
+
+    # Arrow array preservation & missing propagation
+    arrow_dates = pa.array([date(2027, 1, 15), None, date(2028, 2, 10)])
+    month_ends = b.month_end_batch(arrow_dates, missing="propagate")
+    assert isinstance(month_ends, pa.Array)
+    assert month_ends.to_pylist() == [date(2027, 1, 31), None, date(2028, 2, 29)]
+
+    shifted = b.add_calendar_months_batch(pa.array([date(2027, 1, 31), date(2027, 3, 31)]), [1, 1])
+    assert isinstance(shifted, pa.Array)
+    assert shifted.to_pylist() == [date(2027, 2, 28), date(2027, 4, 30)]
+
+    # Pandas Series index preservation across adjust_dates_batch & business_month_end_batch
+    series = pd.Series([date(2027, 1, 31), date(2027, 2, 28)], index=["jan", "feb"], name="expiry")
+    bme = b.business_month_end_batch(series)
+    assert isinstance(bme, pd.Series) and bme.index.equals(series.index) and bme.name == "expiry"
+    assert bme.tolist() == [date(2027, 1, 29), date(2027, 2, 26)]
+
+    # NumPy 2D shape preservation across count_business_days_batch
+    starts_2d = np.array([[date(2027, 1, 4), date(2027, 1, 11)], [date(2027, 2, 1), date(2027, 2, 8)]], dtype=object)
+    counts_2d = b.count_business_days_batch(starts_2d, date(2027, 3, 1))
+    assert isinstance(counts_2d, np.ndarray) and counts_2d.shape == (2, 2)
+
+
+def test_all_11_contract_tenor_and_prompt_batch_functions():
+    pd = pytest.importorskip("pandas")
+    from commodex.core.calendar.contract_cycles import (
+        ListingStatus,
+        get_contract_cycle,
+        resolve_cash_prompt,
+        resolve_three_month_prompt,
+    )
+    from commodex.core.calendar.prompt_codes import YearResolutionPolicy
+    from commodex.core.calendar.tenors import Season, YearMonth, YearQuarter, generate_contract_strip
+
+    # 1. encode_months_batch & 2. decode_months_batch
+    assert b.encode_months_batch([1, 6, 12]) == ["F", "M", "Z"]
+    assert b.decode_months_batch(["F", "M", "Z"]) == [1, 6, 12]
+    enc_err = b.encode_months_batch([1, 13], error_policy="collect")
+    assert enc_err.values == ["F", None] and len(enc_err.errors) == 1
+
+    # 3. parse_prompt_codes_batch & 4. format_prompt_codes_batch (scalar vs series + mixed historical refs)
+    ref1 = date(1995, 1, 1)
+    ref2 = date(2025, 1, 1)
+    parsed = b.parse_prompt_codes_batch(["Z7", "Z7"], reference_dates=[ref1, ref2])
+    assert parsed == [YearMonth(1997, 12), YearMonth(2027, 12)]
+    formatted = b.format_prompt_codes_batch(
+        pd.Series([YearMonth(2027, 1), YearMonth(2027, 12)], index=["front", "back"]),
+        year_digits=2,
+    )
+    assert isinstance(formatted, pd.Series) and formatted.tolist() == ["F27", "Z27"]
+
+    # 5. resolve_contract_years_batch
+    assert b.resolve_contract_years_batch(
+        ["7", "28"],
+        reference_dates=date(2025, 6, 1),
+        policy=YearResolutionPolicy.FUTURE_ONLY,
+    ) == [2027, 2028]
+
+    # 6. resolve_relative_tenors_batch
+    resolved_rels = b.resolve_relative_tenors_batch(
+        ["M+1", "Q+1"],
+        reference_dates=date(2027, 1, 15),
+    )
+    assert resolved_rels == [YearMonth(2027, 2), YearQuarter(2027, 2)]
+
+    # 7. offset_tenors_batch
+    assert b.offset_tenors_batch([YearMonth(2027, 12), YearMonth(2027, 1)], [1, -1]) == [
+        YearMonth(2028, 1),
+        YearMonth(2026, 12),
+    ]
+
+    # 8. generate_contract_chains_batch & 9. validate_contract_listings_batch
+    corn = get_contract_cycle("CBOT.CORN.ZC")
+    soya = get_contract_cycle("CBOT.SOYBEANS.ZS")
+    chains = b.generate_contract_chains_batch([corn, soya], date(2026, 6, 1))
+    assert len(chains) == 2 and YearMonth(2027, 1) not in chains[0] and YearMonth(2027, 1) in chains[1]
+    statuses = b.validate_contract_listings_batch(
+        [corn, soya],
+        YearMonth(2027, 1),
+        reference_dates=date(2026, 6, 1),
+        error_policy="collect",
+    )
+    assert statuses.values[0] is None and len(statuses.errors) == 1
+    assert statuses.values[1] == ListingStatus.ACTIVE
+
+    # 10. resolve_lme_prompts_batch
+    ref_lme = date(2027, 3, 16)
+    lme_res = b.resolve_lme_prompts_batch([ref_lme, ref_lme], prompt_kinds=["CASH", "3M"], product_id="CAD")
+    assert lme_res == [
+        resolve_cash_prompt(ref_lme, product_id="CAD"),
+        resolve_three_month_prompt(ref_lme, product_id="CAD"),
+    ]
+
+    # 11. expand_contract_strips_batch
+    s1 = generate_contract_strip([YearMonth(2027, 1), YearMonth(2027, 2)])
+    s2 = Season(2027, "SUMMER")
+    expanded = b.expand_contract_strips_batch([s1, s2], granularity="monthly")
+    assert expanded[0] == (YearMonth(2027, 1), YearMonth(2027, 2))
+    assert expanded[1] == tuple(YearMonth(2027, m) for m in range(4, 10))

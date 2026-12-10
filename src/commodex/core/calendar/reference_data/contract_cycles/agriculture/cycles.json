@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "EURONEXT.RAPESEED.ECO",
+      "product_id": "EURONEXT.ECO",
+      "product_codes": ["ECO", "RAPESEED"],
+      "exchange_id": "EXCHANGE.EURONEXT",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [2, 5, 8, 11],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 8}],
+      "calendar_id": "TRADING.EURONEXT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

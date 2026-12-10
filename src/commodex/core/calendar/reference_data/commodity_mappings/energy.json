@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "families": [
+    {
+      "family": "Crude oil",
+      "market_candidates": "NYMEX, ICE, INE, GME",
+      "requirements": "Physical assessments, tenders"
+    },
+    {
+      "family": "Refined products",
+      "market_candidates": "NYMEX, ICE, SHFE, TOCOM",
+      "requirements": "Regional assessment schedules"
+    },
+    {
+      "family": "Natural gas",
+      "market_candidates": "NYMEX, ICE, EEX, NGX",
+      "requirements": "Gas days, hub pricing"
+    },
+    {
+      "family": "LNG",
+      "market_candidates": "ICE, NYMEX, physical OTC",
+      "requirements": "Cargo and assessment calendars"
+    },
+    {
+      "family": "LPG and NGLs",
+      "market_candidates": "NYMEX, ICE, DCE",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Coal",
+      "market_candidates": "ICE, SGX, DCE, globalCOAL",
+      "requirements": "Physical shipment periods"
+    },
+    {
+      "family": "Petcoke",
+      "market_candidates": "Physical OTC",
+      "requirements": "Assessment and procurement"
+    },
+    {
+      "family": "Bitumen",
+      "market_candidates": "SHFE, physical OTC",
+      "requirements": "Grade-specific assessments"
+    },
+    {
+      "family": "Biofuels",
+      "market_candidates": "ICE, CME, B3",
+      "requirements": "Credit and certificate calendars"
+    },
+    {
+      "family": "Biomass",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and delivery"
+    },
+    {
+      "family": "Hydrogen",
+      "market_candidates": "Physical OTC, auctions",
+      "requirements": "Tender and procurement"
+    },
+    {
+      "family": "Nuclear fuel",
+      "market_candidates": "Specialist bilateral markets",
+      "requirements": "Nuclear fuel pricing schedules"
+    },
+    {
+      "family": "Synthetic fuels",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and assessments"
+    },
+    {
+      "family": "Waste fuels",
+      "market_candidates": "Bilateral markets",
+      "requirements": "Operational delivery schedules"
+    }
+  ]
+}

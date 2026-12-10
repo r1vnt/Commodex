@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "normalisation": "Explicit parent measure; incomplete coverage is not silently renormalised",
+  "day_measure": "Operational-day equivalents, additive across partial intraday partitions",
+  "duration_measure": "Integer microseconds internally, Decimal at the calculation boundary",
+  "pricing_days": "One daily weight distributed across that day's scheduled weighted fixings",
+  "quantity_totals": "Partial allocation requires explicit uniformity authorisation or a finer quantity profile",
+  "missing_fixings": "Retained in contractual denominator unless a substitution/exclusion policy is explicitly authorised",
+  "official_verification": false
+}

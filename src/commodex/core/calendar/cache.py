@@ -7,7 +7,6 @@ pickle. Registry/history snapshots are resolved before keys are created.
 """
 from __future__ import annotations
 
-from bisect import bisect_left
 from collections import OrderedDict
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
@@ -96,11 +95,13 @@ class CacheKey:
 
 @dataclass(frozen=True, slots=True)
 class BusinessDayIndex:
+    """Compatibility cache envelope delegating calculations to date_index."""
     calendar_id: str
     calendar_version: str
     date_range: DateRange
     dates: tuple[date, ...]
     cache_fingerprint: str
+    _index: object = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         canonical_identifier(self.calendar_id)
@@ -112,17 +113,16 @@ class BusinessDayIndex:
                 or self.dates != tuple(sorted(set(self.dates)))):
             raise ValueError("Index dates must be unique, sorted and inside the half-open domain.")
         _hash(self.cache_fingerprint)
+        from .date_index import BusinessDayIndex as IndexedCalendar
+        object.__setattr__(self, '_index', IndexedCalendar(self.calendar_id, self.calendar_version,
+            self.date_range.start, self.date_range.end, self.dates,
+            {day: position for position, day in enumerate(self.dates)}, source_hash=self.cache_fingerprint))
 
     def contains(self, day):
-        if type(day) is not date or not self.date_range.start <= day < self.date_range.end:
-            raise ValueError("Requested date is outside index coverage.")
-        index = bisect_left(self.dates, day)
-        return index < len(self.dates) and self.dates[index] == day
+        return self._index.is_business_day(day)
 
     def count(self, start, end):
-        if type(start) is not date or type(end) is not date or not self.date_range.start <= start <= end <= self.date_range.end:
-            raise ValueError("Count range is outside index coverage.")
-        return bisect_left(self.dates, end) - bisect_left(self.dates, start)
+        return self._index.count(start, end)
 
 
 @dataclass(frozen=True, slots=True)
@@ -438,9 +438,11 @@ class ScheduleCache:
 
 
 def _context(calendar_id, *, registry=None, history=None, version=None, on_date=None, as_of=None, recorded_as_of=None,
-             policies=None, desk=None, provider_versions=(), timezone_version=None):
+             policies=None, desk=None, provider_versions=(), timezone_version=None, unknown_publication="raise"):
     from .timezones import timezone_data_version
     from .versioning import CalendarVersionHistory
+    if unknown_publication not in {"raise", "include_unpublished"}:
+        raise ValueError("unknown_publication must be raise or include_unpublished.")
     if (registry is None) == (history is None):
         raise ValueError("Supply exactly one registry or historical ledger.")
     profile = current_policies() if policies is None else policy_profile(policies) if isinstance(policies, str) else policies
@@ -450,7 +452,8 @@ def _context(calendar_id, *, registry=None, history=None, version=None, on_date=
         if not isinstance(registry, CalendarRegistry) or recorded_as_of is not None:
             raise ValueError("Recorded-time queries require CalendarVersionHistory.")
         snapshot = registry.snapshot()
-        view = snapshot.get_calendar(calendar_id, version=version, on_date=on_date, as_of=as_of, desk=desk)
+        include = unknown_publication == "include_unpublished"
+        view = snapshot.get_calendar(calendar_id, version=version, on_date=on_date, as_of=as_of, desk=desk, include_unpublished=include)
         pins = tuple(("provider:" + ext.extension_id, ext.version) for ext in snapshot.list_providers())
         pins += tuple(("adapter:" + ext.extension_id, ext.version) for ext in snapshot.list_adapters())
         actual_version, registry_hash, history_hash, recorded = view.version, view.registry_hash, None, None
@@ -550,12 +553,14 @@ def _day_view(view, context, day):
     registry = context.get("registry")
     if registry is None:
         return view
+    include = context.get("unknown_publication", "raise") == "include_unpublished"
     return registry.get_calendar(view.calendar_id, version=context.get("version"), on_date=day,
-        as_of=context.get("as_of"), desk=context.get("desk"))
+        as_of=context.get("as_of"), desk=context.get("desk"), include_unpublished=include)
 
 
 def get_cached_date_rule(calendar_id, rule, anchor, *, cache, rule_context=None, **context):
     from .date_rules import Rule, RuleContext, RuleRegistry
+    from .historical import HistoricalCalendar
     if not isinstance(rule, Rule):
         raise TypeError("Expected a declarative date Rule.")
     if rule_context is not None and not isinstance(rule_context, RuleContext):
@@ -579,10 +584,22 @@ def get_cached_date_rule(calendar_id, rule, anchor, *, cache, rule_context=None,
         extensions._handlers = MappingProxyType(dict(selected.extensions._handlers))
     extension_pins = () if extensions is None else tuple(("date_rule:" + name, version) for name, (version, _) in sorted(extensions._handlers.items()))
     calendars = {name: immutable_copy(value, bindings=cache.bindings) for name, value in selected.calendars.items()}
-    selected = replace(selected, calendar=view, as_of=None if context.get("as_of") is None else UTCTimestamp(_instant(context["as_of"])),
+    eval_calendar = view
+    if context.get("registry") is not None:
+        eval_calendar = HistoricalCalendar(
+            registry=context["registry"],
+            calendar_id=calendar_id,
+            version=context.get("version"),
+            as_of=context.get("as_of"),
+            desk=context.get("desk"),
+            unknown_publication=context.get("unknown_publication", "raise"),
+        )
+    selected = replace(selected, calendar=eval_calendar, as_of=None if context.get("as_of") is None else UTCTimestamp(_instant(context["as_of"])),
                        max_search_days=profile.business_day.max_search_days, extensions=extensions, calendars=calendars)
     metadata = {f.name: getattr(selected, f.name) for f in fields(selected) if f.name not in {"calendar", "calendars", "extensions"}}
     metadata["calendars"] = {name: sha256(dumps(value, bindings=cache.bindings).encode()).hexdigest() for name, value in calendars.items()}
+    if context.get("unknown_publication", "raise") != "raise":
+        metadata["unknown_publication"] = context["unknown_publication"]
     key["provider_versions"] = tuple(dict.fromkeys((*key["provider_versions"], *extension_pins)))
     request = CacheKey(**key, kind="date_rule", date_range=None,
         parameters={"anchor": anchor, "rule": rule.to_dict(), "context": metadata, "extensions": extension_pins})

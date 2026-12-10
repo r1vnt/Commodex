@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "overrides": [],
+  "policy": "append immutable revisions; preserve original content hashes and information cutoffs",
+  "interrupted_rolls": "Redistribute remaining exposure after a confirmed executed prefix; preserve original hard constraints",
+  "partial_or_unconfirmed_history": "Require external allocation reconciliation",
+  "notice_availability": "Publication, recording and effective timestamps must permit the decision"
+}

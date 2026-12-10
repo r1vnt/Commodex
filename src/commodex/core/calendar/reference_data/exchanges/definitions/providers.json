@@ -1,0 +1,632 @@
+{
+  "schema_version": "1.0",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "verification_status": "unverified",
+  "markets": [
+    {
+      "market_id": "PROVIDER.S_AND_P_GLOBAL_COMMODITY_INSIGHTS_PLATTS",
+      "name": "S&P Global Commodity Insights / Platts",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Oil",
+        "LNG",
+        "gas",
+        "coal",
+        "metals",
+        "chemicals"
+      ],
+      "aliases": [
+        "S&P Global Commodity Insights / Platts"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.ARGUS_MEDIA",
+      "name": "Argus Media",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Energy",
+        "biofuels",
+        "fertilisers",
+        "metals"
+      ],
+      "aliases": [
+        "Argus Media"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.FASTMARKETS",
+      "name": "Fastmarkets",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Metals",
+        "batteries",
+        "forestry"
+      ],
+      "aliases": [
+        "Fastmarkets"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.ICIS",
+      "name": "ICIS",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Chemicals",
+        "polymers",
+        "natural gas"
+      ],
+      "aliases": [
+        "ICIS"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.BENCHMARK_MINERAL_INTELLIGENCE",
+      "name": "Benchmark Mineral Intelligence",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Battery materials and critical minerals"
+      ],
+      "aliases": [
+        "Benchmark Mineral Intelligence"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.CRU",
+      "name": "CRU",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Metals",
+        "mining and fertilisers"
+      ],
+      "aliases": [
+        "CRU"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.ASIAN_METAL",
+      "name": "Asian Metal",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Minor metals and rare earths"
+      ],
+      "aliases": [
+        "Asian Metal"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.SHANGHAI_METALS_MARKET",
+      "name": "Shanghai Metals Market",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Chinese metals and batteries"
+      ],
+      "aliases": [
+        "Shanghai Metals Market"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.MYSTEEL",
+      "name": "Mysteel",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Steel",
+        "iron ore and Chinese commodities"
+      ],
+      "aliases": [
+        "Mysteel"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.METAL_EXPERT",
+      "name": "Metal Expert",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Metals"
+      ],
+      "aliases": [
+        "Metal Expert"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.STEELORBIS",
+      "name": "SteelOrbis",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Steel"
+      ],
+      "aliases": [
+        "SteelOrbis"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.KALLANISH",
+      "name": "Kallanish",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Steel"
+      ],
+      "aliases": [
+        "Kallanish"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.UXC",
+      "name": "UxC",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Uranium and nuclear fuel"
+      ],
+      "aliases": [
+        "UxC"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.TRADETECH",
+      "name": "TradeTech",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Uranium"
+      ],
+      "aliases": [
+        "TradeTech"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.OPIS",
+      "name": "OPIS",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Petroleum",
+        "LPG",
+        "biofuels"
+      ],
+      "aliases": [
+        "OPIS"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.BALTIC_EXCHANGE",
+      "name": "Baltic Exchange",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Freight"
+      ],
+      "aliases": [
+        "Baltic Exchange"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.DREWRY",
+      "name": "Drewry",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Shipping and containers"
+      ],
+      "aliases": [
+        "Drewry"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.FREIGHTOS",
+      "name": "Freightos",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Container freight"
+      ],
+      "aliases": [
+        "Freightos"
+      ],
+      "roles": [
+        "assessment_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.WORLDSCALE_ASSOCIATION",
+      "name": "Worldscale Association",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Tanker freight"
+      ],
+      "aliases": [
+        "Worldscale Association"
+      ],
+      "roles": [
+        "benchmark_administrator_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.GLOBAL_DAIRY_TRADE",
+      "name": "Global Dairy Trade",
+      "market_type": "physical_auction",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Dairy auctions"
+      ],
+      "aliases": [
+        "Global Dairy Trade"
+      ],
+      "roles": [
+        "auction_operator_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.USDA_AMS",
+      "name": "USDA AMS",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Agricultural market reporting"
+      ],
+      "aliases": [
+        "USDA AMS"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.INTERNATIONAL_COFFEE_ORGANIZATION",
+      "name": "International Coffee Organization",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Coffee"
+      ],
+      "aliases": [
+        "International Coffee Organization"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.INTERNATIONAL_COCOA_ORGANIZATION",
+      "name": "International Cocoa Organization",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Cocoa"
+      ],
+      "aliases": [
+        "International Cocoa Organization"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.INTERNATIONAL_SUGAR_ORGANIZATION",
+      "name": "International Sugar Organization",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Sugar"
+      ],
+      "aliases": [
+        "International Sugar Organization"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.INTERNATIONAL_OLIVE_COUNCIL",
+      "name": "International Olive Council",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Olive oil"
+      ],
+      "aliases": [
+        "International Olive Council"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.MALAYSIAN_PALM_OIL_BOARD",
+      "name": "Malaysian Palm Oil Board",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Palm oil"
+      ],
+      "aliases": [
+        "Malaysian Palm Oil Board"
+      ],
+      "roles": [
+        "market_report_publisher_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.AUSTRALIAN_WOOL_EXCHANGE",
+      "name": "Australian Wool Exchange",
+      "market_type": "physical_auction",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Wool"
+      ],
+      "aliases": [
+        "Australian Wool Exchange"
+      ],
+      "roles": [
+        "auction_operator_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.LBMA_BENCHMARK_ADMINISTRATORS",
+      "name": "LBMA benchmark administrators",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Gold and silver"
+      ],
+      "aliases": [
+        "LBMA benchmark administrators"
+      ],
+      "roles": [
+        "benchmark_administrator_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    },
+    {
+      "market_id": "PROVIDER.LPPM_BENCHMARK_ADMINISTRATORS",
+      "name": "LPPM benchmark administrators",
+      "market_type": "benchmark_provider",
+      "region": "global",
+      "priority": 2,
+      "commodity_families": [
+        "Platinum and palladium"
+      ],
+      "aliases": [
+        "LPPM benchmark administrators"
+      ],
+      "roles": [
+        "benchmark_administrator_candidate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "pricing": "discovered",
+        "auctions": "discovered"
+      }
+    }
+  ]
+}

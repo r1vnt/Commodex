@@ -47,6 +47,23 @@ def registry():
     return result
 
 
+def test_policy_calculator_resolves_each_candidate_against_effective_versions():
+    from commodex.core.calendar.types import WeekMask
+    result = CalendarRegistry()
+    result.register_calendar(definition(), effective_from=D, effective_to=D + timedelta(days=2))
+    result.register_calendar(definition(version='2', weekmask=WeekMask.from_spec('0000011'),
+        provenance=provenance(published_at=ASOF)), effective_from=D + timedelta(days=2))
+    profile = replace(p.STRICT, historical=p.HistoricalPolicy(require_version=False))
+    calculated = p.CalendarCalculator(result, profile).calculate('BUSINESS.TEST', D,
+        operation='add_business_days', offset=2, as_of=ASOF)
+    assert calculated.value == D + timedelta(days=5)
+    assert calculated.calendar_versions == (('BUSINESS.TEST', '1'), ('BUSINESS.TEST', '2'))
+    with pytest.raises(HistoricalDataUnavailableError):
+        p.CalendarCalculator(result).calculate('BUSINESS.TEST', D, operation='add_business_days', offset=2, version='1', as_of=ASOF)
+    with pytest.raises(HistoricalDataUnavailableError):
+        p.CalendarCalculator(result, profile).calculate('BUSINESS.TEST', D, operation='add_business_days', offset=2, as_of=PUB)
+
+
 def fallback(**kwargs):
     values = dict(missing_data=p.MissingDataPolicy("explicitly_permitted_fallback", "BUSINESS.TEST", "1", "Explicit modelling proxy"))
     values.update(kwargs)

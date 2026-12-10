@@ -1,0 +1,3063 @@
+{
+  "schema_version": "1.0",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "verification_status": "unverified",
+  "note": "Discovery candidates supplied in the design specification. No current product listing, MIC or operating schedule is verified.",
+  "markets": [
+    {
+      "market_id": "MARKET.CME",
+      "name": "CME",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Livestock",
+        "dairy",
+        "lumber",
+        "weather"
+      ],
+      "aliases": [
+        "CME"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CBOT",
+      "name": "CBOT",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Grains",
+        "oilseeds",
+        "fertilisers"
+      ],
+      "aliases": [
+        "CBOT"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NYMEX",
+      "name": "NYMEX",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Crude oil",
+        "natural gas",
+        "refined fuels",
+        "freight"
+      ],
+      "aliases": [
+        "NYMEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.COMEX",
+      "name": "COMEX",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Precious metals",
+        "base metals",
+        "battery materials"
+      ],
+      "aliases": [
+        "COMEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_FUTURES_US",
+      "name": "ICE Futures US",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Softs",
+        "canola",
+        "energy",
+        "environmental instruments"
+      ],
+      "aliases": [
+        "ICE Futures US"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_FUTURES_CANADA",
+      "name": "ICE Futures Canada",
+      "market_type": "historical_venue",
+      "region": "North America",
+      "priority": 3,
+      "commodity_families": [
+        "Historical canola contracts"
+      ],
+      "aliases": [
+        "ICE Futures Canada"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MIAX_FUTURES_MGEX",
+      "name": "MIAX Futures / MGEX",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Wheat"
+      ],
+      "aliases": [
+        "MIAX Futures / MGEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NODAL_EXCHANGE",
+      "name": "Nodal Exchange",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity",
+        "environmental instruments"
+      ],
+      "aliases": [
+        "Nodal Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_NGX",
+      "name": "ICE NGX",
+      "market_type": "gas_market",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "Physical natural gas and electricity"
+      ],
+      "aliases": [
+        "ICE NGX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CME_CLEARPORT",
+      "name": "CME ClearPort",
+      "market_type": "clearing_facility",
+      "region": "North America",
+      "priority": 1,
+      "commodity_families": [
+        "OTC registration and clearing"
+      ],
+      "aliases": [
+        "CME ClearPort"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_SWAP_TRADE",
+      "name": "ICE Swap Trade",
+      "market_type": "otc_derivatives",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Commodity swaps"
+      ],
+      "aliases": [
+        "ICE Swap Trade"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CBOE_FUTURES_EXCHANGE",
+      "name": "Cboe Futures Exchange",
+      "market_type": "futures_exchange",
+      "region": "North America",
+      "priority": 3,
+      "commodity_families": [
+        "Applicable commodity-linked products"
+      ],
+      "aliases": [
+        "Cboe Futures Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.PJM",
+      "name": "PJM",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "PJM"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MISO",
+      "name": "MISO",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "MISO"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ERCOT",
+      "name": "ERCOT",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "ERCOT"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CAISO",
+      "name": "CAISO",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "CAISO"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NYISO",
+      "name": "NYISO",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "NYISO"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ISO_NEW_ENGLAND",
+      "name": "ISO New England",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "ISO New England"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SOUTHWEST_POWER_POOL",
+      "name": "Southwest Power Pool",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Southwest Power Pool"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AESO",
+      "name": "AESO",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Canadian electricity"
+      ],
+      "aliases": [
+        "AESO"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.IESO",
+      "name": "IESO",
+      "market_type": "power_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Canadian electricity"
+      ],
+      "aliases": [
+        "IESO"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.WCI_AUCTION_INFRASTRUCTURE",
+      "name": "WCI auction infrastructure",
+      "market_type": "environmental_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Carbon allowances"
+      ],
+      "aliases": [
+        "WCI auction infrastructure"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.RGGI_AUCTION_INFRASTRUCTURE",
+      "name": "RGGI auction infrastructure",
+      "market_type": "environmental_market",
+      "region": "North America",
+      "priority": 2,
+      "commodity_families": [
+        "Carbon allowances"
+      ],
+      "aliases": [
+        "RGGI auction infrastructure"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_FUTURES_EUROPE",
+      "name": "ICE Futures Europe",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Oil",
+        "gas",
+        "refined products",
+        "softs",
+        "emissions"
+      ],
+      "aliases": [
+        "ICE Futures Europe"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_ENDEX",
+      "name": "ICE Endex",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "European gas",
+        "electricity",
+        "emissions"
+      ],
+      "aliases": [
+        "ICE Endex"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LMESELECT",
+      "name": "LMEselect",
+      "market_type": "electronic_venue",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Base and industrial metals"
+      ],
+      "aliases": [
+        "LMEselect"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LME_RING",
+      "name": "LME Ring",
+      "market_type": "open_outcry_venue",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Metals and official price formation"
+      ],
+      "aliases": [
+        "LME Ring"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LME_INTER_OFFICE",
+      "name": "LME Inter-office",
+      "market_type": "physical_otc",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Metals"
+      ],
+      "aliases": [
+        "LME Inter-office"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EEX",
+      "name": "EEX",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity",
+        "gas",
+        "emissions",
+        "freight"
+      ],
+      "aliases": [
+        "EEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EURONEXT_PARIS",
+      "name": "Euronext Paris",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Grains",
+        "oilseeds"
+      ],
+      "aliases": [
+        "Euronext Paris"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NORD_POOL",
+      "name": "Nord Pool",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Nord Pool"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EPEX_SPOT",
+      "name": "EPEX SPOT",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "EPEX SPOT"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.HUPX",
+      "name": "HUPX",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Hungarian electricity"
+      ],
+      "aliases": [
+        "HUPX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OTE",
+      "name": "OTE",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Czech electricity and natural gas"
+      ],
+      "aliases": [
+        "OTE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.TGE",
+      "name": "TGE",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Polish electricity and gas"
+      ],
+      "aliases": [
+        "TGE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OMIE",
+      "name": "OMIE",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Iberian electricity"
+      ],
+      "aliases": [
+        "OMIE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OMIP",
+      "name": "OMIP",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Iberian energy derivatives"
+      ],
+      "aliases": [
+        "OMIP"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GME_ITALY",
+      "name": "GME Italy",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity",
+        "gas",
+        "environmental instruments"
+      ],
+      "aliases": [
+        "GME Italy"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.HENEX",
+      "name": "HEnEx",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Greek energy markets"
+      ],
+      "aliases": [
+        "HEnEx"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OPCOM",
+      "name": "OPCOM",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Romanian electricity and gas"
+      ],
+      "aliases": [
+        "OPCOM"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.IBEX",
+      "name": "IBEX",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Bulgarian electricity"
+      ],
+      "aliases": [
+        "IBEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CROPEX",
+      "name": "CROPEX",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Croatian electricity"
+      ],
+      "aliases": [
+        "CROPEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BSP_SOUTHPOOL",
+      "name": "BSP SouthPool",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Slovenian electricity"
+      ],
+      "aliases": [
+        "BSP SouthPool"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SEEPEX",
+      "name": "SEEPEX",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Serbian electricity"
+      ],
+      "aliases": [
+        "SEEPEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ETPA",
+      "name": "ETPA",
+      "market_type": "power_market",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Short-term electricity"
+      ],
+      "aliases": [
+        "ETPA"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CEGH",
+      "name": "CEGH",
+      "market_type": "gas_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Central European gas"
+      ],
+      "aliases": [
+        "CEGH"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MIBGAS",
+      "name": "MIBGAS",
+      "market_type": "gas_market",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Iberian natural gas"
+      ],
+      "aliases": [
+        "MIBGAS"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EUREX",
+      "name": "Eurex",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Applicable commodity-linked derivatives"
+      ],
+      "aliases": [
+        "Eurex"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MOSCOW_EXCHANGE",
+      "name": "Moscow Exchange",
+      "market_type": "futures_exchange",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Commodity derivatives and metals"
+      ],
+      "aliases": [
+        "Moscow Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SPIMEX",
+      "name": "SPIMEX",
+      "market_type": "physical_spot",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Petroleum",
+        "gas and physical commodities"
+      ],
+      "aliases": [
+        "SPIMEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.UKRAINIAN_ENERGY_EXCHANGE",
+      "name": "Ukrainian Energy Exchange",
+      "market_type": "physical_spot",
+      "region": "Europe",
+      "priority": 3,
+      "commodity_families": [
+        "Energy"
+      ],
+      "aliases": [
+        "Ukrainian Energy Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.FISH_POOL_RELATED_MARKETS",
+      "name": "Fish Pool-related markets",
+      "market_type": "physical_otc",
+      "region": "Europe",
+      "priority": 2,
+      "commodity_families": [
+        "Salmon"
+      ],
+      "aliases": [
+        "Fish Pool-related markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LONDON_BULLION_OTC_MARKET",
+      "name": "London bullion OTC market",
+      "market_type": "physical_otc",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Gold and silver"
+      ],
+      "aliases": [
+        "London bullion OTC market"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LONDON_PLATINUM_OTC_MARKET",
+      "name": "London platinum OTC market",
+      "market_type": "physical_otc",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Platinum and palladium"
+      ],
+      "aliases": [
+        "London platinum OTC market"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BALTIC_EXCHANGE",
+      "name": "Baltic Exchange",
+      "market_type": "benchmark_provider",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Freight"
+      ],
+      "aliases": [
+        "Baltic Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GLOBALCOAL",
+      "name": "globalCOAL",
+      "market_type": "physical_spot",
+      "region": "Europe",
+      "priority": 1,
+      "commodity_families": [
+        "Coal"
+      ],
+      "aliases": [
+        "globalCOAL"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SHFE",
+      "name": "SHFE",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Metals",
+        "steel",
+        "rubber",
+        "fuels",
+        "pulp"
+      ],
+      "aliases": [
+        "SHFE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.INE",
+      "name": "INE",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Crude oil",
+        "bunker fuels",
+        "rubber",
+        "freight"
+      ],
+      "aliases": [
+        "INE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.DCE",
+      "name": "DCE",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Iron ore",
+        "coal",
+        "agriculture",
+        "chemicals",
+        "polymers"
+      ],
+      "aliases": [
+        "DCE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CZCE",
+      "name": "CZCE",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Agriculture",
+        "chemicals",
+        "fertilisers",
+        "ferroalloys"
+      ],
+      "aliases": [
+        "CZCE"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GFEX",
+      "name": "GFEX",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Lithium",
+        "silicon and emerging commodities"
+      ],
+      "aliases": [
+        "GFEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SHANGHAI_GOLD_EXCHANGE",
+      "name": "Shanghai Gold Exchange",
+      "market_type": "physical_spot",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Physical precious metals"
+      ],
+      "aliases": [
+        "Shanghai Gold Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SGX",
+      "name": "SGX",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Iron ore",
+        "freight",
+        "rubber"
+      ],
+      "aliases": [
+        "SGX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SICOM",
+      "name": "SICOM",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Natural rubber"
+      ],
+      "aliases": [
+        "SICOM"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OSAKA_EXCHANGE",
+      "name": "Osaka Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Metals",
+        "rubber",
+        "agriculture"
+      ],
+      "aliases": [
+        "Osaka Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.TOCOM",
+      "name": "TOCOM",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Energy"
+      ],
+      "aliases": [
+        "TOCOM"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.OSAKA_DOJIMA_EXCHANGE",
+      "name": "Osaka Dojima Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Agricultural commodities"
+      ],
+      "aliases": [
+        "Osaka Dojima Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.JEPX",
+      "name": "JEPX",
+      "market_type": "power_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Japanese electricity"
+      ],
+      "aliases": [
+        "JEPX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.KRX",
+      "name": "KRX",
+      "market_type": "environmental_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Gold and emissions"
+      ],
+      "aliases": [
+        "KRX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MCX",
+      "name": "MCX",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Metals",
+        "crude oil",
+        "natural gas"
+      ],
+      "aliases": [
+        "MCX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NCDEX",
+      "name": "NCDEX",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Agricultural commodities"
+      ],
+      "aliases": [
+        "NCDEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NSE_COMMODITY_DERIVATIVES",
+      "name": "NSE Commodity Derivatives",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Commodity derivatives"
+      ],
+      "aliases": [
+        "NSE Commodity Derivatives"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BSE_COMMODITY_DERIVATIVES",
+      "name": "BSE Commodity Derivatives",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Commodity derivatives"
+      ],
+      "aliases": [
+        "BSE Commodity Derivatives"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.INDIAN_ENERGY_EXCHANGE",
+      "name": "Indian Energy Exchange",
+      "market_type": "power_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Indian Energy Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.POWER_EXCHANGE_INDIA",
+      "name": "Power Exchange India",
+      "market_type": "power_market",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Power Exchange India"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.HINDUSTAN_POWER_EXCHANGE",
+      "name": "Hindustan Power Exchange",
+      "market_type": "power_market",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Hindustan Power Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.INDIAN_GAS_EXCHANGE",
+      "name": "Indian Gas Exchange",
+      "market_type": "gas_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Natural gas"
+      ],
+      "aliases": [
+        "Indian Gas Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BURSA_MALAYSIA_DERIVATIVES",
+      "name": "Bursa Malaysia Derivatives",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 1,
+      "commodity_families": [
+        "Palm oil"
+      ],
+      "aliases": [
+        "Bursa Malaysia Derivatives"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.HONG_KONG_EXCHANGES",
+      "name": "Hong Kong Exchanges",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Applicable commodity derivatives"
+      ],
+      "aliases": [
+        "Hong Kong Exchanges"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.HONG_KONG_CORE_CLIMATE",
+      "name": "Hong Kong Core Climate",
+      "market_type": "environmental_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Carbon credits"
+      ],
+      "aliases": [
+        "Hong Kong Core Climate"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.THAILAND_FUTURES_EXCHANGE",
+      "name": "Thailand Futures Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Precious metals"
+      ],
+      "aliases": [
+        "Thailand Futures Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.JAKARTA_FUTURES_EXCHANGE",
+      "name": "Jakarta Futures Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Agricultural commodities"
+      ],
+      "aliases": [
+        "Jakarta Futures Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.INDONESIA_COMMODITY_AND_DERIVATIVES_EXCHANGE",
+      "name": "Indonesia Commodity and Derivatives Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Tin",
+        "palm oil and other commodities"
+      ],
+      "aliases": [
+        "Indonesia Commodity and Derivatives Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.MERCANTILE_EXCHANGE_OF_VIETNAM",
+      "name": "Mercantile Exchange of Vietnam",
+      "market_type": "market_access_provider",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Commodity market access"
+      ],
+      "aliases": [
+        "Mercantile Exchange of Vietnam"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.PAKISTAN_MERCANTILE_EXCHANGE",
+      "name": "Pakistan Mercantile Exchange",
+      "market_type": "futures_exchange",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Metals",
+        "agriculture",
+        "energy"
+      ],
+      "aliases": [
+        "Pakistan Mercantile Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SHANGHAI_ENVIRONMENT_AND_ENERGY_EXCHANGE",
+      "name": "Shanghai Environment and Energy Exchange",
+      "market_type": "environmental_market",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Carbon allowances"
+      ],
+      "aliases": [
+        "Shanghai Environment and Energy Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.REGIONAL_CHINESE_CARBON_EXCHANGES",
+      "name": "Regional Chinese carbon exchanges",
+      "market_type": "environmental_market",
+      "region": "Asia",
+      "priority": 3,
+      "commodity_families": [
+        "Carbon allowances"
+      ],
+      "aliases": [
+        "Regional Chinese carbon exchanges"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.REGIONAL_RARE_EARTH_MARKETPLACES",
+      "name": "Regional rare earth marketplaces",
+      "market_type": "physical_spot",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Rare earth materials"
+      ],
+      "aliases": [
+        "Regional rare earth marketplaces"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.REGIONAL_BULLION_MARKETS.ASIA",
+      "name": "Regional bullion markets",
+      "market_type": "physical_spot",
+      "region": "Asia",
+      "priority": 2,
+      "commodity_families": [
+        "Precious metals"
+      ],
+      "aliases": [
+        "Regional bullion markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GULF_MERCANTILE_EXCHANGE",
+      "name": "Gulf Mercantile Exchange",
+      "market_type": "futures_exchange",
+      "region": "Middle East",
+      "priority": 1,
+      "commodity_families": [
+        "Oman crude oil"
+      ],
+      "aliases": [
+        "Gulf Mercantile Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ICE_FUTURES_ABU_DHABI",
+      "name": "ICE Futures Abu Dhabi",
+      "market_type": "futures_exchange",
+      "region": "Middle East",
+      "priority": 1,
+      "commodity_families": [
+        "Murban crude oil"
+      ],
+      "aliases": [
+        "ICE Futures Abu Dhabi"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.DUBAI_GOLD_AND_COMMODITIES_EXCHANGE",
+      "name": "Dubai Gold & Commodities Exchange",
+      "market_type": "futures_exchange",
+      "region": "Middle East",
+      "priority": 2,
+      "commodity_families": [
+        "Precious metals",
+        "commodities"
+      ],
+      "aliases": [
+        "Dubai Gold & Commodities Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.IRAN_MERCANTILE_EXCHANGE",
+      "name": "Iran Mercantile Exchange",
+      "market_type": "futures_exchange",
+      "region": "Middle East",
+      "priority": 3,
+      "commodity_families": [
+        "Metals",
+        "chemicals",
+        "agriculture"
+      ],
+      "aliases": [
+        "Iran Mercantile Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.IRAN_ENERGY_EXCHANGE",
+      "name": "Iran Energy Exchange",
+      "market_type": "physical_spot",
+      "region": "Middle East",
+      "priority": 3,
+      "commodity_families": [
+        "Energy"
+      ],
+      "aliases": [
+        "Iran Energy Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EPIAS",
+      "name": "EPİAŞ",
+      "market_type": "power_market",
+      "region": "Middle East",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity",
+        "natural gas"
+      ],
+      "aliases": [
+        "EPİAŞ"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BORSA_ISTANBUL",
+      "name": "Borsa İstanbul",
+      "market_type": "physical_spot",
+      "region": "Middle East",
+      "priority": 2,
+      "commodity_families": [
+        "Precious metals",
+        "commodity instruments"
+      ],
+      "aliases": [
+        "Borsa İstanbul"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.DUBAI_DIAMOND_EXCHANGE",
+      "name": "Dubai Diamond Exchange",
+      "market_type": "physical_spot",
+      "region": "Middle East",
+      "priority": 3,
+      "commodity_families": [
+        "Gemstones"
+      ],
+      "aliases": [
+        "Dubai Diamond Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.REGIONAL_BULLION_MARKETS.MIDDLE_EAST",
+      "name": "Regional bullion markets",
+      "market_type": "physical_spot",
+      "region": "Middle East",
+      "priority": 3,
+      "commodity_families": [
+        "Physical precious metals"
+      ],
+      "aliases": [
+        "Regional bullion markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.B3",
+      "name": "B3",
+      "market_type": "futures_exchange",
+      "region": "South America",
+      "priority": 1,
+      "commodity_families": [
+        "Coffee",
+        "agriculture",
+        "livestock",
+        "ethanol"
+      ],
+      "aliases": [
+        "B3"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.A3_MERCADOS",
+      "name": "A3 Mercados",
+      "market_type": "futures_exchange",
+      "region": "South America",
+      "priority": 1,
+      "commodity_families": [
+        "Agricultural derivatives"
+      ],
+      "aliases": [
+        "A3 Mercados"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BOLSA_DE_COMERCIO_DE_ROSARIO",
+      "name": "Bolsa de Comercio de Rosario",
+      "market_type": "physical_spot",
+      "region": "South America",
+      "priority": 2,
+      "commodity_families": [
+        "Physical agriculture"
+      ],
+      "aliases": [
+        "Bolsa de Comercio de Rosario"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BOLSA_DE_CEREALES",
+      "name": "Bolsa de Cereales",
+      "market_type": "physical_spot",
+      "region": "South America",
+      "priority": 2,
+      "commodity_families": [
+        "Physical agriculture"
+      ],
+      "aliases": [
+        "Bolsa de Cereales"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.BOLSA_MERCANTIL_DE_COLOMBIA",
+      "name": "Bolsa Mercantil de Colombia",
+      "market_type": "physical_spot",
+      "region": "South America",
+      "priority": 3,
+      "commodity_families": [
+        "Physical commodities"
+      ],
+      "aliases": [
+        "Bolsa Mercantil de Colombia"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CCEE_BRAZIL",
+      "name": "CCEE Brazil",
+      "market_type": "power_market",
+      "region": "South America",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "CCEE Brazil"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CAMMESA_ARGENTINA",
+      "name": "CAMMESA Argentina",
+      "market_type": "power_market",
+      "region": "South America",
+      "priority": 3,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "CAMMESA Argentina"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.COORDINADOR_ELECTRICO_NACIONAL",
+      "name": "Coordinador Eléctrico Nacional",
+      "market_type": "power_market",
+      "region": "South America",
+      "priority": 3,
+      "commodity_families": [
+        "Chilean electricity"
+      ],
+      "aliases": [
+        "Coordinador Eléctrico Nacional"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.XM_COLOMBIA",
+      "name": "XM Colombia",
+      "market_type": "power_market",
+      "region": "South America",
+      "priority": 3,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "XM Colombia"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.PERUVIAN_FISHERIES_MARKETS",
+      "name": "Peruvian fisheries markets",
+      "market_type": "physical_spot",
+      "region": "South America",
+      "priority": 2,
+      "commodity_families": [
+        "Fishmeal and marine oils"
+      ],
+      "aliases": [
+        "Peruvian fisheries markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.JSE_COMMODITY_DERIVATIVES",
+      "name": "JSE Commodity Derivatives",
+      "market_type": "futures_exchange",
+      "region": "Africa",
+      "priority": 1,
+      "commodity_families": [
+        "Grains",
+        "oilseeds",
+        "agriculture"
+      ],
+      "aliases": [
+        "JSE Commodity Derivatives"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ETHIOPIAN_COMMODITY_EXCHANGE",
+      "name": "Ethiopian Commodity Exchange",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 2,
+      "commodity_families": [
+        "Coffee and agricultural commodities"
+      ],
+      "aliases": [
+        "Ethiopian Commodity Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GHANA_COMMODITY_EXCHANGE",
+      "name": "Ghana Commodity Exchange",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Agriculture"
+      ],
+      "aliases": [
+        "Ghana Commodity Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AFEX",
+      "name": "AFEX",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Agriculture"
+      ],
+      "aliases": [
+        "AFEX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.LAGOS_COMMODITIES_AND_FUTURES_EXCHANGE",
+      "name": "Lagos Commodities and Futures Exchange",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Physical commodities"
+      ],
+      "aliases": [
+        "Lagos Commodities and Futures Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EGYPTIAN_MERCANTILE_EXCHANGE",
+      "name": "Egyptian Mercantile Exchange",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Physical commodities"
+      ],
+      "aliases": [
+        "Egyptian Mercantile Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ZIMBABWE_MERCANTILE_EXCHANGE",
+      "name": "Zimbabwe Mercantile Exchange",
+      "market_type": "physical_spot",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Agriculture"
+      ],
+      "aliases": [
+        "Zimbabwe Mercantile Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.SOUTHERN_AFRICAN_POWER_POOL",
+      "name": "Southern African Power Pool",
+      "market_type": "power_market",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "Southern African Power Pool"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.CAPE_WOOLS",
+      "name": "Cape Wools",
+      "market_type": "physical_auction",
+      "region": "Africa",
+      "priority": 2,
+      "commodity_families": [
+        "Wool auctions"
+      ],
+      "aliases": [
+        "Cape Wools"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.EAST_AFRICAN_TEA_AUCTIONS",
+      "name": "East African tea auctions",
+      "market_type": "physical_auction",
+      "region": "Africa",
+      "priority": 2,
+      "commodity_families": [
+        "Tea"
+      ],
+      "aliases": [
+        "East African tea auctions"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.REGIONAL_MINERAL_AUCTIONS",
+      "name": "Regional mineral auctions",
+      "market_type": "physical_auction",
+      "region": "Africa",
+      "priority": 3,
+      "commodity_families": [
+        "Gemstones",
+        "minerals"
+      ],
+      "aliases": [
+        "Regional mineral auctions"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.ASX_24",
+      "name": "ASX 24",
+      "market_type": "futures_exchange",
+      "region": "Oceania",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity",
+        "agriculture"
+      ],
+      "aliases": [
+        "ASX 24"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NZX",
+      "name": "NZX",
+      "market_type": "futures_exchange",
+      "region": "Oceania",
+      "priority": 1,
+      "commodity_families": [
+        "Dairy derivatives"
+      ],
+      "aliases": [
+        "NZX"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AEMO_NATIONAL_ELECTRICITY_MARKET",
+      "name": "AEMO National Electricity Market",
+      "market_type": "power_market",
+      "region": "Oceania",
+      "priority": 1,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "AEMO National Electricity Market"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AEMO_WHOLESALE_ELECTRICITY_MARKET",
+      "name": "AEMO Wholesale Electricity Market",
+      "market_type": "power_market",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "AEMO Wholesale Electricity Market"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AEMO_GAS_MARKETS",
+      "name": "AEMO gas markets",
+      "market_type": "gas_market",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "Natural gas"
+      ],
+      "aliases": [
+        "AEMO gas markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NEW_ZEALAND_ELECTRICITY_MARKET",
+      "name": "New Zealand electricity market",
+      "market_type": "power_market",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "Electricity"
+      ],
+      "aliases": [
+        "New Zealand electricity market"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.GLOBAL_DAIRY_TRADE",
+      "name": "Global Dairy Trade",
+      "market_type": "physical_auction",
+      "region": "Oceania",
+      "priority": 1,
+      "commodity_families": [
+        "Dairy auctions"
+      ],
+      "aliases": [
+        "Global Dairy Trade"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AUSTRALIAN_WOOL_EXCHANGE",
+      "name": "Australian Wool Exchange",
+      "market_type": "physical_auction",
+      "region": "Oceania",
+      "priority": 1,
+      "commodity_families": [
+        "Wool"
+      ],
+      "aliases": [
+        "Australian Wool Exchange"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AUSTRALIAN_WATER_ALLOCATION_MARKETS",
+      "name": "Australian water allocation markets",
+      "market_type": "physical_spot",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "Water"
+      ],
+      "aliases": [
+        "Australian water allocation markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.AUSTRALIAN_ENVIRONMENTAL_CERTIFICATE_MARKETS",
+      "name": "Australian environmental certificate markets",
+      "market_type": "environmental_market",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "ACCU",
+        "LGC",
+        "STC"
+      ],
+      "aliases": [
+        "Australian environmental certificate markets"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    },
+    {
+      "market_id": "MARKET.NEW_ZEALAND_ETS_AUCTIONS",
+      "name": "New Zealand ETS auctions",
+      "market_type": "environmental_market",
+      "region": "Oceania",
+      "priority": 2,
+      "commodity_families": [
+        "NZU"
+      ],
+      "aliases": [
+        "New Zealand ETS auctions"
+      ],
+      "classification_status": "unverified",
+      "coverage": {
+        "trading": "discovered",
+        "holidays": "discovered",
+        "clearing": "discovered",
+        "settlement": "discovered",
+        "pricing": "discovered",
+        "interruptions": "discovered",
+        "historical_amendments": "discovered"
+      }
+    }
+  ]
+}

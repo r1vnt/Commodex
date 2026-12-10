@@ -193,7 +193,13 @@ def validate_date(
     policy: CalculationPolicy | str = CalculationPolicy.STRICT,
     require_confirmed: bool = False,
 ) -> date:
-    """Validate a Gregorian ``date`` and optionally check calendar validity & confirmed coverage."""
+    """Validate Gregorian dates against explicit data-validation bounds/coverage.
+
+    The legacy default lower data bound is 1583-01-01, not a calendar-system
+    cutover. calendar_days.validate_civil_date separately accepts Python's full
+    proleptic Gregorian range 0001-01-01..9999-12-31. Source coverage, publication
+    status and confirmed horizons must still be supplied/checked independently.
+    """
     resolved_policy = CalculationPolicy.from_wire(policy)
     if type(value) is date:
         d = value

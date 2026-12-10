@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "SYNTHETIC.URANIUM.UX",
+      "product_id": "SYNTHETIC.UX",
+      "product_codes": ["UX", "URANIUM"],
+      "exchange_id": "EXCHANGE.NYMEX",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 36}],
+      "calendar_id": "TRADING.NYMEX",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "SYNTHETIC.LNG.JKM",
+      "product_id": "SYNTHETIC.JKM",
+      "product_codes": ["JKM", "LNG"],
+      "exchange_id": "EXCHANGE.NYMEX",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 24}],
+      "calendar_id": "TRADING.NYMEX",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "formats": [
+    {"id": "single_digit", "example": "Z7", "digits": 1, "requires_context": true},
+    {"id": "two_digit", "example": "Z27", "digits": 2, "requires_context": true},
+    {"id": "four_digit", "example": "Z2027", "digits": 4, "requires_context": false},
+    {"id": "iso_month", "example": "2027-12", "digits": 4, "requires_context": false},
+    {"id": "month_year_abbr", "example": "Dec27", "digits": 2, "requires_context": true},
+    {"id": "month_year_full", "example": "Dec2027", "digits": 4, "requires_context": false},
+    {"id": "numeric_yyyymm", "example": "202712", "digits": 4, "requires_context": false},
+    {"id": "numeric_mmyyyy", "example": "122027", "digits": 4, "profile_specific": true},
+    {"id": "numeric_yymm", "example": "2712", "digits": 2, "profile_specific": true}
+  ]
+}

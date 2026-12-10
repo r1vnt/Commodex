@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "CBOT.CORN.ZC",
+      "product_id": "CBOT.ZC",
+      "product_codes": ["ZC", "CORN"],
+      "exchange_id": "EXCHANGE.CBOT",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 9, 12],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 12}
+      ],
+      "calendar_id": "TRADING.CBOT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "source_url": "https://www.cmegroup.com/markets/products.html",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CBOT.WHEAT.ZW",
+      "product_id": "CBOT.ZW",
+      "product_codes": ["ZW", "SRW_WHEAT"],
+      "exchange_id": "EXCHANGE.CBOT",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 9, 12],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 12}
+      ],
+      "calendar_id": "TRADING.CBOT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CBOT.SOYBEANS.ZS",
+      "product_id": "CBOT.ZS",
+      "product_codes": ["ZS", "SOYBEANS"],
+      "exchange_id": "EXCHANGE.CBOT",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [1, 3, 5, 7, 8, 9, 11],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 15}
+      ],
+      "calendar_id": "TRADING.CBOT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CBOT.OATS.ZO",
+      "product_id": "CBOT.ZO",
+      "product_codes": ["ZO", "OATS"],
+      "exchange_id": "EXCHANGE.CBOT",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 9, 12],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 8}
+      ],
+      "calendar_id": "TRADING.CBOT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CME.LIVE_CATTLE.LE",
+      "product_id": "CME.LE",
+      "product_codes": ["LE", "LIVE_CATTLE"],
+      "exchange_id": "EXCHANGE.CME",
+      "tenor_type": "monthly",
+      "cycle_type": "bimonthly",
+      "eligible_months": [2, 4, 6, 8, 10, 12],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 9}
+      ],
+      "calendar_id": "TRADING.CME",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CME.FEEDER_CATTLE.GF",
+      "product_id": "CME.GF",
+      "product_codes": ["GF", "FEEDER_CATTLE"],
+      "exchange_id": "EXCHANGE.CME",
+      "tenor_type": "monthly",
+      "cycle_type": "custom_monthly",
+      "eligible_months": [1, 3, 4, 5, 8, 9, 10, 11],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 8}
+      ],
+      "calendar_id": "TRADING.CME",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CME.LEAN_HOGS.HE",
+      "product_id": "CME.HE",
+      "product_codes": ["HE", "LEAN_HOGS"],
+      "exchange_id": "EXCHANGE.CME",
+      "tenor_type": "monthly",
+      "cycle_type": "custom_monthly",
+      "eligible_months": [2, 4, 5, 6, 7, 8, 10, 12],
+      "listing_rules": [
+        {"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 10}
+      ],
+      "calendar_id": "TRADING.CME",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "discovery_data": "unverified",
+  "product_listings": "unsupported",
+  "mic_assignments": "unsupported",
+  "official_schedules": "unsupported",
+  "historical_schedules": "unsupported",
+  "engine_runtime_validation": "not_run"
+}

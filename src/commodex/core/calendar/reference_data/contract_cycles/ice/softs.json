@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "ICE.COFFEE_C.KC",
+      "product_id": "ICE.KC",
+      "product_codes": ["KC", "COFFEE_C"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 9, 12],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 10}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "source_url": "https://www.ice.com/products",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.ROBUSTA_COFFEE.RC",
+      "product_id": "ICE.RC",
+      "product_codes": ["RC", "ROBUSTA"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "bimonthly",
+      "eligible_months": [1, 3, 5, 7, 9, 11],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 10}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.COCOA.CC",
+      "product_id": "ICE.CC",
+      "product_codes": ["CC", "COCOA"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 9, 12],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 10}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.SUGAR_11.SB",
+      "product_id": "ICE.SB",
+      "product_codes": ["SB", "RAW_SUGAR"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 10],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 11}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.COTTON_2.CT",
+      "product_id": "ICE.CT",
+      "product_codes": ["CT", "COTTON"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "agricultural",
+      "eligible_months": [3, 5, 7, 10, 12],
+      "listing_rules": [{"type": "rolling_horizon", "horizon_type": "eligible_contracts", "count": 10}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

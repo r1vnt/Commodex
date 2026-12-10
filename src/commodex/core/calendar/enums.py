@@ -232,6 +232,8 @@ class CalendarCombination(CalendarEnum):
     DIFFERENCE = "difference"
     SYMMETRIC_DIFFERENCE = "symmetric_difference"
     K_OF_N = "k_of_n"
+    EXCLUSIVE = "exclusive"
+    MAJORITY = "majority"
     CUSTOM = "custom"
 
 

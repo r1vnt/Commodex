@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "families": [
+    {
+      "family": "Petrochemicals",
+      "market_candidates": "DCE, CZCE, OTC",
+      "requirements": "Chemical assessments"
+    },
+    {
+      "family": "Industrial chemicals",
+      "market_candidates": "CZCE, DCE, OTC",
+      "requirements": "Assessment schedules"
+    },
+    {
+      "family": "Fertilisers",
+      "market_candidates": "CBOT, CZCE, OTC",
+      "requirements": "Procurement and application seasons"
+    },
+    {
+      "family": "Polymers",
+      "market_candidates": "DCE, CZCE, OTC",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Industrial gases",
+      "market_candidates": "Physical OTC",
+      "requirements": "Supply and delivery"
+    },
+    {
+      "family": "Industrial minerals",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement"
+    },
+    {
+      "family": "Construction materials",
+      "market_candidates": "CZCE, physical OTC",
+      "requirements": "Physical market schedules"
+    }
+  ]
+}

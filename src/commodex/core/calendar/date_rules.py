@@ -13,11 +13,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from itertools import islice
 import hashlib
 import heapq
 import json
 import math
-from types import MappingProxyType, SimpleNamespace
+from types import MappingProxyType
 from typing import Any, ClassVar
 
 from commodex.core.calendar import business_days as bd
@@ -135,7 +136,8 @@ class Rule:
         return tuple(sorted(_dependencies(self, _depth(max_depth))))
 
     def evaluate(self, anchor, calendar=None, *, context=None):
-        return self.explain(anchor, calendar, context=context).value
+        result = self.explain(anchor, calendar, context=context)
+        return result if result.context.get('research_mode', False) else result.value
 
     def explain(self, anchor, calendar=None, *, context=None):
         evaluator = _Evaluation(_context(anchor, calendar, context))
@@ -194,9 +196,9 @@ class _BoundaryRule(Rule):
 
     def _apply(self, e, anchor, depth, details):
         current = e.as_date(e.source(self, anchor, depth))
-        month = current.month if self.period == 'month' else ((current.month - 1) // 3 * 3 + 1 if self.period == 'quarter' else 1)
+        month = current.month if self.period == 'month' else ((current.month - 1) // 3 * 3 + 1 if self.period == 'quarter' else (current.month - 1) // 6 * 6 + 1 if self.period == 'half_year' else 1)
         if self.last:
-            month += 0 if self.period == 'month' else 2 if self.period == 'quarter' else 11
+            month += {'month': 0, 'quarter': 2, 'half_year': 5, 'year': 11}[self.period]
         return date(current.year, month, monthrange(current.year, month)[1] if self.last else 1)
 
 
@@ -238,19 +240,21 @@ class NthWeekdayRule(Rule):
     weekday: int
     n: int = 1
     source: Rule | None = None
+    period: str = 'month'
+    invalid: str = 'raise'
 
     def _validate(self):
-        if not 0 <= _int(self.weekday, 'weekday') <= 6 or not 1 <= abs(_int(self.n, 'n')) <= 5:
-            raise InvalidDateRuleError("Weekday must be in 0..6 and n in -5..-1 or 1..5.")
+        if not 0 <= _int(self.weekday, 'weekday') <= 6 or not 1 <= abs(_int(self.n, 'n')) <= 366:
+            raise InvalidDateRuleError('Weekday must be in 0..6 and n must be nonzero in -366..366.')
+        _validate_ordinal_options(self.period, self.invalid)
 
     def _apply(self, e, anchor, depth, details):
-        current = e.as_date(e.source(self, anchor, depth))
-        last = monthrange(current.year, current.month)[1]
-        edge = date(current.year, current.month, 1 if self.n > 0 else last)
-        day = (1 + (self.weekday - edge.weekday()) % 7 + 7 * (self.n - 1)) if self.n > 0 else (last - (edge.weekday() - self.weekday) % 7 + 7 * (self.n + 1))
-        if not 1 <= day <= last:
-            raise InvalidRuleDateError("Requested weekday occurrence does not exist in this month.")
-        return date(current.year, current.month, day)
+        value = e.source(self, anchor, depth)
+        from .ordinals import InvalidOrdinalError, nth_weekday
+        try:
+            return nth_weekday(_rule_period(e, value, self.period), weekday=self.weekday, n=self.n, invalid=self.invalid)
+        except InvalidOrdinalError as error:
+            raise InvalidRuleDateError("Requested weekday occurrence does not exist in this month.", cause=error) from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,18 +267,20 @@ class NthBusinessDayRule(Rule):
     n: int
     period: str = 'month'
     source: Rule | None = None
+    invalid: str = 'raise'
 
     def _validate(self):
-        if _int(self.n, 'n') == 0 or self.period not in {'month', 'quarter', 'year', 'range'}:
-            raise InvalidDateRuleError("Use a nonzero ordinal and month, quarter, year or range period.")
+        if _int(self.n, 'n') == 0:
+            raise InvalidDateRuleError('Use a nonzero ordinal.')
+        _validate_ordinal_options(self.period, self.invalid)
 
     def _apply(self, e, anchor, depth, details):
         value = e.source(self, anchor, depth)
-        current = e.as_date(value)
-        period = {'month': YearMonth(current.year, current.month), 'quarter': YearQuarter(current.year, (current.month - 1) // 3 + 1), 'year': current.year}.get(self.period, value)
-        if self.period == 'range' and not isinstance(period, DateRange):
-            raise InvalidDateRuleError("A range business-day rule requires a DateRange anchor.")
-        return bd.nth_business_day(period, self.n, e.calendar(self))
+        from .ordinals import nth_business_day
+        result = nth_business_day(_rule_period(e, value, self.period), self.n, e.calendar(self), invalid=self.invalid,
+            as_of=e.context.as_of, return_trace=True, max_search_days=e.context.max_search_days)
+        e.record_temporal_status(result, details)
+        return result.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,12 +314,15 @@ class BusinessDayOffsetRule(CalendarDayOffsetRule):
 @dataclass(frozen=True, slots=True)
 class TradingDayOffsetRule(CalendarDayOffsetRule):
     def _apply(self, e, anchor, depth, details):
+        from .trading_days import add_trading_days
         calendar = e.calendar(self)
-        method = getattr(calendar, 'is_trading_day', None)
-        if not callable(method):
-            raise InvalidDateRuleError("Trading offsets require an explicit is_trading_day calendar.")
-        adapter = SimpleNamespace(is_business_day=method, definition=getattr(calendar, 'definition', calendar))
-        return bd.add_business_days(e.as_date(e.source(self, anchor, depth)), self.days, adapter, max_search_days=e.context.max_search_days)
+        if calendar is None:
+            raise InvalidDateRuleError('Trading offsets require a session calendar, not an is_trading_day predicate.')
+        result = add_trading_days(e.as_date(e.source(self, anchor, depth)), self.days, calendar,
+            policy=e.context.trading_policy, as_of=e.context.as_of, return_result=True,
+            max_search_days=e.context.max_search_days)
+        e.record_temporal_status(result, details)
+        return result.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,14 +393,48 @@ class EventRelativeRule(Rule):
 
 @dataclass(frozen=True, slots=True)
 class AdjustmentRule(Rule):
-    convention: BusinessDayConvention = BusinessDayConvention.FOLLOWING
+    convention: str | BusinessDayConvention = BusinessDayConvention.FOLLOWING
     source: Rule | None = None
+    eligibility: str = 'business'
+    tie_break: str = 'following'
+    custom_name: str | None = None
+    custom_version: str = '1'
+    parameters: Mapping[str, Any] = field(default_factory=dict)
 
     def _validate(self):
-        object.__setattr__(self, 'convention', BusinessDayConvention.from_wire(self.convention))
+        from .adjustments import ALGORITHMS
+        algorithm = getattr(self.convention, 'value', self.convention)
+        if algorithm not in ALGORITHMS or self.eligibility not in {'business', 'trading'} or self.tie_break not in {'following', 'preceding'}:
+            raise InvalidDateRuleError('Invalid adjustment algorithm, eligibility or nearest tie policy.')
+        object.__setattr__(self, 'convention', algorithm)
+        if not isinstance(self.parameters, Mapping):
+            raise TypeError('Adjustment parameters must be a mapping.')
+        object.__setattr__(self, 'parameters', _freeze(self.parameters))
+        if algorithm == 'custom':
+            object.__setattr__(self, 'custom_name', _text(self.custom_name))
+            object.__setattr__(self, 'custom_version', _text(self.custom_version))
+        elif self.custom_name is not None or self.parameters:
+            raise InvalidDateRuleError('Custom registrations/parameters apply only to custom adjustments.')
 
     def _apply(self, e, anchor, depth, details):
-        return bd.adjust_business_day(e.as_date(e.source(self, anchor, depth)), self.convention, e.calendar(self), max_search_days=e.context.max_search_days)
+        from .adjustments import adjust_with_trace, AdjustmentRegistry
+        registry = None
+        day = e.as_date(e.source(self, anchor, depth))
+        if self.convention == 'custom':
+            if self.custom_name not in e.extensions or e.extensions[self.custom_name][0] != self.custom_version:
+                raise InvalidDateRuleError('Custom adjustment registration/version is unavailable.')
+            callback = e.extensions[self.custom_name][1]
+            scoped = replace(e.context, calendar=e.calendar(self), event_values=e.events)
+            registry = AdjustmentRegistry()
+            registry.register(self.custom_name, lambda value, context: callback(value, scoped, context.parameters), version=self.custom_version)
+        custom = {} if registry is None else dict(custom_registry=registry, custom_id=self.custom_name,
+            custom_version=self.custom_version, parameters=self.parameters)
+        result = adjust_with_trace(day, self.convention, calendar=e.calendar(self), eligibility=self.eligibility,
+            trading_policy=e.context.trading_policy if self.eligibility == 'trading' else None,
+            as_of=e.context.as_of, tie_break=self.tie_break, max_search_days=e.context.max_search_days, **custom)
+        details['adjustment_steps'] = tuple({'date': step.date, 'eligible': step.eligible, 'decision': step.decision} for step in result.steps)
+        e.record_temporal_status(result, details)
+        return result.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -402,7 +445,7 @@ class RuleCondition:
     calendar_id: str | None = None
 
     def __post_init__(self):
-        if self.kind not in {'is_business_day', 'is_holiday', 'is_weekend', 'weekday', 'parameter_equals', 'event_before', 'event_after'}:
+        if self.kind not in {'is_business_day', 'is_trading_day', 'is_holiday', 'is_weekend', 'weekday', 'parameter_equals', 'event_before', 'event_after'}:
             raise InvalidDateRuleError("Unknown declarative condition.")
         if self.kind in {'parameter_equals', 'event_before', 'event_after'}:
             object.__setattr__(self, 'name', _text(self.name))
@@ -427,6 +470,13 @@ class RuleCondition:
         if self.kind in {'event_before', 'event_after'}:
             other = e.as_date(e.events[self.name])
             return day < other if self.kind == 'event_before' else day > other
+        if self.kind == 'is_trading_day':
+            from .trading_days import qualify_trading_day
+            result = qualify_trading_day(day, e.calendar(self), as_of=e.context.as_of, policy=e.context.trading_policy)
+            e.is_projected |= result.is_projected
+            if result.reason == 'missing_data_assumed_closed':
+                e.warnings.add('Missing session data explicitly treated as closed.')
+            return result.eligible
         return getattr(bd, self.kind)(day, e.calendar(self))
 
 
@@ -705,6 +755,7 @@ class RuleContext:
     max_search_days: int = 366
     extensions: RuleRegistry | None = None
     event_values: Mapping[str, RuleValue] = field(default_factory=dict)
+    trading_policy: Any = None
 
     def __post_init__(self):
         _depth(self.max_depth)
@@ -720,6 +771,10 @@ class RuleContext:
             _date(self.effective_date)
         if self.extensions is not None and not isinstance(self.extensions, RuleRegistry):
             raise TypeError("extensions must be a RuleRegistry.")
+        if self.trading_policy is not None:
+            from .trading_days import TradingDayPolicy
+            if not isinstance(self.trading_policy, TradingDayPolicy):
+                raise TypeError('trading_policy must be TradingDayPolicy.')
         calendars = {_text(k): v for k, v in self.calendars.items()}
         if len(calendars) != len(self.calendars):
             raise InvalidDateRuleError("Calendar selectors must be unique after normalisation.")
@@ -850,6 +905,13 @@ class _Evaluation:
         self.calendar_stack = []
         self.calendar_snapshots = {}
         self.extensions = dict(context.extensions._handlers) if context.extensions is not None else {}
+        self.is_projected, self.warnings = False, set()
+
+    def record_temporal_status(self, result, details):
+        self.is_projected |= result.is_projected
+        warnings = tuple(getattr(result, 'warnings', ()))
+        self.warnings.update(warnings)
+        details.update(is_projected=result.is_projected, warnings=warnings)
 
     def as_date(self, value):
         if type(value) is date:
@@ -879,6 +941,12 @@ class _Evaluation:
                 calendar = self.calendar_snapshots[id(calendar)]
             elif isinstance(calendar, CalendarSnapshot) and calendar.as_of != self.context.as_of:
                 raise InvalidDateRuleError("Calendar snapshot as_of conflicts with the rule context.")
+            elif getattr(calendar, 'as_of', None) is not None and calendar.as_of != self.context.as_of:
+                raise InvalidDateRuleError('Calendar snapshot as_of conflicts with the rule context.')
+            elif callable(getattr(calendar, '_at', None)):
+                if id(calendar) not in self.calendar_snapshots:
+                    self.calendar_snapshots[id(calendar)] = calendar._at(self.context.as_of)
+                calendar = self.calendar_snapshots[id(calendar)]
         return calendar
 
     def calendar_info(self, rule):
@@ -947,8 +1015,16 @@ class _Evaluation:
 
     def result(self, value, definition):
         canonical = json.dumps(definition, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        policy = self.context.trading_policy
+        policy_data = None if policy is None else {
+            'include_pre_open': policy.include_pre_open, 'auctions': policy.auctions,
+            'minimum_duration_microseconds': (policy.minimum_duration.days * 86400 + policy.minimum_duration.seconds) * 1000000 + policy.minimum_duration.microseconds,
+            'allow_projected': policy.allow_projected, 'missing_data': policy.missing_data}
         metadata = _freeze({'anchor': self.anchor, 'effective_date': self.effective_date, 'timezone': self.context.timezone,
                              'as_of': self.context.as_of, 'parameters': self.context.parameters,
+                             'trading_policy': policy_data,
+                             'is_projected': self.is_projected, 'warnings': tuple(sorted(self.warnings)),
+                             'research_mode': self.context.trading_policy is not None and (self.context.trading_policy.allow_projected or self.context.trading_policy.missing_data != 'raise'),
                              'amendment_selection': 'latest declared publication' if self.context.as_of is None else 'published at or before as_of'})
         return RuleResult(value, tuple(self.trace), MappingProxyType(dict(self.events)), tuple(self.order),
                           _freeze(definition), hashlib.sha256(canonical.encode()).hexdigest(), metadata)
@@ -1040,12 +1116,255 @@ def _encode(value):
     raise InvalidDateRuleError(f"Cannot serialise {type(value).__name__}.")
 
 
+def _validate_ordinal_options(period, invalid):
+    if period not in {'month', 'quarter', 'half_year', 'year', 'range'} or invalid not in {'raise', 'skip', 'clamp', 'roll_forward', 'roll_backward'}:
+        raise InvalidDateRuleError('Invalid ordinal period or missing-occurrence policy.')
+
+
+def _rule_period(e, value, period):
+    if period == 'range':
+        if not isinstance(value, DateRange):
+            raise InvalidDateRuleError('A range ordinal requires a DateRange anchor.')
+        return value
+    current = e.as_date(value)
+    if period == 'month': return YearMonth(current.year, current.month)
+    if period == 'quarter': return YearQuarter(current.year, (current.month - 1) // 3 + 1)
+    if period == 'year': return current.year
+    first_month = (current.month - 1) // 6 * 6 + 1
+    last_month = first_month + 5
+    return bd._InclusivePeriod(date(current.year, first_month, 1),
+        date(current.year, last_month, monthrange(current.year, last_month)[1]))
+
+
+@dataclass(frozen=True, slots=True)
+class HalfYearStartRule(_BoundaryRule):
+    source: Rule | None = None
+    period: ClassVar[str] = 'half_year'
+
+
+@dataclass(frozen=True, slots=True)
+class HalfYearEndRule(HalfYearStartRule):
+    last: ClassVar[bool] = True
+
+
+@dataclass(frozen=True, slots=True)
+class FixedWeekdayRule(Rule):
+    """Resolve a weekday relative to the source, independently of eligibility."""
+    weekday: int
+    source: Rule | None = None
+    direction: str = 'following'
+    include_start: bool = True
+    tie_break: str = 'following'
+
+    def _validate(self):
+        if not 0 <= _int(self.weekday, 'weekday') <= 6 or self.direction not in {'following', 'preceding', 'nearest'}:
+            raise InvalidDateRuleError('Invalid weekday or displacement direction.')
+        if type(self.include_start) is not bool or self.tie_break not in {'following', 'preceding'}:
+            raise InvalidDateRuleError('Invalid inclusion or nearest tie policy.')
+
+    def _apply(self, e, anchor, depth, details):
+        day = e.as_date(e.source(self, anchor, depth))
+        forward, backward = (self.weekday - day.weekday()) % 7, (day.weekday() - self.weekday) % 7
+        if not self.include_start and forward == 0: forward = backward = 7
+        offset = forward if self.direction == 'following' else -backward
+        if self.direction == 'nearest':
+            offset = forward if forward < backward or forward == backward and self.tie_break == 'following' else -backward
+        details['weekday_offset'] = offset
+        return day + timedelta(days=offset)
+
+
+@dataclass(frozen=True, slots=True)
+class WeekOffsetRule(Rule):
+    weeks: int
+    source: Rule | None = None
+
+    def _validate(self): _int(self.weeks, 'weeks')
+    def _apply(self, e, anchor, depth, details):
+        from .calendar_days import add_weeks
+        return add_weeks(e.as_date(e.source(self, anchor, depth)), self.weeks)
+
+
+@dataclass(frozen=True, slots=True)
+class NthTradingDayRule(NthBusinessDayRule):
+    def _apply(self, e, anchor, depth, details):
+        from .ordinals import nth_trading_day
+        calendar = e.calendar(self)
+        if calendar is None:
+            raise InvalidDateRuleError('Trading ordinals require an explicit session calendar.')
+        result = nth_trading_day(_rule_period(e, e.source(self, anchor, depth), self.period), self.n, calendar,
+            invalid=self.invalid, return_trace=True, trading_policy=e.context.trading_policy,
+            as_of=e.context.as_of, max_search_days=e.context.max_search_days)
+        e.record_temporal_status(result, details)
+        return result.value
+
+
+@dataclass(frozen=True, slots=True)
+class NthLastWeekdayRule(NthWeekdayRule):
+    """Positive n counts from the end; use NthWeekdayRule for signed ordinals."""
+    def _validate(self):
+        NthWeekdayRule._validate(self)
+        if self.n < 1: raise InvalidDateRuleError('Reverse ordinals require positive n.')
+    def _apply(self, e, anchor, depth, details):
+        from .ordinals import nth_weekday
+        return nth_weekday(_rule_period(e, e.source(self, anchor, depth), self.period), self.weekday, -self.n, invalid=self.invalid)
+
+
+@dataclass(frozen=True, slots=True)
+class NthLastBusinessDayRule(NthBusinessDayRule):
+    def _validate(self):
+        NthBusinessDayRule._validate(self)
+        if self.n < 1: raise InvalidDateRuleError('Reverse ordinals require positive n.')
+    def _apply(self, e, anchor, depth, details):
+        from .ordinals import nth_business_day
+        result = nth_business_day(_rule_period(e, e.source(self, anchor, depth), self.period), -self.n,
+            e.calendar(self), invalid=self.invalid, as_of=e.context.as_of, return_trace=True,
+            max_search_days=e.context.max_search_days)
+        e.record_temporal_status(result, details)
+        return result.value
+
+
+@dataclass(frozen=True, slots=True)
+class NthLastTradingDayRule(NthTradingDayRule):
+    def _validate(self):
+        NthBusinessDayRule._validate(self)
+        if self.n < 1: raise InvalidDateRuleError('Reverse ordinals require positive n.')
+    def _apply(self, e, anchor, depth, details):
+        # Negation is internal; the public immutable reverse rule retains n>0.
+        forward = NthTradingDayRule(-self.n, period=self.period, source=self.source, invalid=self.invalid,
+            calendar_id=self.calendar_id, applicability=self.applicability)
+        return e.run(forward, anchor, depth + 1)
+
+
+def _candidate_sets(rule, e, anchor, depth):
+    values, kinds = [], set()
+    for child in rule.rules:
+        value = e.run(child, anchor, depth + 1)
+        candidates = () if value is None else value if isinstance(value, tuple) else (value,)
+        kinds.update(type(candidate) for candidate in candidates)
+        values.append(set(candidates))
+    if kinds - {date, UTCTimestamp} or len(kinds) > 1:
+        raise InvalidDateRuleError('Date-set rules require homogeneous dates or absolute timestamps.')
+    return values
+
+
+@dataclass(frozen=True, slots=True)
+class UnionRule(SequenceRule):
+    """Sorted unique dates from independently evaluated rules (no filled gaps)."""
+    def _apply(self, e, anchor, depth, details):
+        return tuple(sorted(set().union(*_candidate_sets(self, e, anchor, depth))))
+
+
+@dataclass(frozen=True, slots=True)
+class IntersectionRule(SequenceRule):
+    def _apply(self, e, anchor, depth, details):
+        sets = _candidate_sets(self, e, anchor, depth)
+        return tuple(sorted(sets[0].intersection(*sets[1:])))
+
+
+@dataclass(frozen=True, slots=True)
+class DifferenceRule(SequenceRule):
+    def _validate(self):
+        SequenceRule._validate(self)
+        if len(self.rules) < 2: raise InvalidDateRuleError('Difference requires at least two rules.')
+    def _apply(self, e, anchor, depth, details):
+        sets = _candidate_sets(self, e, anchor, depth)
+        return tuple(sorted(sets[0].difference(*sets[1:])))
+
+
+@dataclass(frozen=True, slots=True)
+class EarliestEligibleRule(SequenceRule):
+    """Select among candidate dates; do not roll them or invent new candidates."""
+    eligibility: str = 'business'
+    latest: ClassVar[bool] = False
+
+    def _validate(self):
+        SequenceRule._validate(self)
+        if self.eligibility not in {'business', 'trading'}:
+            raise InvalidDateRuleError('Eligibility must be business/trading.')
+
+    def _apply(self, e, anchor, depth, details):
+        candidates = sorted(set().union(*_candidate_sets(self, e, anchor, depth)), reverse=self.latest)
+        for value in candidates:
+            if type(value) is not date:
+                raise InvalidDateRuleError('Eligible selection requires civil dates.')
+            if self.eligibility == 'business':
+                eligible = bd.is_business_day(value, e.calendar(self))
+            else:
+                from .trading_days import qualify_trading_day
+                result = qualify_trading_day(value, e.calendar(self), as_of=e.context.as_of, policy=e.context.trading_policy)
+                e.is_projected |= result.is_projected
+                if result.reason == 'missing_data_assumed_closed':
+                    e.warnings.add('Missing session data explicitly treated as closed.')
+                eligible = result.eligible
+            if eligible:
+                details['selected_candidate'] = value
+                return value
+        raise InvalidRuleDateError('No supplied candidate satisfies calendar eligibility.')
+
+
+@dataclass(frozen=True, slots=True)
+class LatestEligibleRule(EarliestEligibleRule):
+    latest: ClassVar[bool] = True
+
+
+@dataclass(frozen=True, slots=True)
+class ConstraintRule(Rule):
+    rule: Rule
+    earliest: date | Rule | None = None
+    latest: date | Rule | None = None
+    violation: str = 'raise'
+
+    def _validate(self):
+        if self.earliest is None and self.latest is None or self.violation not in {'raise', 'clamp'}:
+            raise InvalidDateRuleError('Constraints require bounds and a raise/clamp policy.')
+        for bound in (self.earliest, self.latest):
+            if bound is not None and not isinstance(bound, Rule): _date(bound)
+        if type(self.earliest) is date and type(self.latest) is date and self.earliest > self.latest:
+            raise InvalidDateRuleError('Constraint bounds are reversed.')
+
+    def _apply(self, e, anchor, depth, details):
+        value = e.as_date(e.run(self.rule, anchor, depth + 1))
+        lower = e.as_date(e.run(self.earliest, anchor, depth + 1)) if isinstance(self.earliest, Rule) else self.earliest
+        upper = e.as_date(e.run(self.latest, anchor, depth + 1)) if isinstance(self.latest, Rule) else self.latest
+        if lower is not None and upper is not None and lower > upper:
+            raise InvalidRuleDateError('Evaluated constraint bounds are reversed.')
+        outside = lower is not None and value < lower or upper is not None and value > upper
+        if outside and self.violation == 'raise': raise InvalidRuleDateError('Date violates contractual bounds.')
+        details.update(earliest=lower, latest=upper, clamped=bool(outside))
+        return max(lower, value) if lower is not None and value < lower else min(upper, value) if upper is not None and value > upper else value
+
+
+@dataclass(frozen=True, slots=True)
+class CrossCalendarRule(Rule):
+    rule: Rule
+    target_calendar: str
+
+    def _validate(self):
+        target = _text(self.target_calendar)
+        if self.calendar_id is not None and self.calendar_id != target:
+            raise InvalidDateRuleError('Cross-calendar selectors conflict.')
+        object.__setattr__(self, 'target_calendar', target)
+        object.__setattr__(self, 'calendar_id', target)
+
+    def _apply(self, e, anchor, depth, details):
+        details['calendar_scope'] = self.target_calendar
+        return e.run(self.rule, anchor, depth + 1)
+
+
+@dataclass(frozen=True, slots=True)
+class NamedAnchorRule(EventRelativeRule):
+    """Named event reference, optionally followed by a relative displacement."""
+
+
 _RULE_TYPES = {cls.__name__: cls for cls in (
     FixedDateRule, FixedDayOfMonthRule, MonthStartRule, MonthEndRule, QuarterStartRule, QuarterEndRule,
     YearStartRule, YearEndRule, NthWeekdayRule, LastWeekdayRule, NthBusinessDayRule, FirstBusinessDayRule,
     LastBusinessDayRule, CalendarDayOffsetRule, BusinessDayOffsetRule, TradingDayOffsetRule, MonthOffsetRule,
     QuarterOffsetRule, YearOffsetRule, EventRelativeRule, AdjustmentRule, ConditionalRule, MinimumDateRule,
     MaximumDateRule, SequenceRule, OverrideRule, EffectiveDatedRule, RecurrenceRule, CutoffTimeRule, CustomDateRule,
+    HalfYearStartRule, HalfYearEndRule, FixedWeekdayRule, WeekOffsetRule, NthTradingDayRule,
+    NthLastWeekdayRule, NthLastBusinessDayRule, NthLastTradingDayRule, UnionRule, IntersectionRule,
+    DifferenceRule, EarliestEligibleRule, LatestEligibleRule, ConstraintRule, CrossCalendarRule, NamedAnchorRule,
 )}
 
 
@@ -1137,8 +1456,130 @@ def inspect_rule(rule: Rule, *, max_depth=64):
     return {'type': type(rule).__name__, 'dependencies': rule.dependencies(max_depth=max_depth), 'definition': rule.to_dict()}
 
 
+def validate_rule(rule, *, max_depth=64):
+    """Validate declarative shape/depth without evaluating dates or extensions."""
+    if not isinstance(rule, Rule) or type(rule).__name__ not in _RULE_TYPES or _RULE_TYPES[type(rule).__name__] is not type(rule):
+        raise InvalidDateRuleError('Use a known declarative rule or a registered CustomDateRule.')
+    _dependencies(rule, _depth(max_depth))
+    # Reconstruct through the same strict allowlist used for persistence.
+    rule_from_dict(rule.to_dict(), max_depth=max_depth)
+    return True
+
+
+def validate_rule_graph(graph, *, max_depth=64):
+    graph = graph if isinstance(graph, RuleGraph) else RuleGraph(graph)
+    for rule in graph.events.values(): validate_rule(rule, max_depth=max_depth)
+    graph.topological_order(max_depth=max_depth)
+    return True
+
+
+def resolve_rule_dependencies(rules, *, targets=None, max_depth=64):
+    """Return deterministic topological event order; missing anchors raise."""
+    events = rules.events if isinstance(rules, RuleGraph) else rules
+    return _plan(events, targets, _depth(max_depth))
+
+
+def detect_rule_cycles(rules, *, max_depth=64):
+    """True for a cycle; malformed rules or missing dependencies still raise."""
+    try:
+        if isinstance(rules, Rule): _dependencies(rules, _depth(max_depth))
+        else: resolve_rule_dependencies(rules, max_depth=max_depth)
+    except CircularDateRuleError:
+        return True
+    return False
+
+
+def evaluate_rule(rule, anchor, calendar=None, *, context=None, return_result=False):
+    if type(return_result) is not bool: raise TypeError('return_result must be a bool.')
+    validate_rule(rule, max_depth=64 if context is None else context.max_depth)
+    result = rule.explain(anchor, calendar, context=context)
+    return result if return_result or result.context.get('research_mode', False) else result.value
+
+
+def evaluate_rules(rules, anchor, calendar=None, *, context=None, targets=None, return_result=False):
+    """Evaluate named rules once each in dependency order from one common anchor."""
+    if type(return_result) is not bool: raise TypeError('return_result must be a bool.')
+    graph = rules if isinstance(rules, RuleGraph) else RuleGraph(rules)
+    validate_rule_graph(graph, max_depth=64 if context is None else context.max_depth)
+    result = graph.evaluate(anchor, calendar, context=context, targets=targets)
+    return result if return_result or result.context.get('research_mode', False) else result.value
+
+
+@dataclass(frozen=True, slots=True)
+class CompiledRule:
+    """Validated execution plan; compilation never generates or executes code.
+
+    Calendar/context values are supplied on each call, so compilation cannot
+    accidentally pin a current calendar into a historical calculation.
+    """
+    definition_json: str
+    definition_hash: str
+    dependencies: tuple[str, ...]
+
+    def __post_init__(self):
+        definition = rule_from_json(self.definition_json, max_depth=128)
+        if hashlib.sha256(self.definition_json.encode()).hexdigest() != self.definition_hash or tuple(self.dependencies) != definition.dependencies(max_depth=128):
+            raise InvalidDateRuleError('Compiled rule integrity/dependencies do not match its definition.')
+        object.__setattr__(self, 'dependencies', tuple(self.dependencies))
+
+    def evaluate(self, anchor, calendar=None, *, context=None, return_result=False):
+        return evaluate_rule(rule_from_json(self.definition_json, max_depth=128), anchor, calendar,
+            context=context, return_result=return_result)
+
+    def __call__(self, anchor, calendar=None, *, context=None, return_result=False):
+        return self.evaluate(anchor, calendar, context=context, return_result=return_result)
+
+
+def compile_rule(rule, *, max_depth=64):
+    validate_rule(rule, max_depth=max_depth)
+    canonical = rule.to_json()
+    return CompiledRule(canonical, hashlib.sha256(canonical.encode()).hexdigest(), rule.dependencies(max_depth=max_depth))
+
+
+def evaluate_rule_as_of(rule, anchor, as_of, calendar=None, *, context=None, return_result=True):
+    cutoff = as_of if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of)
+    if context is None: context = RuleContext(calendar=calendar, as_of=cutoff)
+    else:
+        if calendar is not None or context.as_of is not None and context.as_of != cutoff:
+            raise InvalidDateRuleError('Historical query conflicts with the supplied calendar/context cutoff.')
+        context = replace(context, as_of=cutoff)
+    return evaluate_rule(rule, anchor, context=context, return_result=return_result)
+
+
+def evaluate_rule_batch(rule, anchors, calendar=None, *, context=None, return_result=False, max_items=100000):
+    """Bounded ordered scalar-equivalent evaluation; failures propagate atomically."""
+    if type(max_items) is not int or not 1 <= max_items <= 100000:
+        raise ValueError('max_items must lie in 1..100000.')
+    values = tuple(islice(iter(anchors), max_items + 1))
+    if len(values) > max_items: raise ValueError('Rule batch exceeds max_items.')
+    plan = compile_rule(rule, max_depth=64 if context is None else context.max_depth)
+    return tuple(plan(anchor, calendar, context=context, return_result=return_result) for anchor in values)
+
+
+def explain_rule(rule, anchor, calendar=None, *, context=None):
+    return evaluate_rule(rule, anchor, calendar, context=context, return_result=True)
+
+
+def trace_rule_evaluation(rule, anchor, calendar=None, *, context=None):
+    return explain_rule(rule, anchor, calendar, context=context).trace
+
+
+def serialise_rule(rule, *, format='json'):
+    validate_rule(rule)
+    if format == 'json': return rule.to_json()
+    if format == 'dict': return rule.to_dict()
+    raise ValueError('Rule format must be json/dict.')
+
+
+def deserialise_rule(payload, *, max_depth=64):
+    return rule_from_json(payload, max_depth=max_depth) if isinstance(payload, str) else rule_from_dict(payload, max_depth=max_depth)
+
+
 __all__ = tuple(_RULE_TYPES) + (
     'Rule', 'RuleApplicability', 'RuleCondition', 'RuleAmendment', 'RuleContext', 'RuleGraph', 'RuleRegistry',
     'RuleResult', 'RuleValue', 'TraceStep', 'InvalidRuleDateError', 'rule_from_dict', 'rule_from_json',
     'graph_from_dict', 'graph_from_json', 'inspect_rule',
+    'CompiledRule', 'evaluate_rule', 'evaluate_rules', 'compile_rule', 'validate_rule', 'validate_rule_graph',
+    'resolve_rule_dependencies', 'detect_rule_cycles', 'evaluate_rule_as_of', 'evaluate_rule_batch',
+    'explain_rule', 'trace_rule_evaluation', 'serialise_rule', 'deserialise_rule',
 )

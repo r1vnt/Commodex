@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "ICE.BRENT.B",
+      "product_id": "ICE.B",
+      "product_codes": ["B", "BRENT"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 96}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.TTF_GAS.TFM",
+      "product_id": "ICE.TFM",
+      "product_codes": ["TFM", "TTF"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 60}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "ICE.TTF_SEASONAL.TFS",
+      "product_id": "ICE.TFS",
+      "product_codes": ["TFS", "TTF_SEASON"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "seasonal",
+      "cycle_type": "seasonal",
+      "eligible_months": [4, 10],
+      "listing_rules": [{"type": "seasonal", "seasons": ["SUMMER", "WINTER"], "count": 10}],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

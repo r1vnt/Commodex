@@ -301,12 +301,12 @@ class RegisteredCalendar:
 
     def is_holiday(self, day):
         if isinstance(self.definition, HolidayCalendar):
-            return is_holiday(self.definition, day)
+            return is_holiday(self.definition, day, as_of=self.as_of)
         return self.definition.is_holiday(day)
 
     def is_business_day(self, day):
         if isinstance(self.definition, HolidayCalendar):
-            records = get_holidays(self.definition, day)
+            records = get_holidays(self.definition, day, as_of=self.as_of)
             return any(h.is_working_day for h in records) or (self.definition.weekmask.is_working_weekday(day.weekday()) and not self.is_holiday(day))
         return self.definition.is_business_day(day)
 

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "source_package": "commodex.core.units",
+  "source_version": "2026-11-29",
+  "unit_definition_resource": "units/2026-11-29/registry_units.json",
+  "identifiers": [
+    "REC",
+    "SREC",
+    "GO",
+    "REGO",
+    "IREC",
+    "GEC",
+    "LGC",
+    "STC",
+    "EU_allowance",
+    "EU_aviation_allowance",
+    "UK_allowance",
+    "California_carbon_allowance",
+    "ACCU",
+    "NZU",
+    "CEA",
+    "KAU",
+    "RGGI_allowance",
+    "VCU",
+    "GS_VER",
+    "ACR_offset",
+    "CAR_CRT",
+    "ITMO",
+    "CORSIA_eligible_unit",
+    "RIN",
+    "RIN_D3",
+    "RIN_D4",
+    "RIN_D5",
+    "RIN_D6",
+    "LCFS_credit",
+    "THG_quota"
+  ],
+  "required_calendar_activities": [
+    "trading",
+    "auction",
+    "registry_operating"
+  ],
+  "verification_status": "unverified",
+  "schedule_coverage": "unsupported",
+  "unresolved_identifiers_from_design": [
+    "TIGR"
+  ]
+}

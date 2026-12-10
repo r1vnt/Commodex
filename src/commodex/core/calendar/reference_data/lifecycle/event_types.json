@@ -1,0 +1,502 @@
+{
+  "schema_version": "1.0",
+  "identifier_authority": "Commodex internal lifecycle codes; not universal exchange abbreviations",
+  "events": [
+    {
+      "code": "ANN",
+      "name": "Contract announcement"
+    },
+    {
+      "code": "FLD",
+      "name": "First Listing Date"
+    },
+    {
+      "code": "FTD",
+      "name": "First Trade Date"
+    },
+    {
+      "code": "FOT",
+      "name": "First Order Entry Timestamp"
+    },
+    {
+      "code": "LTD",
+      "name": "Last Trading Date"
+    },
+    {
+      "code": "LTT",
+      "name": "Last Trading Timestamp"
+    },
+    {
+      "code": "LOT",
+      "name": "Last Order Entry Timestamp"
+    },
+    {
+      "code": "LCT",
+      "name": "Last Order Cancellation Timestamp"
+    },
+    {
+      "code": "EXP",
+      "name": "Contract Expiration"
+    },
+    {
+      "code": "DELST",
+      "name": "Contract Delisting"
+    },
+    {
+      "code": "SUSP",
+      "name": "Trading Suspension"
+    },
+    {
+      "code": "RESUME",
+      "name": "Trading Resumption"
+    },
+    {
+      "code": "LEFRP",
+      "name": "Last permitted Exchange for Related Position submission"
+    },
+    {
+      "code": "LBTR",
+      "name": "Last Block Trade Reporting deadline"
+    },
+    {
+      "code": "LTAS",
+      "name": "Last Trade at Settlement deadline"
+    },
+    {
+      "code": "LTAM",
+      "name": "Last Trade at Marker deadline"
+    },
+    {
+      "code": "FPD",
+      "name": "First Position Date"
+    },
+    {
+      "code": "LPD",
+      "name": "Last Position Date"
+    },
+    {
+      "code": "FND",
+      "name": "First Notice Date"
+    },
+    {
+      "code": "LND",
+      "name": "Last Notice Date"
+    },
+    {
+      "code": "FNS",
+      "name": "First Notice Submission"
+    },
+    {
+      "code": "LNS",
+      "name": "Last Notice Submission"
+    },
+    {
+      "code": "NAC",
+      "name": "Notice Acceptance"
+    },
+    {
+      "code": "NASSIGN",
+      "name": "Notice Assignment"
+    },
+    {
+      "code": "NREVOKE",
+      "name": "Notice Revocation Deadline, where permitted"
+    },
+    {
+      "code": "POS_LIMIT",
+      "name": "Spot-month position limit effective date"
+    },
+    {
+      "code": "DEL_INTENT",
+      "name": "Delivery Intent Submission"
+    },
+    {
+      "code": "DEL_ASSIGN",
+      "name": "Delivery Assignment"
+    },
+    {
+      "code": "POSITION_REPORT",
+      "name": "Contractual position reporting deadline"
+    },
+    {
+      "code": "FDD",
+      "name": "First Delivery Date"
+    },
+    {
+      "code": "LDD",
+      "name": "Last Delivery Date"
+    },
+    {
+      "code": "DEL_START",
+      "name": "Physical Delivery Start"
+    },
+    {
+      "code": "DEL_END",
+      "name": "Physical Delivery End"
+    },
+    {
+      "code": "DEL_COMPLETE",
+      "name": "Scheduled Delivery Completion"
+    },
+    {
+      "code": "DEL_SCHED",
+      "name": "Delivery Scheduling Deadline"
+    },
+    {
+      "code": "DEL_LOC",
+      "name": "Delivery Location Declaration"
+    },
+    {
+      "code": "DEL_GRADE",
+      "name": "Delivery Grade Declaration"
+    },
+    {
+      "code": "WARRANT",
+      "name": "Warehouse Warrant Submission"
+    },
+    {
+      "code": "WARRANT_TRANSFER",
+      "name": "Warehouse Warrant Transfer"
+    },
+    {
+      "code": "TITLE_TRANSFER",
+      "name": "Scheduled Transfer of Title"
+    },
+    {
+      "code": "DOCUMENT_SUB",
+      "name": "Delivery Documentation Submission"
+    },
+    {
+      "code": "INSPECTION",
+      "name": "Inspection Deadline"
+    },
+    {
+      "code": "QUALITY_CERT",
+      "name": "Quality Certification Deadline"
+    },
+    {
+      "code": "LOAD_START",
+      "name": "Loading Window Start"
+    },
+    {
+      "code": "LOAD_END",
+      "name": "Loading Window End"
+    },
+    {
+      "code": "DISCH_START",
+      "name": "Discharge Window Start"
+    },
+    {
+      "code": "DISCH_END",
+      "name": "Discharge Window End"
+    },
+    {
+      "code": "FSD",
+      "name": "Final Settlement Date"
+    },
+    {
+      "code": "FSP",
+      "name": "Final Settlement Price Determination"
+    },
+    {
+      "code": "FSP_PUB",
+      "name": "Final Settlement Price Publication"
+    },
+    {
+      "code": "FSP_CORR",
+      "name": "Settlement Price Correction Deadline"
+    },
+    {
+      "code": "SET_START",
+      "name": "Settlement Processing Start"
+    },
+    {
+      "code": "SET_END",
+      "name": "Settlement Processing Deadline"
+    },
+    {
+      "code": "PAY",
+      "name": "Payment Date"
+    },
+    {
+      "code": "PAY_CUTOFF",
+      "name": "Payment Submission Deadline"
+    },
+    {
+      "code": "INVOICE",
+      "name": "Invoice Date"
+    },
+    {
+      "code": "PROV_PAY",
+      "name": "Provisional Payment Date"
+    },
+    {
+      "code": "FINAL_PAY",
+      "name": "Final Payment Date"
+    },
+    {
+      "code": "PRICE_ADJ",
+      "name": "Contractual Price Adjustment Date"
+    },
+    {
+      "code": "TRUE_UP",
+      "name": "Final Reconciliation Date"
+    },
+    {
+      "code": "MAT",
+      "name": "Contractual Maturity Date"
+    },
+    {
+      "code": "OPT_FTD",
+      "name": "First Option Trade Date"
+    },
+    {
+      "code": "OPT_LTD",
+      "name": "Last Option Trade Date"
+    },
+    {
+      "code": "OPT_EXP",
+      "name": "Option Expiration"
+    },
+    {
+      "code": "EX_OPEN",
+      "name": "Exercise Window Opening"
+    },
+    {
+      "code": "EX_CLOSE",
+      "name": "Exercise Window Closing"
+    },
+    {
+      "code": "EXD",
+      "name": "Exercise Date"
+    },
+    {
+      "code": "EX_CUTOFF",
+      "name": "Exercise Instruction Deadline"
+    },
+    {
+      "code": "AUTO_EX",
+      "name": "Automatic Exercise Processing"
+    },
+    {
+      "code": "CONTRARY",
+      "name": "Contrary Exercise Instruction Deadline"
+    },
+    {
+      "code": "ABANDON",
+      "name": "Abandonment Instruction Deadline"
+    },
+    {
+      "code": "ASSIGN",
+      "name": "Assignment Date"
+    },
+    {
+      "code": "ASSIGN_PUB",
+      "name": "Assignment Publication"
+    },
+    {
+      "code": "UND_CREATE",
+      "name": "Creation of Resulting Underlying Position"
+    },
+    {
+      "code": "OPT_SETTLE",
+      "name": "Option Settlement"
+    },
+    {
+      "code": "BARRIER_OBS",
+      "name": "Scheduled Barrier Observation"
+    },
+    {
+      "code": "AVERAGING_END",
+      "name": "Final Averaging Observation"
+    },
+    {
+      "code": "FIX_START",
+      "name": "First Fixing Date"
+    },
+    {
+      "code": "FIX_END",
+      "name": "Last Fixing Date"
+    },
+    {
+      "code": "FIX",
+      "name": "Individual Fixing"
+    },
+    {
+      "code": "OBS_START",
+      "name": "Observation Period Start"
+    },
+    {
+      "code": "OBS_END",
+      "name": "Observation Period End"
+    },
+    {
+      "code": "AVG_START",
+      "name": "Averaging Period Start"
+    },
+    {
+      "code": "AVG_END",
+      "name": "Averaging Period End"
+    },
+    {
+      "code": "QP_START",
+      "name": "Quotational Period Start"
+    },
+    {
+      "code": "QP_END",
+      "name": "Quotational Period End"
+    },
+    {
+      "code": "ASSESS",
+      "name": "Price Assessment"
+    },
+    {
+      "code": "PUB",
+      "name": "Scheduled Price Publication"
+    },
+    {
+      "code": "RE_PUB",
+      "name": "Price Republication"
+    },
+    {
+      "code": "CORR",
+      "name": "Correction Deadline"
+    },
+    {
+      "code": "FX_FIX",
+      "name": "Contractual FX Fixing Date"
+    },
+    {
+      "code": "INDEX_REBAL",
+      "name": "Contractual Index Rebalancing Date"
+    },
+    {
+      "code": "GATE_OPEN",
+      "name": "Market Gate Opening"
+    },
+    {
+      "code": "GATE_CLOSE",
+      "name": "Market Gate Closure"
+    },
+    {
+      "code": "NOM_OPEN",
+      "name": "Nomination Window Opening"
+    },
+    {
+      "code": "NOM",
+      "name": "Initial Nomination Deadline"
+    },
+    {
+      "code": "RENOM",
+      "name": "Renomination Deadline"
+    },
+    {
+      "code": "NOM_CONFIRM",
+      "name": "Nomination Confirmation"
+    },
+    {
+      "code": "FLOW_START",
+      "name": "Gas Flow Start"
+    },
+    {
+      "code": "FLOW_END",
+      "name": "Gas Flow End"
+    },
+    {
+      "code": "BAL_START",
+      "name": "Balancing Period Start"
+    },
+    {
+      "code": "BAL_END",
+      "name": "Balancing Period End"
+    },
+    {
+      "code": "METER_SUB",
+      "name": "Metering Data Submission Deadline"
+    },
+    {
+      "code": "ALLOC",
+      "name": "Allocation Publication"
+    },
+    {
+      "code": "IMB_SETTLE",
+      "name": "Imbalance Settlement Date"
+    },
+    {
+      "code": "INJECT_START",
+      "name": "Storage Injection Start"
+    },
+    {
+      "code": "INJECT_END",
+      "name": "Storage Injection End"
+    },
+    {
+      "code": "WITHDRAW_START",
+      "name": "Storage Withdrawal Start"
+    },
+    {
+      "code": "WITHDRAW_END",
+      "name": "Storage Withdrawal End"
+    },
+    {
+      "code": "VINTAGE_START",
+      "name": "Vintage Period Start"
+    },
+    {
+      "code": "VINTAGE_END",
+      "name": "Vintage Period End"
+    },
+    {
+      "code": "ISSUE",
+      "name": "Certificate Issuance"
+    },
+    {
+      "code": "ALLOCATE",
+      "name": "Allowance Allocation"
+    },
+    {
+      "code": "AUCTION",
+      "name": "Primary Allowance Auction"
+    },
+    {
+      "code": "TRANSFER",
+      "name": "Certificate Transfer Deadline"
+    },
+    {
+      "code": "REPORT",
+      "name": "Regulatory Reporting Deadline"
+    },
+    {
+      "code": "VERIFY",
+      "name": "Verification Deadline"
+    },
+    {
+      "code": "COMP_START",
+      "name": "Compliance Period Start"
+    },
+    {
+      "code": "COMP_END",
+      "name": "Compliance Period End"
+    },
+    {
+      "code": "SURRENDER",
+      "name": "Allowance Surrender Deadline"
+    },
+    {
+      "code": "RETIRE",
+      "name": "Certificate Retirement"
+    },
+    {
+      "code": "BANK",
+      "name": "Banking or Carry-forward Deadline"
+    },
+    {
+      "code": "CERT_EXP",
+      "name": "Certificate Expiration"
+    },
+    {
+      "code": "EXTERNAL",
+      "name": "Explicit external dependency"
+    }
+  ]
+}

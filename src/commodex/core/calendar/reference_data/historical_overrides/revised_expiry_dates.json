@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.ENERGY.EXPIRY.NOTICE.1",
+      "entity_id": "EXAMPLE.ENERGY.EXPIRY",
+      "category": "expiry",
+      "version": "notice-1",
+      "version_basis": "contract_month",
+      "valid_from": "2027-07-01",
+      "valid_to": "2027-08-01",
+      "published_at": "2027-03-10T12:00:00Z",
+      "recorded_at": "2027-06-01T09:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "expiry_date": "2027-06-23"
+      },
+      "confirmation_status": "confirmed",
+      "verification_status": "unverified",
+      "role": "override",
+      "targets": {
+        "contract_id": "EXAMPLE.ENERGY.JUL27"
+      },
+      "priority": 100,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}

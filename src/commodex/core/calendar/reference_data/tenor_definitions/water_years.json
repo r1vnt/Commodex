@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "water_years": [
+    {"id": "USGS_WATER_YEAR", "start_month": 10, "start_day": 1, "end_month": 9, "end_day": 30, "year_label_policy": "end_year"},
+    {"id": "AU_WATER_YEAR", "start_month": 7, "start_day": 1, "end_month": 6, "end_day": 30, "year_label_policy": "end_year"}
+  ]
+}

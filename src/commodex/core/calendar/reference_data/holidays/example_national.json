@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.NATIONAL.HOLIDAY.V1",
+      "entity_id": "EXAMPLE.NATIONAL.HOLIDAY",
+      "category": "national_holiday",
+      "version": "1",
+      "version_basis": "calendar_date",
+      "valid_from": "2027-01-01",
+      "valid_to": null,
+      "published_at": "2027-01-01T00:00:00Z",
+      "recorded_at": "2027-01-01T00:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "dates": [
+          "2027-01-01"
+        ]
+      },
+      "confirmation_status": "projected",
+      "verification_status": "unverified",
+      "role": "base",
+      "targets": {},
+      "priority": 0,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}

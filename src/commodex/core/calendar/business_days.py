@@ -1,7 +1,9 @@
 """Bounded business-date arithmetic over explicit calendars and working-week rules.
 
 Ranges default to [start, end). Offsets count eligible dates strictly after or
-before the anchor, without pre-rolling it. A zero offset preserves the anchor
+before the anchor by default; explicit treatments instead pre-adjust or reject
+a closed anchor. Strict navigation and inclusive navigation use separate APIs.
+A zero offset preserves the anchor
 by default; zero_policy can instead select any roll convention or 'raise'.
 Nearest-date ties default to following. Search bounds are calendar-day distances
 for each search, including each step of a business-day offset.
@@ -91,8 +93,10 @@ class BusinessDayCalendar:
     def adjust(self, value: date, convention=Convention.FOLLOWING, *, max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS) -> date:
         return adjust_business_day(value, convention, self, max_search_days=max_search_days)
 
-    def offset(self, value: date, days: int, *, zero_policy='unadjusted', max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS) -> date:
-        return add_business_days(value, days, self, zero_policy=zero_policy, max_search_days=max_search_days)
+    def offset(self, value: date, days: int, *, zero_policy='unadjusted', max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS,
+               anchor_treatment='count', anchor_convention=Convention.FOLLOWING) -> date:
+        return add_business_days(value, days, self, zero_policy=zero_policy, max_search_days=max_search_days,
+            anchor_treatment=anchor_treatment, anchor_convention=anchor_convention)
 
 
 class _Engine:
@@ -118,6 +122,8 @@ class _Engine:
         _date(day)
         if not self.lower <= day <= self.upper:
             raise DateOutOfRangeError("Date lies outside the calendar's validity range.")
+        validate = getattr(self.calendar, '_historical_validate', None)
+        if callable(validate): validate(day)
 
     def mask(self, day):
         self.check(day)
@@ -188,14 +194,14 @@ def _seek(day, engine, direction, limit, include=False):
     raise NoBusinessDayError(f"No business day found within {limit} calendar days of {day} in the requested direction.")
 
 
-def next_business_day(day: date, calendar=None, *, include_start=False,
-                       max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules) -> date:
-    return _seek(day, _Engine(calendar, **rules), 1, _limit(max_search_days), include_start)
+def next_business_day(day: date, calendar=None, *, max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules) -> date:
+    """Strictly subsequent date; use next_or_same_business_day to include today."""
+    return _seek(day, _Engine(calendar, **rules), 1, _limit(max_search_days))
 
 
-def previous_business_day(day: date, calendar=None, *, include_start=False,
-                           max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules) -> date:
-    return _seek(day, _Engine(calendar, **rules), -1, _limit(max_search_days), include_start)
+def previous_business_day(day: date, calendar=None, *, max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules) -> date:
+    """Strictly preceding date; use previous_or_same_business_day to include today."""
+    return _seek(day, _Engine(calendar, **rules), -1, _limit(max_search_days))
 
 
 def _nearest(day, engine, limit, tie_break):
@@ -257,12 +263,29 @@ def adjust_business_day(day: date, convention=Convention.FOLLOWING, calendar=Non
 
 
 def add_business_days(day: date, days: int, calendar=None, *, zero_policy='unadjusted',
-                      max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules) -> date:
-    """Offset without pre-rolling; zero preserves day, rolls, or raises as explicitly selected."""
+                      max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, anchor_treatment='count',
+                      anchor_convention=Convention.FOLLOWING, **rules) -> date:
+    """Count strictly beyond the anchor by default, with three explicit treatments.
+
+    count: retain the original anchor; adjust: roll it then apply the full
+    offset; reject: require an eligible anchor. Zero on a closed date follows
+    zero_policy (after any explicit anchor treatment); zero on an open date is
+    preserved. Coverage is never extrapolated by this module: use a calendar
+    provider that explicitly records projected eligibility when authorised.
+    """
     count, limit, engine = _integer(days, 'days'), _limit(max_search_days), _Engine(calendar, **rules)
     if abs(count) > MAX_CALENDAR_OFFSET_DAYS:
         raise InvalidOffsetError(f"Business-day offsets are limited to {MAX_CALENDAR_OFFSET_DAYS} steps.")
     engine.check(day)
+    if anchor_treatment not in {'count', 'adjust', 'reject'}:
+        raise ValueError("anchor_treatment must be count, adjust or reject.")
+    convention = Convention.from_wire(anchor_convention)
+    if anchor_treatment == 'adjust':
+        day = _adjust(day, engine, convention, limit)
+        if not engine.eligible(day):
+            raise InvalidOffsetError("Anchor adjustment must produce an eligible date.")
+    elif anchor_treatment == 'reject' and not engine.eligible(day):
+        raise InvalidOffsetError("A non-business anchor is prohibited by anchor_treatment='reject'.")
     if zero_policy != 'raise':
         policy = Convention.from_wire(zero_policy)
     if count == 0:
@@ -317,11 +340,15 @@ def business_day_distance(start: date, end: date, calendar=None, **options) -> i
     """Signed half-open count on [earlier, later); reversing endpoints negates it."""
     _date(start)
     _date(end)
+    if {'include_start', 'include_end'} & options.keys():
+        raise ValueError("Signed business-day distances have fixed half-open boundaries; use business_days_between for inclusive counts.")
     sign = (start < end) - (start > end)
     return sign * business_days_between(min(start, end), max(start, end), calendar, **options)
 
 
 def _period_bounds(period):
+    if isinstance(period, _InclusivePeriod):
+        return period.first, period.last
     if isinstance(period, DateRange):
         if period.is_empty():
             raise NoBusinessDayError("An empty period contains no business dates.")
@@ -340,6 +367,8 @@ def _nth(period, n, engine):
     if index == 0:
         raise InvalidOffsetError("n is one-indexed and cannot be zero.")
     first, last = _period_bounds(period)
+    if abs(index) > (last - first).days + 1:
+        raise NoBusinessDayError(f"Period has fewer than {abs(index)} calendar dates, hence business days.")
     ordinals = range(first.toordinal(), last.toordinal() + 1) if index > 0 else range(last.toordinal(), first.toordinal() - 1, -1)
     remaining = abs(index)
     for ordinal in ordinals:
@@ -482,6 +511,271 @@ def add_calendar_years(day: date, years: int, calendar=None, **options) -> date:
     return add_calendar_months(day, 12 * _integer(years, 'years'), calendar, **options)
 
 
+@dataclass(frozen=True, slots=True)
+class _InclusivePeriod:
+    first: date
+    last: date
+
+
+@dataclass(frozen=True, slots=True)
+class BusinessDayExplanation:
+    day: date
+    is_business_day: bool
+    classification: str
+    reasons: tuple[str, ...]
+    weekmask: WeekMask | None
+    weekmask_effective_from: date | None
+    holiday_names: tuple[str, ...]
+    override_reasons: tuple[str, ...]
+    calendar_id: str | None
+    calendar_version: str | None
+
+
+def explain_business_day(day, calendar=None, *, include_details=True, **rules):
+    """Explain supplied facts without inferring holidays from a closed predicate.
+
+    Generic providers may expose only open/closed eligibility. In that case
+    reasons identify the predicate and leave unavailable metadata explicit.
+    Source failures propagate. Snapshot overrides are filtered by publication.
+    """
+    if type(include_details) is not bool:
+        raise TypeError("include_details must be a bool.")
+    engine = _Engine(calendar, **rules)
+    eligible = engine.eligible(day)
+    if not include_details:
+        return eligible
+    source = engine.source
+    dated_snapshot = None
+    if callable(getattr(calendar, 'snapshot_for_date', None)):
+        dated_snapshot = calendar.snapshot_for_date(day)
+        source = dated_snapshot.definition
+    business = getattr(source, 'business_calendar', source)
+    base = engine.rules if calendar is None else getattr(business, 'base', business)
+    mask = (WeekMask.from_spec(source.weekmask) if dated_snapshot is not None else
+        engine.mask(day) if calendar is None or any(hasattr(source, name) for name in ('weekmask', 'weekmask_for_date')) else None)
+    if mask is None and isinstance(base, BusinessDayCalendar):
+        mask = base.weekmask_for_date(day)
+    changes = engine.rules.weekmask_changes if calendar is None else getattr(base, 'weekmask_changes', ())
+    effective = max((start for start, _ in changes if start <= day), default=None)
+    cutoff = getattr(dated_snapshot or calendar, 'as_of', None)
+    overrides = getattr(dated_snapshot or calendar, 'effective_overrides', getattr(source, 'overrides', ()))
+    applied = tuple(override for override in overrides if getattr(override, 'effective_date', None) == day and
+        (cutoff is None or getattr(override, 'published_at', None) is not None and override.published_at <= cutoff))
+    override_reasons = tuple(str(override.reason) for override in applied)
+    names = []
+    holidays = getattr(source, 'holidays_for_year', None)
+    if callable(holidays):
+        holiday = holidays(day.year, as_of=cutoff).get(day)
+        if holiday is not None:
+            names.append(holiday.name)
+    from .holidays import HolidayCalendar, get_holidays
+    holiday_calendar = source if isinstance(source, HolidayCalendar) else getattr(business, 'holidays', None)
+    if isinstance(holiday_calendar, HolidayCalendar):
+        names.extend(record.name for record in get_holidays(holiday_calendar, day, as_of=cutoff))
+    exceptional = day in engine.rules.working_days or day in getattr(base, 'working_days', ())
+    emergency = day in engine.rules.closures or day in getattr(base, 'closures', ())
+    holiday_known = day in engine.rules.holidays or day in engine.rules.closures
+    if calendar is not None and callable(getattr(calendar, 'is_holiday', None)):
+        holiday_known = holiday_known or engine.holiday(day)
+    if calendar is None:
+        holiday_known = holiday_known or day in engine.rules.holidays
+    for override in applied:
+        kind = str(getattr(override, 'override_type', ''))
+        emergency = emergency or kind == 'closure'
+        exceptional = exceptional or kind == 'reopening'
+    weekend = mask is not None and not mask.is_working_weekday(day.weekday())
+    if eligible:
+        classification = 'exceptional_working_day' if exceptional or weekend else 'business_day'
+    else:
+        classification = 'emergency_closure' if emergency else 'holiday' if holiday_known else 'weekend' if weekend else 'calendar_closed'
+    reasons = [classification]
+    if effective is not None:
+        reasons.append(f"Historical weekmask effective from {effective.isoformat()}: {mask.to_bitstring() if mask else 'unavailable'}")
+    if names:
+        reasons.extend('Holiday: ' + name for name in names)
+    elif holiday_known:
+        reasons.append('Explicit holiday/closure date; no holiday name supplied.')
+    reasons.extend('Override: ' + reason for reason in override_reasons)
+    if exceptional:
+        reasons.append('Exceptional working-date declaration applies.')
+    if mask is None:
+        reasons.append('Eligibility supplied by calendar predicate; weekmask metadata unavailable.')
+    return BusinessDayExplanation(day, eligible, classification, tuple(reasons), mask, effective,
+        tuple(dict.fromkeys(names)), override_reasons, getattr(calendar, 'calendar_id', None), getattr(source, 'version', getattr(calendar, 'version', None)))
+
+
+def classify_business_day(day, calendar=None, **rules):
+    return explain_business_day(day, calendar, **rules).classification
+
+
+def is_non_business_day(day, calendar=None, **rules): return not is_business_day(day, calendar, **rules)
+
+
+def next_or_same_business_day(day, calendar=None, *, max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules):
+    return _seek(day, _Engine(calendar, **rules), 1, _limit(max_search_days), True)
+
+
+def previous_or_same_business_day(day, calendar=None, *, max_search_days=MAX_BUSINESS_DAY_SEARCH_DAYS, **rules):
+    return _seek(day, _Engine(calendar, **rules), -1, _limit(max_search_days), True)
+
+
+def _positive_n(n):
+    if _integer(n, 'n') <= 0:
+        raise InvalidOffsetError("Reverse/forward ordinal n must be positive and one-indexed.")
+    return n
+
+
+def nth_business_day_from_end(period, n=1, calendar=None, **rules):
+    return nth_business_day(period, -_positive_n(n), calendar, **rules)
+
+
+def next_business_month(day, calendar=None, **rules):
+    from .calendar_days import add_months
+    return first_business_day_of_month(add_months(_date(day).replace(day=1), 1), calendar=calendar, **rules)
+
+
+def previous_business_month(day, calendar=None, **rules):
+    from .calendar_days import add_months
+    return last_business_day_of_month(add_months(_date(day).replace(day=1), -1), calendar=calendar, **rules)
+
+
+def offset_business_days(day, days, calendar=None, **options): return add_business_days(day, days, calendar, **options)
+def signed_business_day_distance(start, end, calendar=None, **options): return business_day_distance(start, end, calendar, **options)
+def business_day_offset_from_anchor(anchor, days, calendar=None, **options):
+    """Return the date reached by the explicitly selected offset anchor treatment."""
+    return add_business_days(anchor, days, calendar, **options)
+
+
+def business_day_offset_to_anchor(day, anchor, calendar=None, **rules):
+    """Inverse of count-from-original displacement to an eligible target anchor.
+
+    Unlike half-open business_day_distance, forward counts use (day, anchor]
+    and backward counts use [anchor, day). This also handles closed starts.
+    """
+    engine = _Engine(calendar, **rules)
+    engine.check(day)
+    if not engine.eligible(anchor):
+        raise InvalidOffsetError("The target anchor must be an eligible business date.")
+    if day <= anchor:
+        return sum(1 for _ in _range(day, anchor, engine, False, True))
+    return -sum(1 for _ in _range(anchor, day, engine, True, False))
+
+
+def add_business_weeks(day, weeks, calendar=None, *, days_per_week=None, **options):
+    """A business week is a declared number of eligible dates, not seven dates.
+
+    Infer nominal width only from a stable effective weekmask. Historical mask
+    changes or opaque providers require an explicit days_per_week. Holidays do
+    not reduce the nominal unit; eligibility still governs every offset step.
+    """
+    weeks = _integer(weeks, 'weeks')
+    if days_per_week is None:
+        source = getattr(calendar, 'definition', calendar)
+        source = getattr(getattr(source, 'business_calendar', source), 'base', source)
+        if options.get('weekmask_changes') or getattr(source, 'weekmask_changes', ()):
+            raise InvalidOffsetError("Changing workweeks require explicit days_per_week.")
+        mask = options.get('weekmask', WeekMask.MON_FRI) if calendar is None else getattr(source, 'weekmask', None)
+        if mask is None:
+            raise InvalidOffsetError("Opaque calendar providers require explicit days_per_week.")
+        days_per_week = sum(WeekMask.from_spec(mask).days)
+    if not 1 <= _integer(days_per_week, 'days_per_week') <= 7:
+        raise InvalidOffsetError("days_per_week must lie in 1..7.")
+    return add_business_days(day, weeks * days_per_week, calendar, **options)
+
+
+def _period_for(day, kind, week_start=0):
+    from . import calendar_days as gregorian
+    day = _date(day)
+    if kind == 'month': return YearMonth(day.year, day.month)
+    if kind == 'quarter': return YearQuarter(day.year, (day.month - 1) // 3 + 1)
+    if kind == 'year': return day.year
+    first = gregorian.start_of_week(day, week_start=week_start) if kind == 'week' else gregorian.start_of_half_year(day)
+    last = gregorian.end_of_week(day, week_start=week_start) if kind == 'week' else gregorian.end_of_half_year(day)
+    return _InclusivePeriod(first, last)
+
+
+def _half_year(year, half_year):
+    if type(year) is date:
+        if half_year is not None:
+            raise ValueError("Half-year is already supplied by the date.")
+        return _period_for(year, 'half_year')
+    year, half_year = _integer(year, 'year'), _integer(half_year, 'half_year')
+    if half_year not in (1, 2):
+        raise ValueError("half_year must be 1 or 2.")
+    month = 6 * half_year
+    return _InclusivePeriod(date(year, month - 5, 1), date(year, month, monthrange(year, month)[1]))
+
+
+def is_first_business_day(day, calendar=None, *, period=None, **rules):
+    engine = _Engine(calendar, **rules)
+    return engine.eligible(day) and day == _nth(_period_for(day, 'month') if period is None else period, 1, engine)
+
+
+def is_last_business_day(day, calendar=None, *, period=None, **rules):
+    engine = _Engine(calendar, **rules)
+    return engine.eligible(day) and day == _nth(_period_for(day, 'month') if period is None else period, -1, engine)
+
+
+def is_business_month_start(day, calendar=None, **rules): return is_first_business_day(day, calendar, **rules)
+def is_business_quarter_start(day, calendar=None, **rules): return is_first_business_day(day, calendar, period=_period_for(day, 'quarter'), **rules)
+def is_business_half_year_start(day, calendar=None, **rules): return is_first_business_day(day, calendar, period=_period_for(day, 'half_year'), **rules)
+def is_business_half_year_end(day, calendar=None, **rules): return is_last_business_day(day, calendar, period=_period_for(day, 'half_year'), **rules)
+def is_business_year_start(day, calendar=None, **rules): return is_first_business_day(day, calendar, period=_period_for(day, 'year'), **rules)
+
+
+def _ordinal_in_period(day, kind, calendar, rules, week_start=0):
+    engine = _Engine(calendar, **rules)
+    if not engine.eligible(day):
+        raise InvalidOffsetError("A closed date has no business-day ordinal.")
+    first, _ = _period_bounds(_period_for(day, kind, week_start))
+    return sum(1 for _ in _range(first, day, engine, True, True))
+
+
+def business_day_of_week(day, calendar=None, *, week_start=0, **rules): return _ordinal_in_period(day, 'week', calendar, rules, week_start)
+def business_day_of_month(day, calendar=None, **rules): return _ordinal_in_period(day, 'month', calendar, rules)
+def business_day_of_quarter(day, calendar=None, **rules): return _ordinal_in_period(day, 'quarter', calendar, rules)
+def business_day_of_half_year(day, calendar=None, **rules): return _ordinal_in_period(day, 'half_year', calendar, rules)
+def business_day_of_year(day, calendar=None, **rules): return _ordinal_in_period(day, 'year', calendar, rules)
+
+
+def nth_business_day_of_week(day, n=1, calendar=None, *, week_start=0, **rules):
+    return nth_business_day(_period_for(day, 'week', week_start), n, calendar, **rules)
+
+
+def nth_business_day_of_half_year(year, half_year=None, n=1, calendar=None, **rules):
+    return nth_business_day(_half_year(year, half_year), n, calendar, **rules)
+
+
+def nth_last_business_day_of_month(year, month=None, n=1, calendar=None, **rules):
+    return nth_business_day_of_month(year, month, -_positive_n(n), calendar, **rules)
+
+
+def nth_last_business_day_of_quarter(year, quarter=None, n=1, calendar=None, **rules):
+    return nth_business_day_of_quarter(year, quarter, -_positive_n(n), calendar, **rules)
+
+
+def nth_last_business_day_of_year(year, n=1, calendar=None, **rules):
+    return nth_business_day_of_year(year, -_positive_n(n), calendar, **rules)
+
+
+def _remaining(day, kind, calendar, rules, include_day, week_start=0):
+    """Remaining counts exclude today by default, including when today is closed."""
+    engine = _Engine(calendar, **rules)
+    engine.check(day)
+    _, last = _period_bounds(_period_for(day, kind, week_start))
+    return sum(1 for _ in _range(day, last, engine, include_day, True))
+
+
+def remaining_business_days_in_week(day, calendar=None, *, include_day=False, week_start=0, **rules):
+    return _remaining(day, 'week', calendar, rules, include_day, week_start)
+def remaining_business_days_in_month(day, calendar=None, *, include_day=False, **rules):
+    return _remaining(day, 'month', calendar, rules, include_day)
+def remaining_business_days_in_quarter(day, calendar=None, *, include_day=False, **rules):
+    return _remaining(day, 'quarter', calendar, rules, include_day)
+def remaining_business_days_in_year(day, calendar=None, *, include_day=False, **rules):
+    return _remaining(day, 'year', calendar, rules, include_day)
+
+
 __all__ = (
     'BusinessDayCalendar', 'is_business_day', 'is_holiday', 'is_weekend', 'next_business_day',
     'previous_business_day', 'adjust_business_day', 'add_business_days', 'subtract_business_days',
@@ -492,4 +786,24 @@ __all__ = (
     'last_business_day_of_year', 'nth_business_day_of_year', 'add_calendar_months', 'add_calendar_quarters',
     'add_calendar_years', 'is_month_end', 'is_business_month_end', 'is_quarter_end',
     'is_business_quarter_end', 'is_year_end', 'is_business_year_end',
+    'BusinessDayExplanation', 'is_non_business_day', 'is_first_business_day', 'is_last_business_day',
+    'is_business_month_start', 'is_business_quarter_start', 'is_business_half_year_start', 'is_business_half_year_end',
+    'is_business_year_start', 'classify_business_day', 'explain_business_day', 'next_or_same_business_day',
+    'previous_or_same_business_day', 'nth_business_day_from_end', 'next_business_month', 'previous_business_month',
+    'offset_business_days', 'add_business_weeks', 'signed_business_day_distance', 'business_day_offset_from_anchor',
+    'business_day_offset_to_anchor', 'business_day_of_week', 'business_day_of_month', 'business_day_of_quarter',
+    'business_day_of_half_year', 'business_day_of_year', 'nth_business_day_of_week', 'nth_business_day_of_half_year',
+    'nth_last_business_day_of_month', 'nth_last_business_day_of_quarter', 'nth_last_business_day_of_year',
+    'remaining_business_days_in_week', 'remaining_business_days_in_month', 'remaining_business_days_in_quarter',
+    'remaining_business_days_in_year',
 )
+
+
+# Keep traversal scalar and share one immutable registry snapshot across every
+# candidate date. Context is resolved only at public calculation boundaries.
+from inspect import signature as _public_signature
+from .historical import historical_arithmetic as _historical_arithmetic
+for _name in __all__:
+    _function = globals()[_name]
+    if callable(_function) and not isinstance(_function, type) and 'calendar' in _public_signature(_function).parameters:
+        globals()[_name] = _historical_arithmetic(_function)

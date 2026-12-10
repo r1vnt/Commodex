@@ -23,6 +23,11 @@ QUARTERS_PER_YEAR: Final[int] = 4
 MONTHS_PER_QUARTER: Final[int] = 3
 DAYS_PER_WEEK: Final[int] = 7
 GREGORIAN_REFORM_FIRST_FULL_YEAR: Final[int] = 1583
+CIVIL_CALENDAR_SYSTEM: Final[str] = "proleptic_gregorian"
+MIN_CIVIL_YEAR: Final[int] = 1
+MAX_CIVIL_YEAR: Final[int] = 9999
+MIN_CIVIL_DATE: Final[date] = date.min
+MAX_CIVIL_DATE: Final[date] = date.max
 
 MONTH_NUMBERS: Final[tuple[int, ...]] = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
 
@@ -254,6 +259,8 @@ WEEKMASK_ALL_DAYS_BITSTRING: Final[str] = "1111111"
 # 9. Numerical & Horizon Bounds
 # ---------------------------------------------------------------------------
 
+# Legacy default calendar-data validation bounds. These are not a civil-date
+# cutover, nor evidence of historical/future market schedule availability.
 MIN_SUPPORTED_YEAR: Final[int] = GREGORIAN_REFORM_FIRST_FULL_YEAR
 MAX_SUPPORTED_YEAR: Final[int] = 9999
 
@@ -302,6 +309,7 @@ RESERVED_SYSTEM_CALENDAR_IDS: Final[frozenset[str]] = frozenset({
 
 
 __all__ = (
+    "CIVIL_CALENDAR_SYSTEM", "MIN_CIVIL_YEAR", "MAX_CIVIL_YEAR", "MIN_CIVIL_DATE", "MAX_CIVIL_DATE",
     "CALENDAR_HASH_ALGORITHM",
     "CALENDAR_SCHEMA_VERSION",
     "CANONICAL_UTC_NAME",

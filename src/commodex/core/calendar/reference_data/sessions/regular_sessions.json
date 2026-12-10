@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.SESSION.V1",
+      "entity_id": "EXAMPLE.SESSION",
+      "category": "session",
+      "version": "1",
+      "version_basis": "session_date",
+      "valid_from": "2027-01-01",
+      "valid_to": null,
+      "published_at": "2027-01-01T00:00:00Z",
+      "recorded_at": "2027-01-01T00:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "timezone": "UTC",
+        "open_local": "08:00:00",
+        "close_local": "17:00:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "execution_allowed": true,
+        "order_entry_allowed": true,
+        "order_cancel_allowed": true
+      },
+      "confirmation_status": "confirmed",
+      "verification_status": "unverified",
+      "role": "base",
+      "targets": {},
+      "priority": 0,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}

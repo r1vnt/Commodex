@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "files": [
+    "exchanges/example.json",
+    "sessions/regular_sessions.json",
+    "historical_overrides/session_changes.json",
+    "expiry_rules/EXAMPLE/energy.json",
+    "historical_overrides/revised_expiry_dates.json",
+    "delivery_rules/natural_gas.json",
+    "delivery_rules/power.json",
+    "pricing_conventions/fixing_rules.json",
+    "holidays/example_national.json"
+  ]
+}

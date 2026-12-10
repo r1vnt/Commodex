@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "discovered_markets": 130,
+  "discovered_providers": 29,
+  "commodity_family_candidates": 53,
+  "environmental_unit_references": 30,
+  "independently_verified_schedules": 0,
+  "officially_verified_schedules": 0,
+  "calendar_activities": ["trading", "holidays", "clearing", "settlement", "pricing", "interruptions", "historical_amendments"],
+  "note": "Engine capabilities and reference-data coverage are independent. Bundled identities are discovery candidates."
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "marketing_years": [
+    {"id": "USDA_CORN", "start_month": 9, "end_month": 8},
+    {"id": "USDA_SOYBEAN_MEAL", "start_month": 10, "end_month": 9},
+    {"id": "USDA_SUGAR", "start_month": 10, "end_month": 9},
+    {"id": "USDA_COTTON", "start_month": 8, "end_month": 7}
+  ]
+}

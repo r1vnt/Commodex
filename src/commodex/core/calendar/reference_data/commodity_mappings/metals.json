@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "families": [
+    {
+      "family": "Base metals",
+      "market_candidates": "LME, COMEX, SHFE, MCX",
+      "requirements": "Venue-specific pricing"
+    },
+    {
+      "family": "Precious metals",
+      "market_candidates": "COMEX, SGE, LBMA, LPPM",
+      "requirements": "Benchmark auctions"
+    },
+    {
+      "family": "Iron ore",
+      "market_candidates": "SGX, DCE, CME, ICE",
+      "requirements": "Grade-specific assessments"
+    },
+    {
+      "family": "Steel",
+      "market_candidates": "SHFE, LME, CME",
+      "requirements": "Regional benchmark schedules"
+    },
+    {
+      "family": "Concentrates",
+      "market_candidates": "Physical OTC",
+      "requirements": "Provisional pricing periods"
+    },
+    {
+      "family": "Ferroalloys",
+      "market_candidates": "CZCE, physical OTC",
+      "requirements": "Assessment schedules"
+    },
+    {
+      "family": "Metal alloys",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement"
+    },
+    {
+      "family": "Metal scrap",
+      "market_candidates": "LME, CME, physical OTC",
+      "requirements": "Regional scrap assessments"
+    },
+    {
+      "family": "Battery materials",
+      "market_candidates": "GFEX, CME, ICE, LME",
+      "requirements": "Specialist assessments"
+    },
+    {
+      "family": "Rare earths",
+      "market_candidates": "Physical OTC",
+      "requirements": "Specialist price reporting"
+    },
+    {
+      "family": "Critical minerals",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and assessments"
+    },
+    {
+      "family": "Forestry",
+      "market_candidates": "CME, SHFE, DCE",
+      "requirements": "Harvest and shipment periods"
+    }
+  ]
+}

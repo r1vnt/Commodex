@@ -203,7 +203,17 @@ def get_session(calendar: SessionCalendar, trade_date, *, as_of=None):
         override = None
     if override is not None and (override.closed or override.templates == ()):
         return None
-    if not (override is not None and override.reopen) and not calendar.business_calendar.is_business_day(day):
+    business = calendar.business_calendar
+    if cutoff is not None:
+        from .holidays import HolidayCalendar, HolidayCalendarView
+        from .types import CalendarDefinition, CalendarSnapshot
+        if isinstance(business, HolidayCalendar):
+            business = business._at(cutoff)
+        elif isinstance(business, CalendarDefinition):
+            business = business.snapshot(cutoff)
+        elif isinstance(business, (HolidayCalendarView, CalendarSnapshot)) and business.as_of != cutoff:
+            raise InvalidSessionError('Session and business-calendar publication cutoffs disagree.')
+    if not (override is not None and override.reopen) and not business.is_business_day(day):
         return None
     schedule = _select([s for s in calendar.schedules if s.effective_from <= day
         and (s.effective_to is None or day < s.effective_to) and _visible(s.provenance, cutoff)],

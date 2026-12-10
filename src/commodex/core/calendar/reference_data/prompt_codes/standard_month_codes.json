@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "official_reference_verified",
+  "source": "CME Contract Month Codes / ISO Futures Convention",
+  "codes": [
+    {"month": 1, "code": "F", "name": "January", "abbreviation": "JAN"},
+    {"month": 2, "code": "G", "name": "February", "abbreviation": "FEB"},
+    {"month": 3, "code": "H", "name": "March", "abbreviation": "MAR"},
+    {"month": 4, "code": "J", "name": "April", "abbreviation": "APR"},
+    {"month": 5, "code": "K", "name": "May", "abbreviation": "MAY"},
+    {"month": 6, "code": "M", "name": "June", "abbreviation": "JUN"},
+    {"month": 7, "code": "N", "name": "July", "abbreviation": "JUL"},
+    {"month": 8, "code": "Q", "name": "August", "abbreviation": "AUG"},
+    {"month": 9, "code": "U", "name": "September", "abbreviation": "SEP"},
+    {"month": 10, "code": "V", "name": "October", "abbreviation": "OCT"},
+    {"month": 11, "code": "X", "name": "November", "abbreviation": "NOV"},
+    {"month": 12, "code": "Z", "name": "December", "abbreviation": "DEC"}
+  ]
+}

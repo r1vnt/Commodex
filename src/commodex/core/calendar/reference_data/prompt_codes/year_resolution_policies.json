@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "policies": [
+    "strict",
+    "explicit_decade",
+    "explicit_century",
+    "nearest_year",
+    "future_only",
+    "historical_only",
+    "rolling_window",
+    "listed_contract_only",
+    "return_candidates"
+  ]
+}

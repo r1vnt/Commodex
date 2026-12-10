@@ -97,8 +97,8 @@ def test_rule_overlays_are_explicit_and_dont_infer_holidays_from_weekends():
 def test_offsets_do_not_pre_roll_and_zero_policy_is_explicit():
     assert b.next_business_day(JAN31) == date(2026, 2, 2)
     assert b.previous_business_day(JAN31) == date(2026, 1, 30)
-    assert b.next_business_day(date(2026, 2, 2), include_start=True) == date(2026, 2, 2)
-    assert b.previous_business_day(date(2026, 1, 30), include_start=True) == date(2026, 1, 30)
+    assert b.next_or_same_business_day(date(2026, 2, 2)) == date(2026, 2, 2)
+    assert b.previous_or_same_business_day(date(2026, 1, 30)) == date(2026, 1, 30)
     assert b.add_business_days(JAN31, 1) == date(2026, 2, 2)
     assert b.add_business_days(JAN31, -1) == date(2026, 1, 30)
     assert b.subtract_business_days(JAN31, 1) == date(2026, 1, 30)
@@ -135,8 +135,10 @@ def test_ranges_and_counts_share_inclusion_semantics(include_start, include_end)
     assert b.business_date_range(start, end, **options) == dates
     assert b.business_days_between(start, end, **options) == len(dates)
     assert b.business_date_range(DateRange(start, end), **options) == dates
-    assert b.business_day_distance(start, end, **options) == len(dates)
-    assert b.business_day_distance(end, start, **options) == -len(dates)
+    assert b.business_day_distance(start, end) == 4
+    assert b.business_day_distance(end, start) == -4
+    with pytest.raises(ValueError, match='fixed half-open'):
+        b.business_day_distance(start, end, **options)
     assert b.business_days_between(start, start, **options) == int(include_start and include_end)
 
 
@@ -144,11 +146,12 @@ def test_default_half_open_and_boundaries_do_not_overflow():
     assert b.business_days_between(date(2026, 1, 5), date(2026, 1, 12)) == 5
     assert b.business_day_distance(JAN31, date(2026, 2, 2)) == 0
     assert b.business_day_distance(JAN31, JAN31) == 0
-    assert b.business_day_distance(date(2026, 1, 5), date(2026, 1, 5), include_end=True) == 0
+    with pytest.raises(ValueError, match='fixed half-open'):
+        b.business_day_distance(date(2026, 1, 5), date(2026, 1, 5), include_end=True)
     assert b.business_date_range(date.max, date.max, include_end=True, weekmask=WeekMask.ALL_DAYS) == (date.max,)
     assert b.business_date_range(date.min, date.min) == ()
-    assert b.previous_business_day(date.min, include_start=True, weekmask=WeekMask.ALL_DAYS) == date.min
-    assert b.next_business_day(date.max, include_start=True, weekmask=WeekMask.ALL_DAYS) == date.max
+    assert b.previous_or_same_business_day(date.min, weekmask=WeekMask.ALL_DAYS) == date.min
+    assert b.next_or_same_business_day(date.max, weekmask=WeekMask.ALL_DAYS) == date.max
     for function, anchor in [(b.next_business_day, date.max), (b.previous_business_day, date.min)]:
         with pytest.raises(NoBusinessDayError):
             function(anchor, max_search_days=10)

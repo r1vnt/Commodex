@@ -204,7 +204,8 @@ def from_policy_result(result, *, calculation_method, inputs=None, parameters=No
     sources = merge_provenance(result.provenance)
     ids = tuple(dict.fromkeys(source.source_id for source in sources))
     trace = [CalculationStep(0, "calendar_selection", {} if inputs is None else inputs,
-        {"as_of": result.as_of, "registry_hash": result.registry_hash, "definition_hash": result.definition_hash},
+        {"as_of": result.as_of, "registry_hash": result.registry_hash, "definition_hash": result.definition_hash,
+         "effective_calendar_versions": result.calendar_versions},
         {"calendar_id": result.calendar_id, "calendar_version": result.version}, result.calendar_id, result.version, ids)]
     warnings = []
     if inputs is None:

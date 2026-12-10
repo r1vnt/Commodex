@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "price_models_included": false,
+  "information_axes": [
+    "observation_timestamp",
+    "published_at",
+    "received_at",
+    "recorded_at"
+  ],
+  "default_availability": "latest_of_publication_reception_recording_and_observation",
+  "fixing_clock": "Requires explicitly supplied benchmark times",
+  "corrections": "Only historically available revision is selected",
+  "unknown_fixings": "Scheduled, elapsed and published statuses remain separate",
+  "official_benchmark_schedules": []
+}

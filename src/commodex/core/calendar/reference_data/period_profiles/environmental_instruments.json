@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "source_package": "commodex.core.units",
+  "source_version": "2026-11-29",
+  "native_identifiers": [
+    "REC",
+    "SREC",
+    "GO",
+    "REGO",
+    "IREC",
+    "GEC",
+    "LGC",
+    "STC",
+    "EU_allowance",
+    "EU_aviation_allowance",
+    "UK_allowance",
+    "California_carbon_allowance",
+    "ACCU",
+    "NZU",
+    "CEA",
+    "KAU",
+    "RGGI_allowance",
+    "VCU",
+    "GS_VER",
+    "ACR_offset",
+    "CAR_CRT",
+    "ITMO",
+    "CORSIA_eligible_unit",
+    "RIN",
+    "RIN_D3",
+    "RIN_D4",
+    "RIN_D5",
+    "RIN_D6",
+    "LCFS_credit",
+    "THG_quota"
+  ],
+  "temporal_purposes": [
+    "vintage",
+    "production",
+    "compliance",
+    "operational",
+    "settlement"
+  ],
+  "official_scheme_definitions": [],
+  "unresolved_candidates": [
+    {
+      "label": "TIGR",
+      "native_identifier": null,
+      "verification_status": "unresolved"
+    }
+  ],
+  "notes": [
+    "A vintage period does not imply the derivative delivery year.",
+    "Regulatory eligibility and surrender liability are outside this temporal engine."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "ICE.EUA.CFI",
+      "product_id": "ICE.CFI",
+      "product_codes": ["CFI", "EUA"],
+      "exchange_id": "EXCHANGE.ICE",
+      "tenor_type": "monthly",
+      "cycle_type": "hybrid",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [
+        {"type": "quarterly", "months": [3, 6, 9, 12], "years": 2},
+        {"type": "annual", "months": [12], "years": 7}
+      ],
+      "calendar_id": "TRADING.ICE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

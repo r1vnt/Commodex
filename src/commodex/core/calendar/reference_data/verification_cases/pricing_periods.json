@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "official_reference_cases": [],
+  "independent_market_verification": false,
+  "synthetic_arithmetic_cases": [
+    {
+      "case": "Q1_2027_calendar_days",
+      "raw": [
+        "31",
+        "28",
+        "31"
+      ],
+      "total": "90"
+    },
+    {
+      "case": "London_2027_midnight_baseload",
+      "monthly_hours": [
+        "744",
+        "672",
+        "743",
+        "720",
+        "744",
+        "720",
+        "744",
+        "744",
+        "720",
+        "745",
+        "720",
+        "744"
+      ],
+      "annual_hours": "8760"
+    },
+    {
+      "case": "synthetic_UTC_week_peak_08_20",
+      "base_hours": "168",
+      "peak_hours": "60",
+      "offpeak_hours": "108"
+    },
+    {
+      "case": "quantity_weights",
+      "raw": [
+        "100",
+        "150",
+        "250"
+      ],
+      "normalised": [
+        "0.2",
+        "0.3",
+        "0.5"
+      ]
+    }
+  ],
+  "notes": [
+    "Synthetic examples and installed timezone rules do not establish compliance with an exchange, benchmark, regulator or delivery contract."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "families": [
+    "energy",
+    "metals",
+    "agriculture",
+    "industrial",
+    "environmental",
+    "electricity",
+    "freight"
+  ],
+  "generic_commodity_futures_defaults": false,
+  "product_constraints": [],
+  "notes": [
+    "Import reviewed product lifecycle constraints and explicit external broker deadlines; commodity classification alone never establishes a listed instrument."
+  ]
+}

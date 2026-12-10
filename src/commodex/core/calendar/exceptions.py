@@ -189,7 +189,11 @@ class InvalidOffsetError(DateCalculationError, ValueError):
     """Raised when a calendar, business, or trading offset specification is invalid."""
 
 
-class InvalidTenorError(DateCalculationError, ValueError):
+class TenorError(CommodityCalendarError):
+    """Base error for canonical contract tenor construction and arithmetic."""
+
+
+class InvalidTenorError(DateCalculationError, TenorError, ValueError):
     """Raised when a contract maturity tenor or prompt code cannot be parsed or resolved."""
 
 
@@ -207,6 +211,143 @@ class DateRuleEvaluationError(DateCalculationError, ValueError):
 
 class NoBusinessDayError(DateCalculationError, ValueError):
     """Raised when no qualifying business day exists within search or month bounds."""
+
+
+# ---------------------------------------------------------------------------
+# 2b. PromptCodeError, TenorError, ContractCycleError, PromptDateError, ContractStripError
+# ---------------------------------------------------------------------------
+
+
+class PromptCodeError(CommodityCalendarError):
+    """Base error for contract code encoding, decoding, parsing, and year resolution."""
+
+
+class InvalidPromptCodeError(PromptCodeError, ValueError):
+    """Raised when a contract prompt string is syntactically invalid."""
+
+
+class InvalidMonthCodeError(PromptCodeError, ValueError):
+    """Raised when a futures month code, number, or token is invalid."""
+
+
+class InvalidYearCodeError(PromptCodeError, ValueError):
+    """Raised when a contract year encoding or year resolution context is invalid."""
+
+
+class AmbiguousPromptCodeError(PromptCodeError, ValueError):
+    """Raised when a prompt code matches multiple incompatible tenor interpretations."""
+
+
+class AmbiguousContractYearError(PromptCodeError, ValueError):
+    """Raised when an abbreviated contract year cannot be uniquely resolved."""
+
+
+class UnsupportedNotationError(PromptCodeError, ValueError):
+    """Raised when a notation is disallowed by the selected prompt notation profile."""
+
+
+class MissingResolutionContextError(PromptCodeError, ValueError):
+    """Raised when resolving a relative or abbreviated prompt without required context."""
+
+
+class InvalidSeasonError(TenorError, ValueError):
+    """Raised when a seasonal or operational commodity year definition is invalid."""
+
+
+class InvalidVintageError(TenorError, ValueError):
+    """Raised when an environmental or compliance vintage year is invalid."""
+
+
+class InvalidWeekError(TenorError, ValueError):
+    """Raised when an ISO week number or weekly tenor boundary is invalid."""
+
+
+class IncompatibleTenorError(TenorError, TypeError, ValueError):
+    """Raised when combining or comparing incompatible tenor representations."""
+
+
+class TenorOverflowError(TenorError, DateOverflowError):
+    """Raised when tenor offset arithmetic overflows Gregorian date bounds (1..9999)."""
+
+
+class UnresolvedRelativeTenorError(TenorError, ValueError):
+    """Raised when attempting to resolve a relative tenor without explicit context."""
+
+
+class ContractCycleError(CommodityCalendarError):
+    """Base error for product contract cycles, listing rules, and maturities."""
+
+
+class InvalidCycleError(ContractCycleError, ValueError):
+    """Raised when a contract cycle specification violates structural or temporal invariants."""
+
+
+class UnknownCycleError(ContractCycleError, ValueError):
+    """Raised when a requested product or exchange contract cycle is not registered."""
+
+
+class InvalidListingRuleError(ContractCycleError, ValueError):
+    """Raised when a contract listing rule or horizon definition is invalid."""
+
+
+class ConflictingListingRuleError(ContractCycleError, ValueError):
+    """Raised when listing or exclusion rules produce contradictory contract statuses."""
+
+
+class UnsupportedContractMonthError(ContractCycleError, ValueError):
+    """Raised when a contract month is not eligible under a product cycle."""
+
+
+class ContractNotListedError(ContractCycleError, ValueError):
+    """Raised when a valid/eligible tenor is not formally listed under the active rules."""
+
+
+class ListingDataUnavailableError(ContractCycleError, ValueError):
+    """Raised when required contract listing inventory or historical event data is unavailable."""
+
+
+class ListingHorizonExceededError(ContractCycleError, ValueError):
+    """Raised when requested contracts lie beyond the cycle's listing horizon."""
+
+
+class PromptDateError(CommodityCalendarError):
+    """Base error for irregular/LME prompt-date resolution and curve generation."""
+
+
+class InvalidPromptDateError(PromptDateError, ValueError):
+    """Raised when a prompt date violates exchange prompt eligibility rules."""
+
+
+class PromptDateUnavailableError(PromptDateError, ValueError):
+    """Raised when an irregular prompt date cannot be resolved from the calendar."""
+
+
+class InvalidPromptHorizonError(PromptDateError, ValueError):
+    """Raised when an LME or rolling prompt exceeds product-specific maximum horizon."""
+
+
+class ConflictingPromptOverrideError(PromptDateError, ValueError):
+    """Raised when prompt exclusion and retention overrides conflict for the same date."""
+
+
+class ContractStripError(CommodityCalendarError):
+    """Base error for multi-period contract strip composition and validation."""
+
+
+class InvalidStripError(ContractStripError, ValueError):
+    """Raised when a contract strip is empty or structurally invalid."""
+
+
+class DuplicateTenorError(ContractStripError, ValueError):
+    """Raised when a contract strip contains duplicate component tenors."""
+
+
+class NonContiguousStripError(ContractStripError, ValueError):
+    """Raised when contiguity is required across non-adjacent strip components."""
+
+
+class IncompatibleStripComponentsError(ContractStripError, TypeError, ValueError):
+    """Raised when a strip combines incompatible component tenor granularities or products."""
 
 
 # ---------------------------------------------------------------------------
@@ -493,12 +634,48 @@ ALL_CALENDAR_EXCEPTIONS: tuple[type[CommodityCalendarError], ...] = (
     BatchCalendarError,
     BatchInputError,
     BatchCalculationError,
+    PromptCodeError,
+    InvalidPromptCodeError,
+    InvalidMonthCodeError,
+    InvalidYearCodeError,
+    AmbiguousPromptCodeError,
+    AmbiguousContractYearError,
+    UnsupportedNotationError,
+    MissingResolutionContextError,
+    TenorError,
+    InvalidSeasonError,
+    InvalidVintageError,
+    InvalidWeekError,
+    IncompatibleTenorError,
+    TenorOverflowError,
+    UnresolvedRelativeTenorError,
+    ContractCycleError,
+    InvalidCycleError,
+    UnknownCycleError,
+    InvalidListingRuleError,
+    ConflictingListingRuleError,
+    UnsupportedContractMonthError,
+    ContractNotListedError,
+    ListingDataUnavailableError,
+    ListingHorizonExceededError,
+    PromptDateError,
+    InvalidPromptDateError,
+    PromptDateUnavailableError,
+    InvalidPromptHorizonError,
+    ConflictingPromptOverrideError,
+    ContractStripError,
+    InvalidStripError,
+    DuplicateTenorError,
+    NonContiguousStripError,
+    IncompatibleStripComponentsError,
 )
 
 
 __all__ = (
     "ALL_CALENDAR_EXCEPTIONS",
+    "AmbiguousContractYearError",
     "AmbiguousLocalTimeError",
+    "AmbiguousPromptCodeError",
     "BackendCompatibilityError",
     "BackendDataError",
     "BackendUnavailableError",
@@ -517,46 +694,78 @@ __all__ = (
     "CommodityCalendarError",
     "ConfigurationSchemaError",
     "ConfigurationTransactionError",
+    "ConflictingListingRuleError",
     "ConflictingOverrideError",
+    "ConflictingPromptOverrideError",
+    "ContractCycleError",
+    "ContractNotListedError",
+    "ContractStripError",
     "DateCalculationError",
     "DateOutOfRangeError",
     "DateOverflowError",
     "DateRuleEvaluationError",
     "DuplicateCalendarError",
+    "DuplicateTenorError",
     "HistoricalDataUnavailableError",
     "HolidayCollisionError",
     "HolidayDataUnavailableError",
     "HolidayError",
     "IncompatibleIntervalError",
+    "IncompatibleStripComponentsError",
+    "IncompatibleTenorError",
     "InvalidCalendarError",
     "InvalidCalendarPayloadError",
     "InvalidConfigurationError",
+    "InvalidCycleError",
     "InvalidDateError",
     "InvalidDateRangeError",
     "InvalidDateRuleError",
     "InvalidDurationError",
     "InvalidHolidayRuleError",
     "InvalidIntervalError",
+    "InvalidListingRuleError",
+    "InvalidMonthCodeError",
     "InvalidOffsetError",
+    "InvalidPromptCodeError",
+    "InvalidPromptDateError",
+    "InvalidPromptHorizonError",
     "InvalidSchemaVersionError",
+    "InvalidSeasonError",
     "InvalidSessionError",
     "InvalidSessionIntervalError",
+    "InvalidStripError",
     "InvalidTenorError",
     "InvalidTradeDateError",
+    "InvalidVintageError",
+    "InvalidWeekError",
+    "InvalidYearCodeError",
+    "ListingDataUnavailableError",
+    "ListingHorizonExceededError",
     "MissingReferenceDataError",
+    "MissingResolutionContextError",
     "NaiveDatetimeError",
     "NoBusinessDayError",
+    "NonContiguousStripError",
     "NonexistentLocalTimeError",
+    "PromptCodeError",
+    "PromptDateError",
+    "PromptDateUnavailableError",
     "ReferenceDataIntegrityError",
     "SessionDataUnavailableError",
     "SessionError",
     "SessionNotFoundError",
     "SessionOverlapError",
+    "TenorError",
+    "TenorOverflowError",
     "TimezoneError",
     "TimezoneVersionMismatchError",
     "UnconfirmedCalendarError",
     "UnknownCalendarError",
+    "UnknownCycleError",
     "UnknownTimezoneError",
+    "UnresolvedRelativeTenorError",
+    "UnsupportedContractMonthError",
     "UnsupportedHolidayRuleError",
+    "UnsupportedNotationError",
     "UnsupportedSerialisationError",
 )

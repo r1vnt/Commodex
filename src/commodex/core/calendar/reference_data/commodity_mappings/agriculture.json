@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "families": [
+    {
+      "family": "Grains",
+      "market_candidates": "CBOT, Euronext, MIAX, DCE",
+      "requirements": "Crop and marketing years"
+    },
+    {
+      "family": "Rice",
+      "market_candidates": "CBOT, Asian markets",
+      "requirements": "Harvest and assessment periods"
+    },
+    {
+      "family": "Pulses",
+      "market_candidates": "NCDEX, physical markets",
+      "requirements": "Agricultural market schedules"
+    },
+    {
+      "family": "Oilseeds",
+      "market_candidates": "CBOT, DCE, ICE, Euronext",
+      "requirements": "Processing and crop periods"
+    },
+    {
+      "family": "Vegetable oils",
+      "market_candidates": "BMD, DCE, ICDX",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Soft commodities",
+      "market_candidates": "ICE, B3, CZCE",
+      "requirements": "Auction and crop calendars"
+    },
+    {
+      "family": "Livestock",
+      "market_candidates": "CME, B3, DCE",
+      "requirements": "Physical market schedules"
+    },
+    {
+      "family": "Dairy",
+      "market_candidates": "CME, NZX, GDT",
+      "requirements": "Auction and production periods"
+    },
+    {
+      "family": "Poultry and eggs",
+      "market_candidates": "DCE, physical markets",
+      "requirements": "Production and assessments"
+    },
+    {
+      "family": "Seafood",
+      "market_candidates": "Fish Pool-related markets, OTC",
+      "requirements": "Fisheries and auction periods"
+    },
+    {
+      "family": "Natural fibres",
+      "market_candidates": "ICE, AWEX, physical markets",
+      "requirements": "Wool auctions"
+    },
+    {
+      "family": "Rubber",
+      "market_candidates": "SGX/SICOM, INE, OSE",
+      "requirements": "Grade-specific delivery"
+    },
+    {
+      "family": "Feedstocks",
+      "market_candidates": "CBOT, DCE, physical OTC",
+      "requirements": "Processing periods"
+    },
+    {
+      "family": "Fruit",
+      "market_candidates": "CZCE, physical markets",
+      "requirements": "Harvest periods"
+    },
+    {
+      "family": "Specialty agriculture",
+      "market_candidates": "Regional physical markets",
+      "requirements": "Auction and procurement"
+    }
+  ]
+}

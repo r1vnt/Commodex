@@ -1,0 +1,362 @@
+{
+  "schema_version": "1.0",
+  "algorithm": "sha256-utf8-lf",
+  "records": [
+    {
+      "path": "benchmark_periods/availability_policy.json",
+      "sha256": "9e61acefb2f0609bc46d52f65149f04d7668d5ce5b43561e814da2b4e9fa869a"
+    },
+    {
+      "path": "commodity_mappings/agriculture.json",
+      "sha256": "858ea652f5d8f06f5c0039176db7d15c9a56ee6283933df65a4fcc3942f40e50"
+    },
+    {
+      "path": "commodity_mappings/electricity.json",
+      "sha256": "25970c5bfaa71bd7d2f4101cc579363bddb6bda155fe502bf027be6a71a97247"
+    },
+    {
+      "path": "commodity_mappings/energy.json",
+      "sha256": "900cecf805d5f92012959c5d89bd4831f53d3b5d3160e690dffc211b599ba12f"
+    },
+    {
+      "path": "commodity_mappings/environmental.json",
+      "sha256": "2d7ce485ed6ff9978242a4e977e36c1684d1c3b8547f2a60c690f0a292c588bc"
+    },
+    {
+      "path": "commodity_mappings/family_candidates.json",
+      "sha256": "fc0f681d38771d90e8f6ce5ce558d94cb81eb1e0a4dc7940e99ac75ac882fe98"
+    },
+    {
+      "path": "commodity_mappings/freight.json",
+      "sha256": "1256dfb7430cfc6e27aa045c04b79d18adef473f11774dd5073b82e8fef88d3b"
+    },
+    {
+      "path": "commodity_mappings/industrial.json",
+      "sha256": "ca28417218b97fce2c3f4da9e95ceed246e5291d1772e4f84505b4acdc63c94b"
+    },
+    {
+      "path": "commodity_mappings/metals.json",
+      "sha256": "da8c52b2df79fa2cf4109104dd01ba5faace2c0b4f68b185cef01e6d54f9e83e"
+    },
+    {
+      "path": "commodity_mappings/water.json",
+      "sha256": "df3dc1a7940e4f1512e0bf3f0810e45793d725327bcdef5a4bc9e3e4e03c4be0"
+    },
+    {
+      "path": "commodity_mappings/weather.json",
+      "sha256": "04d0ad90ae9737ef1897bf3adfbee02755c0b000f77845ff2478208712ced30d"
+    },
+    {
+      "path": "contract_cycles/agriculture/cycles.json",
+      "sha256": "e65bbb0b3ce71117a9b836730dbe645a7260a10e7a77acf452aaa87fae33d5a5"
+    },
+    {
+      "path": "contract_cycles/cme/agriculture.json",
+      "sha256": "1c571b5d98d24eabd28bbcbdeecaf453724de16bfd91d8911482dadb3b3dfd5d"
+    },
+    {
+      "path": "contract_cycles/cme/energy.json",
+      "sha256": "28f0bf655f0d1ed4217d71e049bce1a9b1248eb843128fdbb6a3c5a8155899b4"
+    },
+    {
+      "path": "contract_cycles/cme/metals.json",
+      "sha256": "1bf3b3d8aedb200396c8db7f12315d0072c32e9050a5b35f0337ae142513339c"
+    },
+    {
+      "path": "contract_cycles/electricity/cycles.json",
+      "sha256": "80a2324a0021669281b8943f22fbec606e3cdff759a175a54e527aaa057c7dcf"
+    },
+    {
+      "path": "contract_cycles/energy/cycles.json",
+      "sha256": "571a47f49a5369a830a8fa57493d5f002ce10bb786b562f0d6abfeb830170b08"
+    },
+    {
+      "path": "contract_cycles/environmental/cycles.json",
+      "sha256": "bc394b2f8318c6d77622b780135c8c270fc7fc23aa3de8b2481bfb7e8bd3472f"
+    },
+    {
+      "path": "contract_cycles/freight/cycles.json",
+      "sha256": "b57f24dad9ace3975884b21331003175891a67f32de45c07e0108e674742321b"
+    },
+    {
+      "path": "contract_cycles/ice/energy.json",
+      "sha256": "c3107363caba90d7d899f341dd33993116acdb077e83622c65706e6147004d7b"
+    },
+    {
+      "path": "contract_cycles/ice/environmental.json",
+      "sha256": "002fb4d50c73251debe63381b9ac66bb9204acec25a7e1706ad2758948d6b5c9"
+    },
+    {
+      "path": "contract_cycles/ice/softs.json",
+      "sha256": "569f66530e8ab88248b1a79fedd92d65deb56e64dc234b8f407adb85e786498b"
+    },
+    {
+      "path": "contract_cycles/industrial/cycles.json",
+      "sha256": "996497dea4e1de7a3862b204e84194967eae8154bf53ffee4bf105fcf701e385"
+    },
+    {
+      "path": "contract_cycles/lme/prompt_rules.json",
+      "sha256": "f5594d1b7ecad54f7fb3b40e44d1d4f18f29895baa5ed965555e9e18b7daedb5"
+    },
+    {
+      "path": "contract_cycles/metals/cycles.json",
+      "sha256": "80d6856b44d0783baac99e54f02130ad3ef82bac31251a8f58cb9b96fa559fb4"
+    },
+    {
+      "path": "delivery_profiles/synthetic_peakload.json",
+      "sha256": "52afb662fb4e48d06f662b458234674b78fba32e3dac30f9b213ba2e5a225f2a"
+    },
+    {
+      "path": "delivery_rules/natural_gas.json",
+      "sha256": "6f5b23aa945c1bc5a1bac70b7a8b8b4c564163dc9d0ff8fda894e192c2f2f753"
+    },
+    {
+      "path": "delivery_rules/power.json",
+      "sha256": "0fe41d9c0d52ac320acfc28ebfe9fca13ae2f5831d9a0e66c38fa66eebf5dd74"
+    },
+    {
+      "path": "exchanges/aliases/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "exchanges/definitions/discovery.json",
+      "sha256": "e67f50a65766d05b3bc934014b2f9da3efecb04227e4003bfbeeb59f2714c008"
+    },
+    {
+      "path": "exchanges/definitions/providers.json",
+      "sha256": "60d43bfaddea17e5a817b1c0b708ce0f364efbab980ef6003892d82b2d1e327e"
+    },
+    {
+      "path": "exchanges/example.json",
+      "sha256": "f0f67e3913be76666297101e60ac46d57e606d3f74a1e89af6cb947bfdb1a204"
+    },
+    {
+      "path": "exchanges/historical_identities/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "exchanges/identities/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "exchanges/mic_mappings/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "expiry_rules/EXAMPLE/energy.json",
+      "sha256": "a2e0ec6ee38222c4332b5f40281ebb0f47ff2cbdb8f056394a184f6af75cc35d"
+    },
+    {
+      "path": "historical_overrides/closures/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "historical_overrides/interruptions/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "historical_overrides/product_transfers/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "historical_overrides/revised_expiry_dates.json",
+      "sha256": "439957c28f6ab17fd7b0b64b77a22042c1003f000de44fce1cd7a47cce976523"
+    },
+    {
+      "path": "historical_overrides/roll_amendments.json",
+      "sha256": "2038888fbd64dfe9453fcad9550954c617b64f2fe1a8392a6669a4ecd2c7a34d"
+    },
+    {
+      "path": "historical_overrides/session_changes.json",
+      "sha256": "7e87ab25dba8a6fd1b34ae539432d74b307950314c9f37586174ff969e0a64d4"
+    },
+    {
+      "path": "historical_overrides/trading_hour_changes/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "historical_overrides/venue_changes/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "holidays/example_national.json",
+      "sha256": "690961fcfa648cbab61f338a6b55fc55a0d39256e6d6ea8db93a003cc69def61"
+    },
+    {
+      "path": "index_methodologies/catalogue.json",
+      "sha256": "cc28c021a4dbbf49895cb3d0f2a0ce0bf84249b03c3b49aeedb304a1f47f859e"
+    },
+    {
+      "path": "lifecycle/event_types.json",
+      "sha256": "dd93d18b104bb3534bea17442401e8a10cf23952f354a810fd05957f8ce53f06"
+    },
+    {
+      "path": "lifecycle/reference_cases.json",
+      "sha256": "2498ffb4831d32c6adb7ebf27ebcb215fa9e1410c7531be2744648f142e81a24"
+    },
+    {
+      "path": "manifests/coverage.json",
+      "sha256": "1257f9ed332cb04bcb2164b3d82b7c207126f3e00050da787b3531d7c66a2dad"
+    },
+    {
+      "path": "manifests/rule_catalogue.json",
+      "sha256": "d1fe4d3d74009d2796e28b8b3210af50f34bc2fccc997fd962d1d34caa659b9a"
+    },
+    {
+      "path": "manifests/sources.json",
+      "sha256": "dfda67b85e5dc1ccf89301ac1317774e94b608c7d7a410418e86f2bd4e4cea44"
+    },
+    {
+      "path": "manifests/unresolved_mappings.json",
+      "sha256": "b857accccb7e93fc5cf5c9503eccf45a0fb88f462abbe8653db854559e7eb7ba"
+    },
+    {
+      "path": "manifests/verification_status.json",
+      "sha256": "70f6108b31a605ddd8efe582ba6f398cc108f7ac6a5ad00e223fc2578e4eb2d4"
+    },
+    {
+      "path": "manifests/versions.json",
+      "sha256": "a0592fe92eb76df224bf769ce15ef9653576e1ff1a1f0285b971b6489366f3a3"
+    },
+    {
+      "path": "period_profiles/capabilities.json",
+      "sha256": "a969b9dbd1dfadca476b7c7e2bde62b1b544140c553beafb004bf1a8ea73a5c7"
+    },
+    {
+      "path": "period_profiles/environmental_instruments.json",
+      "sha256": "dc38be5f3b62b4ef2ad5bcd60a22f6475f7d103c4dec60bb8e9535df12968480"
+    },
+    {
+      "path": "pricing_conventions/fixing_rules.json",
+      "sha256": "127fb4c037b348242189c750f54e881d38f22fce9d883c0f61eccfd68108bda8"
+    },
+    {
+      "path": "pricing_periods/european_gas_synthetic.json",
+      "sha256": "5d12fffd9dea6f429a15cb2054120b8a4ee56d3ced4e262249c8940d2a00b02c"
+    },
+    {
+      "path": "pricing_periods/standard_calendar.json",
+      "sha256": "82f50184559d6d8606efe2c9acf1853e8abcc15fd32ad84e16f6b197af748a05"
+    },
+    {
+      "path": "product_roll_constraints/coverage.json",
+      "sha256": "b7a3c7edefd0cb395191cb6ac7713f406ea5a2fae5c46347b179ace862c0b959"
+    },
+    {
+      "path": "products/historical_listings/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "products/product_groups/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "products/product_mappings/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "prompt_codes/notation_profiles.json",
+      "sha256": "3832a91cb45850860c415d082b8583966374aba30a5030cdb38b133ab52b9728"
+    },
+    {
+      "path": "prompt_codes/standard_month_codes.json",
+      "sha256": "799161c5da25fc3e1baa25ba417fa8f8d35a704baa72ccf9795a85f888ad9c3b"
+    },
+    {
+      "path": "prompt_codes/tenor_aliases.json",
+      "sha256": "5e13174ec8a6e82c2e4b86d886813121b8cfd73ca6709805a2c8912971a2007a"
+    },
+    {
+      "path": "prompt_codes/year_formats.json",
+      "sha256": "aa3d45749eb73544c200dad97ae572de6ff7be9a2bfe0b29b7a62acfa8fffcd2"
+    },
+    {
+      "path": "prompt_codes/year_resolution_policies.json",
+      "sha256": "8dd400bf719fe3dd070c29547173a0d5cc15f710ce6830484fc97f2e5cfeaa6e"
+    },
+    {
+      "path": "roll_policies/strict.json",
+      "sha256": "33e3ae891061e37125661f35c4bd664399d54c59f2bb10e9d74172dd3c292c61"
+    },
+    {
+      "path": "roll_strategies/methodologies.json",
+      "sha256": "0effa28aeb92f9ccb0ce21bb92fe4a7cfa2ade0fdc9f17f3bfecf891b0957b48"
+    },
+    {
+      "path": "roll_weight_profiles/profiles.json",
+      "sha256": "1817dfe645f1c137d9ff5932a2d155333c549b9ed13cfe711135e34c3609b3d9"
+    },
+    {
+      "path": "schedules/assessment/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/auction/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/clearing/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/holiday/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/regular/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/settlement/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "schedules/special/catalogue.json",
+      "sha256": "379915ba1cd47bd9426756d40b74f135176e81adb9183badc6003b429de771db"
+    },
+    {
+      "path": "sessions/regular_sessions.json",
+      "sha256": "676bddffbe8252db6af9a739f44afe901203d1f5bd8ba67b796b78d40e9e5cbd"
+    },
+    {
+      "path": "tenor_definitions/compliance_years.json",
+      "sha256": "189f30fc781ced5d31b803ee842e26b2701795ec0355935d68de0730c3543256"
+    },
+    {
+      "path": "tenor_definitions/crop_years.json",
+      "sha256": "9e0203132599aedb21e35cdac417cd5dcc135a563133625bd28d7b37a845631c"
+    },
+    {
+      "path": "tenor_definitions/gas_years.json",
+      "sha256": "e72e038510fd3176fe024f4b6f6e5697cc9811cb852868a169de6c66bee75c31"
+    },
+    {
+      "path": "tenor_definitions/marketing_years.json",
+      "sha256": "a1962fe63723d9f76e30b4e72b402f8d8f128d1c14742570d2864e638128062a"
+    },
+    {
+      "path": "tenor_definitions/seasons.json",
+      "sha256": "83adaf111db102d5db5a07337e7ff14d4c221cf401b545a2216ee6f4704321f9"
+    },
+    {
+      "path": "tenor_definitions/water_years.json",
+      "sha256": "0790c7ba86d61e99346809a9b34217d9a9c0c1ff879014674bd9b4754907dd91"
+    },
+    {
+      "path": "verification_cases/physical_delivery.json",
+      "sha256": "0b4ebd7fbe4d2e410a047297def0584109ddeaa2b404d6869d478411ffbcf32e"
+    },
+    {
+      "path": "verification_cases/pricing_periods.json",
+      "sha256": "273d26cab5d39e408495270ff2b3ef11c71dede405829db0cdff3ee695cfbdd2"
+    },
+    {
+      "path": "verification_cases/rolling.json",
+      "sha256": "0979f317cd5d781f8cdf6681052cc75c0342ef1b8824b7a08b8ef5fa7e724d06"
+    },
+    {
+      "path": "weighting_policies/period_measures.json",
+      "sha256": "2f891e165c157b9afe4611717573eb150368f96f5eeab5ae91e3e26256f3dfd0"
+    }
+  ]
+}

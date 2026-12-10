@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "ENVIRONMENTAL.RIN_COMPLIANCE",
+      "product_id": "ENV.RIN",
+      "product_codes": ["RIN", "RFS"],
+      "exchange_id": "EXCHANGE.COMMODEX_ENV",
+      "tenor_type": "annual",
+      "cycle_type": "annual",
+      "eligible_months": [12],
+      "listing_rules": [{"type": "annual", "months": [12], "years": 4}],
+      "calendar_id": "BUSINESS.US",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

@@ -148,7 +148,11 @@ def test_cross_calendar_scopes_are_inherited_and_explicit_child_selectors_overri
     assert [step.calendar['id'] for step in result.trace] == ['A', 'B', 'A']
     with pytest.raises(InvalidDateRuleError, match='Unknown calendar'):
         r.BusinessDayOffsetRule(1, calendar_id='unknown').evaluate(ANCHOR)
-    trading = SimpleNamespace(is_trading_day=lambda day: day.weekday() in {0, 2, 4}, version='test', calendar_id='EXCHANGE')
+    from commodex.core.calendar.sessions import SessionCalendar, SessionSchedule, SessionTemplate
+    from commodex.core.calendar.enums import CalendarStatus
+    trading = SessionCalendar('TRADING.EXCHANGE', 'UTC', (SessionSchedule((
+        SessionTemplate('regular', time(9), time(17), applicable_weekdays=WeekMask((True, False, True, False, True, False, False))),),
+        provenance=CalendarProvenance('Synthetic confirmed schedule', status=CalendarStatus.CONFIRMED)),))
     assert r.TradingDayOffsetRule(2).evaluate(ANCHOR, trading) == date(2027, 3, 5)
     with pytest.raises(InvalidDateRuleError, match='is_trading_day'):
         r.TradingDayOffsetRule(1).evaluate(ANCHOR)

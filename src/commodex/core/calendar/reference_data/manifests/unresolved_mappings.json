@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "unresolved": [
+    {"identifier": "TIGR", "reason": "Proposed in design but absent from units reference snapshot 2026-11-29."},
+    {"scope": "all_discovery_targets", "reason": "Product IDs, verified MIC assignments, official schedules and historical cases require acquisition and independent review."}
+  ]
+}

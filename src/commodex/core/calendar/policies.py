@@ -445,6 +445,7 @@ class CalculationResult:
     decisions: tuple[PolicyDecision, ...]
     registry_hash: str | None = None
     definition_hash: str | None = None
+    calendar_versions: tuple[tuple[str, str], ...] = ()
 
     def to_calendar_result(self, *, calculation_method, **options):
         from .provenance import from_policy_result
@@ -564,14 +565,16 @@ class CalendarCalculator:
         fallback = False
         while True:
             try:
-                view = snapshot.get_calendar(calendar_id, version=version, as_of=cutoff, desk=desk)
+                view = snapshot.get_calendar(calendar_id, version=version, on_date=day, as_of=cutoff, desk=desk,
+                    include_unpublished=not profile.historical.require_publication)
                 view = replace(view, definition=_bind(view.definition, profile, {}))
                 sources = list(_sources(view.definition, day))
                 for source in sources:
                     decisions.extend(check_provenance(source, policies=profile, as_of=cutoff))
                 source_count = len(sources)
-                observed = _ObservedCalendar(view, max_trace_steps) if audit else None
-                value = _execute(view if observed is None else observed, operation, day, end, offset, profile, sources)
+                traversal = _PolicyTraversal(snapshot, calendar_id, version, cutoff, desk, profile, sources, decisions, record_dates=audit)
+                observed = _ObservedCalendar(traversal, max_trace_steps) if audit else None
+                value = _execute(traversal if observed is None else observed, operation, day, end, offset, profile, sources)
                 if isinstance(value, TradingSession):
                     sources.append(value.provenance)
                 for source in sources[source_count:]:
@@ -589,12 +592,14 @@ class CalendarCalculator:
                 if historical and profile.historical.on_missing == "warn_and_record":
                     warnings.warn(reason, RuntimeWarning, stacklevel=2)
         result = CalculationResult(value, view.calendar_id, view.version, cutoff, profile.mode, policy_hash(profile),
-            tuple(dict.fromkeys(source for source in sources if source is not None)), tuple(dict.fromkeys(decisions)), view.registry_hash, view.definition_hash)
+            tuple(dict.fromkeys(source for source in sources if source is not None)), tuple(dict.fromkeys(decisions)), view.registry_hash, view.definition_hash,
+            tuple(sorted(traversal.versions)))
         if audit:
             from .provenance import CalculationStep, from_policy_result
             ids = tuple(dict.fromkeys(source.source_id for source in result.provenance))
             steps = tuple(CalculationStep(index, "calendar_read." + name, {"args": args, "kwargs": kwargs},
-                output=output, calendar_id=view.calendar_id, calendar_version=view.version, source_ids=ids)
+                output=output, calendar_id=view.calendar_id,
+                calendar_version=traversal.date_versions.get(args[0], view.version) if args and type(args[0]) is date else view.version, source_ids=ids)
                 for index, (name, args, kwargs, output) in enumerate(observed.calls))
             dates = {args[0] for _, args, _, _ in observed.calls if args and type(args[0]) is date}
             selected = tuple(getattr(view.definition, "overrides", getattr(view.definition, "notices", ())))
@@ -622,6 +627,55 @@ class CalendarCalculator:
 
     def calculate_audited(self, calendar_id, day, **options):
         return self.calculate(calendar_id, day, audit=True, **options)
+
+
+class _PolicyTraversal:
+    """Resolve effective versions/provenance on every primitive date read."""
+    valid_from, valid_to = date.min, date.max
+
+    def __init__(self, registry, identifier, version, cutoff, desk, profile, sources, decisions, *, record_dates=False):
+        from collections import OrderedDict
+        self.registry, self.calendar_id, self.version, self.as_of, self.desk = registry, identifier, version, cutoff, desk
+        self.profile, self.sources, self.decisions = profile, sources, decisions
+        self.versions, self.date_versions, self._cache = set(), {} if record_dates else None, OrderedDict()
+
+    def _view(self, day):
+        if day in self._cache:
+            result = self._cache.pop(day); self._cache[day] = result
+            return result
+        view = self.registry.get_calendar(self.calendar_id, version=self.version, on_date=day,
+            as_of=self.as_of, desk=self.desk, include_unpublished=not self.profile.historical.require_publication)
+        view = replace(view, definition=_bind(view.definition, self.profile, {}))
+        for source in _sources(view.definition, day):
+            self.decisions.extend(check_provenance(source, policies=self.profile, as_of=self.as_of))
+            if source not in self.sources: self.sources.append(source)
+        pin = (view.calendar_id, view.version)
+        if pin not in self.versions:
+            changed = bool(self.versions)
+            self.versions.add(pin)
+            if changed: self.decisions.append(PolicyDecision('effective_calendar_version', f'{view.calendar_id}@{view.version} used from candidate {day.isoformat()}.'))
+        if self.date_versions is not None: self.date_versions[day] = view.version
+        self._cache[day] = view
+        if len(self._cache) > 4096: self._cache.popitem(last=False)
+        return view
+
+    def _historical_validate(self, day): self._view(day)
+    def is_business_day(self, day): return self._view(day).is_business_day(day)
+    def is_holiday(self, day): return self._view(day).is_holiday(day)
+    def is_settlement_day(self, day): return self._view(day).is_settlement_day(day)
+
+    def session_for_date(self, day):
+        self._view(day)
+        from .historical import bind_calendar
+        calendar = bind_calendar(self.calendar_id, registry=self.registry, version=self.version, as_of=self.as_of,
+            desk=self.desk, unknown_publication='raise' if self.profile.historical.require_publication else 'include_unpublished',
+            allow_projected=self.profile.projection.allow_unconfirmed)
+        return calendar.session_for_date(day)
+
+    def is_trading_day(self, day):
+        from .sessions import get_session_intervals
+        session = self.session_for_date(day)
+        return session is not None and bool(get_session_intervals(session, permission='execution'))
 
 
 class _ObservedCalendar:

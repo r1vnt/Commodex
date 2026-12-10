@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "EEX.FREIGHT_CAPESIZE_FFA.CPT",
+      "product_id": "EEX.CPT",
+      "product_codes": ["CPT", "C5TC", "FFA"],
+      "exchange_id": "EXCHANGE.EEX",
+      "tenor_type": "monthly",
+      "cycle_type": "hybrid",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [
+        {"type": "consecutive_month", "count": 6},
+        {"type": "quarterly", "months": [3, 6, 9, 12], "years": 2}
+      ],
+      "calendar_id": "TRADING.EEX",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "independent_implementation_verification": false,
+  "scope": "Boundary and elapsed-duration reference cases only; no assertion of full regulatory, BSC or pipeline compliance.",
+  "sources": [
+    {"source_id": "EU.2017.459.ARTICLE_3_16", "url": "https://eur-lex.europa.eu/eli/reg/2017/459/oj/eng", "application": "Harmonised EU gas-day boundary", "winter_start_utc": "05:00", "summer_start_utc": "04:00"},
+    {"source_id": "GB.2015.953", "url": "https://www.legislation.gov.uk/uksi/2015/953/made", "application": "GB gas-day boundary", "timezone": "Europe/London", "local_start": "05:00"},
+    {"source_id": "ELEXON.SETTLEMENT", "url": "https://www.elexon.co.uk/bsc/settlement/", "application": "GB half-hour settlement-day counting"}
+  ],
+  "gb_power_cases": [
+    {"delivery_date": "2027-03-28", "hours": 23, "half_hours": 46, "quarter_hours": 92, "power_MW_e": 10, "energy_MWh_e": 230},
+    {"delivery_date": "2027-03-29", "hours": 24, "half_hours": 48, "quarter_hours": 96, "power_MW_e": 10, "energy_MWh_e": 240},
+    {"delivery_date": "2027-10-31", "hours": 25, "half_hours": 50, "quarter_hours": 100, "power_MW_e": 10, "energy_MWh_e": 250}
+  ],
+  "synthetic_peak": {"profile_id": "EXAMPLE.MON_FRI_08_20", "weekdays": [0, 1, 2, 3, 4], "local_windows": [["08:00", "20:00"]], "official_market_product": false},
+  "information_availability": "Factories require explicit publication, recording and effective dates; reference clocks do not establish the availability of a complete operator convention."
+}

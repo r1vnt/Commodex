@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.ASSESSMENT.V1",
+      "entity_id": "EXAMPLE.PROVIDER.ASSESSMENT",
+      "category": "fixing",
+      "version": "1",
+      "version_basis": "assessment_date",
+      "valid_from": "2027-01-01",
+      "valid_to": null,
+      "published_at": "2027-01-01T00:00:00Z",
+      "recorded_at": "2027-01-01T00:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "benchmark_id": "EXAMPLE.ASSESSMENT",
+        "frequency": "calendar",
+        "local_times": [
+          "16:00:00"
+        ],
+        "timezone": "UTC",
+        "publication_lag_seconds": 3600
+      },
+      "confirmation_status": "confirmed",
+      "verification_status": "unverified",
+      "role": "base",
+      "targets": {},
+      "priority": 0,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}

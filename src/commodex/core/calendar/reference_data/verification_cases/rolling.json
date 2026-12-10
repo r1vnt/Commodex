@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "independent_official_cases": [],
+  "official_index_verification": false,
+  "synthetic_examples": [
+    {
+      "case": "linear_five_step",
+      "cumulative_incoming": [
+        "0",
+        "0.2",
+        "0.4",
+        "0.6",
+        "0.8",
+        "1"
+      ],
+      "incremental_transfer": [
+        "0.2",
+        "0.2",
+        "0.2",
+        "0.2",
+        "0.2"
+      ]
+    },
+    {
+      "case": "constant_maturity",
+      "near": "20",
+      "far": "60",
+      "target": "30",
+      "weights": [
+        "0.75",
+        "0.25"
+      ]
+    },
+    {
+      "case": "physical_quantity",
+      "exposure": "10000",
+      "outgoing_multiplier": "1000",
+      "incoming_multiplier": "100",
+      "target_weights": [
+        "0.6",
+        "0.4"
+      ],
+      "contract_quantities": [
+        "6",
+        "40"
+      ]
+    }
+  ],
+  "notes": [
+    "Arithmetic examples are not official exchange or index reference cases."
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "schema_version": "1.0",
+  "source_id": "USER.PROVIDED.MARKET_DISCOVERY_UNIVERSE",
+  "verification_status": "unverified",
+  "note": "Family-level discovery candidates, not listed contracts or verified commodity identifiers.",
+  "families": [
+    {
+      "family": "Crude oil",
+      "market_candidates": "NYMEX, ICE, INE, GME",
+      "requirements": "Physical assessments, tenders"
+    },
+    {
+      "family": "Refined products",
+      "market_candidates": "NYMEX, ICE, SHFE, TOCOM",
+      "requirements": "Regional assessment schedules"
+    },
+    {
+      "family": "Natural gas",
+      "market_candidates": "NYMEX, ICE, EEX, NGX",
+      "requirements": "Gas days, hub pricing"
+    },
+    {
+      "family": "LNG",
+      "market_candidates": "ICE, NYMEX, physical OTC",
+      "requirements": "Cargo and assessment calendars"
+    },
+    {
+      "family": "LPG and NGLs",
+      "market_candidates": "NYMEX, ICE, DCE",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Coal",
+      "market_candidates": "ICE, SGX, DCE, globalCOAL",
+      "requirements": "Physical shipment periods"
+    },
+    {
+      "family": "Petcoke",
+      "market_candidates": "Physical OTC",
+      "requirements": "Assessment and procurement"
+    },
+    {
+      "family": "Bitumen",
+      "market_candidates": "SHFE, physical OTC",
+      "requirements": "Grade-specific assessments"
+    },
+    {
+      "family": "Biofuels",
+      "market_candidates": "ICE, CME, B3",
+      "requirements": "Credit and certificate calendars"
+    },
+    {
+      "family": "Biomass",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and delivery"
+    },
+    {
+      "family": "Hydrogen",
+      "market_candidates": "Physical OTC, auctions",
+      "requirements": "Tender and procurement"
+    },
+    {
+      "family": "Nuclear fuel",
+      "market_candidates": "Specialist bilateral markets",
+      "requirements": "Nuclear fuel pricing schedules"
+    },
+    {
+      "family": "Synthetic fuels",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and assessments"
+    },
+    {
+      "family": "Waste fuels",
+      "market_candidates": "Bilateral markets",
+      "requirements": "Operational delivery schedules"
+    },
+    {
+      "family": "Base metals",
+      "market_candidates": "LME, COMEX, SHFE, MCX",
+      "requirements": "Venue-specific pricing"
+    },
+    {
+      "family": "Precious metals",
+      "market_candidates": "COMEX, SGE, LBMA, LPPM",
+      "requirements": "Benchmark auctions"
+    },
+    {
+      "family": "Iron ore",
+      "market_candidates": "SGX, DCE, CME, ICE",
+      "requirements": "Grade-specific assessments"
+    },
+    {
+      "family": "Steel",
+      "market_candidates": "SHFE, LME, CME",
+      "requirements": "Regional benchmark schedules"
+    },
+    {
+      "family": "Concentrates",
+      "market_candidates": "Physical OTC",
+      "requirements": "Provisional pricing periods"
+    },
+    {
+      "family": "Ferroalloys",
+      "market_candidates": "CZCE, physical OTC",
+      "requirements": "Assessment schedules"
+    },
+    {
+      "family": "Metal alloys",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement"
+    },
+    {
+      "family": "Metal scrap",
+      "market_candidates": "LME, CME, physical OTC",
+      "requirements": "Regional scrap assessments"
+    },
+    {
+      "family": "Battery materials",
+      "market_candidates": "GFEX, CME, ICE, LME",
+      "requirements": "Specialist assessments"
+    },
+    {
+      "family": "Rare earths",
+      "market_candidates": "Physical OTC",
+      "requirements": "Specialist price reporting"
+    },
+    {
+      "family": "Critical minerals",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement and assessments"
+    },
+    {
+      "family": "Grains",
+      "market_candidates": "CBOT, Euronext, MIAX, DCE",
+      "requirements": "Crop and marketing years"
+    },
+    {
+      "family": "Rice",
+      "market_candidates": "CBOT, Asian markets",
+      "requirements": "Harvest and assessment periods"
+    },
+    {
+      "family": "Pulses",
+      "market_candidates": "NCDEX, physical markets",
+      "requirements": "Agricultural market schedules"
+    },
+    {
+      "family": "Oilseeds",
+      "market_candidates": "CBOT, DCE, ICE, Euronext",
+      "requirements": "Processing and crop periods"
+    },
+    {
+      "family": "Vegetable oils",
+      "market_candidates": "BMD, DCE, ICDX",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Soft commodities",
+      "market_candidates": "ICE, B3, CZCE",
+      "requirements": "Auction and crop calendars"
+    },
+    {
+      "family": "Livestock",
+      "market_candidates": "CME, B3, DCE",
+      "requirements": "Physical market schedules"
+    },
+    {
+      "family": "Dairy",
+      "market_candidates": "CME, NZX, GDT",
+      "requirements": "Auction and production periods"
+    },
+    {
+      "family": "Poultry and eggs",
+      "market_candidates": "DCE, physical markets",
+      "requirements": "Production and assessments"
+    },
+    {
+      "family": "Seafood",
+      "market_candidates": "Fish Pool-related markets, OTC",
+      "requirements": "Fisheries and auction periods"
+    },
+    {
+      "family": "Forestry",
+      "market_candidates": "CME, SHFE, DCE",
+      "requirements": "Harvest and shipment periods"
+    },
+    {
+      "family": "Natural fibres",
+      "market_candidates": "ICE, AWEX, physical markets",
+      "requirements": "Wool auctions"
+    },
+    {
+      "family": "Rubber",
+      "market_candidates": "SGX/SICOM, INE, OSE",
+      "requirements": "Grade-specific delivery"
+    },
+    {
+      "family": "Feedstocks",
+      "market_candidates": "CBOT, DCE, physical OTC",
+      "requirements": "Processing periods"
+    },
+    {
+      "family": "Fruit",
+      "market_candidates": "CZCE, physical markets",
+      "requirements": "Harvest periods"
+    },
+    {
+      "family": "Specialty agriculture",
+      "market_candidates": "Regional physical markets",
+      "requirements": "Auction and procurement"
+    },
+    {
+      "family": "Petrochemicals",
+      "market_candidates": "DCE, CZCE, OTC",
+      "requirements": "Chemical assessments"
+    },
+    {
+      "family": "Industrial chemicals",
+      "market_candidates": "CZCE, DCE, OTC",
+      "requirements": "Assessment schedules"
+    },
+    {
+      "family": "Fertilisers",
+      "market_candidates": "CBOT, CZCE, OTC",
+      "requirements": "Procurement and application seasons"
+    },
+    {
+      "family": "Polymers",
+      "market_candidates": "DCE, CZCE, OTC",
+      "requirements": "Regional assessments"
+    },
+    {
+      "family": "Industrial gases",
+      "market_candidates": "Physical OTC",
+      "requirements": "Supply and delivery"
+    },
+    {
+      "family": "Industrial minerals",
+      "market_candidates": "Physical OTC",
+      "requirements": "Procurement"
+    },
+    {
+      "family": "Construction materials",
+      "market_candidates": "CZCE, physical OTC",
+      "requirements": "Physical market schedules"
+    },
+    {
+      "family": "Environmental instruments",
+      "market_candidates": "ICE, EEX, KRX, registries",
+      "requirements": "Auctions, vintages, compliance"
+    },
+    {
+      "family": "Electricity",
+      "market_candidates": "EEX, ICE, Nodal, regional operators",
+      "requirements": "Hourly and sub-hourly delivery"
+    },
+    {
+      "family": "Freight",
+      "market_candidates": "SGX, EEX, ICE, INE",
+      "requirements": "Charter and assessment"
+    },
+    {
+      "family": "Weather",
+      "market_candidates": "CME, OTC",
+      "requirements": "Observation schedules"
+    },
+    {
+      "family": "Water",
+      "market_candidates": "Regional allocation markets",
+      "requirements": "Water years and allocation"
+    }
+  ]
+}

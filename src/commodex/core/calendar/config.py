@@ -37,7 +37,7 @@ _CALENDAR_KEYS = {"id", "version", "name", "type", "timezone", "extends", "alias
 _SESSION_KEYS = {"name", "open", "close", "open_day_offset", "close_day_offset", "state", "segment", "weekmask",
     "settlement", "execution_allowed", "order_entry_allowed", "order_cancel_allowed"}
 _HOLIDAY_KEYS = {"id", "name", "rule", "month", "day", "weekday", "occurrence", "easter_offset", "dates", "length",
-    "when_weekdays", "start_year", "end_year", "observance", "type", "jurisdiction", "provider", "available_years"}
+    "when_weekdays", "start_year", "end_year", "observance", "type", "jurisdiction", "provider", "available_years", "allow_observed_overlap"}
 _SOURCE_KEYS = {"source", "source_version", "published_at", "authority", "status", "notes", "checksum",
     "source_id", "source_name", "source_url", "document_title", "document_version", "document_section",
     "retrieved_at", "effective_from", "effective_to", "content_hash"}
@@ -462,7 +462,8 @@ def _holiday(data, registry, *, validate_only=False):
         provider=provider, provider_version=None if provider is None else provider.version,
         available_years=tuple(data.get("available_years", ())), length=data.get("length", 1),
         when_weekdays=tuple(data.get("when_weekdays", range(7))), start_year=data.get("start_year", 1583), end_year=data.get("end_year", 9999),
-        observance=HolidayObservance.from_wire(data.get("observance", "none")), holiday_type=data.get("type", "national"), jurisdiction=data.get("jurisdiction"))
+        observance=HolidayObservance.from_wire(data.get("observance", "none")), holiday_type=data.get("type", "national"), jurisdiction=data.get("jurisdiction"),
+        allow_observed_overlap=data.get('allow_observed_overlap', False))
 
 
 def _exception(data, source):

@@ -84,6 +84,46 @@ EXPECTED_HIERARCHY: dict[type[cx.CommodityCalendarError], tuple[type[cx.Commodit
         cx.BatchInputError,
         cx.BatchCalculationError,
     ),
+    cx.PromptCodeError: (
+        cx.InvalidPromptCodeError,
+        cx.InvalidMonthCodeError,
+        cx.InvalidYearCodeError,
+        cx.AmbiguousPromptCodeError,
+        cx.AmbiguousContractYearError,
+        cx.UnsupportedNotationError,
+        cx.MissingResolutionContextError,
+    ),
+    cx.TenorError: (
+        cx.InvalidTenorError,
+        cx.InvalidSeasonError,
+        cx.InvalidVintageError,
+        cx.InvalidWeekError,
+        cx.IncompatibleTenorError,
+        cx.TenorOverflowError,
+        cx.UnresolvedRelativeTenorError,
+    ),
+    cx.ContractCycleError: (
+        cx.InvalidCycleError,
+        cx.UnknownCycleError,
+        cx.InvalidListingRuleError,
+        cx.ConflictingListingRuleError,
+        cx.UnsupportedContractMonthError,
+        cx.ContractNotListedError,
+        cx.ListingDataUnavailableError,
+        cx.ListingHorizonExceededError,
+    ),
+    cx.PromptDateError: (
+        cx.InvalidPromptDateError,
+        cx.PromptDateUnavailableError,
+        cx.InvalidPromptHorizonError,
+        cx.ConflictingPromptOverrideError,
+    ),
+    cx.ContractStripError: (
+        cx.InvalidStripError,
+        cx.DuplicateTenorError,
+        cx.NonContiguousStripError,
+        cx.IncompatibleStripComponentsError,
+    ),
 }
 
 
@@ -98,7 +138,7 @@ def test_complete_exception_tree_inheritance_and_count():
             expected_all.add(child)
 
     assert set(cx.ALL_CALENDAR_EXCEPTIONS) == expected_all
-    assert len(cx.ALL_CALENDAR_EXCEPTIONS) == 62
+    assert len(cx.ALL_CALENDAR_EXCEPTIONS) == 96
 
 
 def test_metadata_preservation_to_dict_and_pickle_roundtrip():

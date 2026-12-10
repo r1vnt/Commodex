@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "aliases": {
+    "DA": "D+1",
+    "DAY AHEAD": "D+1",
+    "TOD": "D+0",
+    "TOM": "D+1",
+    "WKND": "WE",
+    "WEEKEND": "WE",
+    "BALMO": "BOM"
+  }
+}

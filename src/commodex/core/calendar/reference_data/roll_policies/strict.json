@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "missing_eligibility": "reject",
+  "missing_hard_deadline": "reject",
+  "date_only_deadline": "require_explicit_cutoff",
+  "observation_availability": "later_of_published_received_and_recorded",
+  "preliminary_observations": "reject_unless_permitted",
+  "future_revisions": "exclude",
+  "actual_completion": "require_external_fills",
+  "hard_deadline_extension": false
+}

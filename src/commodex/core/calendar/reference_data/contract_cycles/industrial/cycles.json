@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "CZCE.METHANOL.MA",
+      "product_id": "CZCE.MA",
+      "product_codes": ["MA", "METHANOL"],
+      "exchange_id": "EXCHANGE.CZCE",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 12}],
+      "calendar_id": "TRADING.CZCE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "DCE.PVC.V",
+      "product_id": "DCE.V",
+      "product_codes": ["V", "PVC"],
+      "exchange_id": "EXCHANGE.DCE",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 12}],
+      "calendar_id": "TRADING.DCE",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "CME.UREA.UF",
+      "product_id": "CME.UF",
+      "product_codes": ["UREA"],
+      "exchange_id": "EXCHANGE.CBOT",
+      "tenor_type": "monthly",
+      "cycle_type": "all_months",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [{"type": "consecutive_month", "count": 12}],
+      "calendar_id": "TRADING.CBOT",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

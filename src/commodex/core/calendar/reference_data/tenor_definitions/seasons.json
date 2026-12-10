@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "seasons": [
+    {"season_id": "EU_GAS_SUMMER", "name": "Summer", "start_month": 4, "start_day": 1, "end_month": 9, "end_day": 30, "crosses_year_boundary": false, "year_label_policy": "start_year"},
+    {"season_id": "EU_GAS_WINTER", "name": "Winter", "start_month": 10, "start_day": 1, "end_month": 3, "end_day": 31, "crosses_year_boundary": true, "year_label_policy": "start_year"},
+    {"season_id": "NA_GAS_INJECTION", "name": "Injection", "start_month": 4, "start_day": 1, "end_month": 10, "end_day": 31, "crosses_year_boundary": false, "year_label_policy": "start_year"},
+    {"season_id": "NA_GAS_WITHDRAWAL", "name": "Withdrawal", "start_month": 11, "start_day": 1, "end_month": 3, "end_day": 31, "crosses_year_boundary": true, "year_label_policy": "start_year"},
+    {"season_id": "EU_POWER_SUMMER", "name": "Power Summer", "start_month": 4, "start_day": 1, "end_month": 9, "end_day": 30, "crosses_year_boundary": false, "year_label_policy": "start_year"},
+    {"season_id": "EU_POWER_WINTER", "name": "Power Winter", "start_month": 10, "start_day": 1, "end_month": 3, "end_day": 31, "crosses_year_boundary": true, "year_label_policy": "start_year"}
+  ]
+}

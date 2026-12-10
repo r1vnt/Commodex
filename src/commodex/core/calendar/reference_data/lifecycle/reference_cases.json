@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "independent_reference_cases": [],
+  "official_schedule_coverage": false,
+  "notes": [
+    "Product templates are opt-in research candidates, not verified official exchange schedules.",
+    "Synthetic test cases verify engine behavior and must never be promoted to official reference fixtures.",
+    "Expected dates require independent source extraction, publication and recording timestamps, calendar versions, and reviewer provenance before strict production registration."
+  ]
+}

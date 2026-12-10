@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "methodologies": [
+    {
+      "id": "SP_GSCI",
+      "name": "S&P GSCI",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "BLOOMBERG_COMMODITY",
+      "name": "Bloomberg Commodity Index",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "DEUTSCHE_BANK",
+      "name": "Deutsche Bank commodity indexes",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "ROGERS_INTERNATIONAL",
+      "name": "Rogers International Commodity Index",
+      "verification_status": "unverified"
+    }
+  ],
+  "official_schedules": [],
+  "implementation": "IndexRollMethodology and IndexMethodologyRegistry accept independently supplied versioned provider data",
+  "transfer_inventory": "Explicit absolute execution intervals retain their designated trade-date labels",
+  "notes": [
+    "Discovery records only. No index methodology, designated contract inventory, holiday calendar or exceptional-market amendment is inferred from a generic linear allocation."
+  ]
+}

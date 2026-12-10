@@ -16,8 +16,11 @@ explicit bounded domain.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from collections import Counter
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from itertools import islice
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -767,6 +770,343 @@ def resample_intervals(
     return tuple(results)
 
 
+@dataclass(frozen=True, slots=True)
+class DateSequenceResult:
+    """Selected dates plus the counting engine's version, cutoff and status trace."""
+    dates: tuple[date, ...]
+    metadata: object
+
+    def __post_init__(self):
+        from .counting import CountResult
+        values = _date_sequence(self.dates)
+        if not isinstance(self.metadata, CountResult) or self.metadata.value != len(values):
+            raise ValueError('Date selection metadata must describe the selected dates.')
+        object.__setattr__(self, 'dates', values)
+
+    def __bool__(self):
+        raise TypeError('Read DateSequenceResult.dates explicitly to retain status metadata.')
+
+
+def _date_sequence(values, *, max_items=365250):
+    if type(max_items) is not int or not 1 <= max_items <= 365250:
+        raise ValueError('max_items must lie in 1..365250.')
+    result = tuple(islice(iter(values), max_items + 1))
+    if len(result) > max_items:
+        raise ValueError('Date sequence exceeds max_items.')
+    if any(type(day) is not date for day in result):
+        raise TypeError('Date sequences require dates without time components.')
+    return result
+
+
+def date_range(start, end=None, *, include_start=True, include_end=False, max_days=365250):
+    """Ordered dates, default [start,end); both-inclusive date.max is supported."""
+    from .counting import _bounds
+    _, _, lo, hi = _bounds(start, end, include_start, include_end)
+    if type(max_days) is not int or not 1 <= max_days <= 365250 or hi - lo > max_days:
+        raise ValueError('Date domain exceeds max_days (1..365250).')
+    return tuple(date.fromordinal(ordinal) for ordinal in range(lo, hi))
+
+
+def filter_date_range(start, end=None, *, filter='all', calendar=None, weekmask=None,
+                      weekdays=None, predicate=None, policy=None, return_result=False, **options):
+    """Select dates using scalar calendar semantics and explicit endpoint policies.
+
+    Research trading policies always return DateSequenceResult, preserving
+    projected/missing-data assumptions. Status filters require status evidence;
+    an ordinary weekday mask does not establish authoritative calendar coverage.
+    Custom predicates are called once per date and must return actual bools.
+    """
+    from . import counting as co, calendar_days as cd
+    from .types import WeekMask
+    from .enums import CalendarStatus
+    if type(return_result) is not bool:
+        raise TypeError('return_result must be a bool.')
+    names = {'all', 'business', 'trading', 'weekdays', 'weekends', 'holidays', 'specific_weekdays',
+        'month_starts', 'month_ends', 'business_month_ends', 'quarter_ends', 'year_ends',
+        'exceptional_open', 'exceptional_closed', 'custom', 'confirmed', 'projected'}
+    if filter not in names:
+        raise ValueError('Unknown date-range filter.')
+    if filter == 'custom' and not callable(predicate) or predicate is not None and not callable(predicate):
+        raise TypeError('A deterministic predicate is required.')
+    if weekdays is not None:
+        weekdays = tuple(islice(iter(weekdays), 8))
+        if any(type(day) is not int or not 0 <= day <= 6 for day in weekdays) or len(weekdays) > 7:
+            raise ValueError('Weekdays must be integers in 0..6.')
+        weekdays = frozenset(weekdays)
+    if filter == 'specific_weekdays' and weekdays is None:
+        raise ValueError('specific_weekdays requires weekdays.')
+    if filter in {'trading', 'holidays', 'confirmed', 'projected', 'exceptional_open', 'exceptional_closed'} and calendar is None and options.get('registry') is None:
+        raise TypeError('This filter requires an explicit calendar or registry.')
+    mask = WeekMask.MON_FRI if weekmask is None else weekmask
+    if policy is not None and filter != 'trading':
+        raise ValueError('Trading policy applies only to the trading filter.')
+    selected = []
+
+    def evaluate(day, view, context, cache):
+        source = getattr(view, 'definition', view)
+        if filter in {'all', 'business', 'trading'}:
+            matched = True
+        elif filter in {'weekdays', 'weekends'}:
+            from .weekmasks import is_working_weekday
+            working = is_working_weekday(day, mask if weekmask is None else weekmask)
+            matched = working if filter == 'weekdays' else not working
+        elif filter == 'specific_weekdays': matched = day.weekday() in weekdays
+        elif filter == 'month_starts': matched = cd.is_month_start(day)
+        elif filter == 'month_ends': matched = cd.is_month_end(day)
+        elif filter == 'quarter_ends': matched = cd.is_quarter_end(day)
+        elif filter == 'year_ends': matched = cd.is_year_end(day)
+        elif filter == 'business_month_ends':
+            from .adjustments import _Context
+            # Resolve every candidate against the same registry snapshot/cutoff,
+            # including dates later in this month beyond the selection window.
+            local = _Context(day, calendar=context.calendar if context.registry is None else None,
+                registry=context.registry, calendar_id=context.calendar_id, version=context.version,
+                as_of=context.as_of, desk=context.desk, max_search_days=31)
+            matched = local.eligible(day)
+            if matched:
+                for ordinal in range(day.toordinal() + 1, cd.end_of_month(day).toordinal() + 1):
+                    if local.eligible(date.fromordinal(ordinal)):
+                        matched = False
+                        break
+            context.projected |= local.projected
+            context.warnings.update(local.warnings)
+        elif filter in {'holidays', 'exceptional_open', 'exceptional_closed'}:
+            records = co._records(day, view, context, cache)
+            reopening = co._reopened(day, view, context) or any(item.is_working_day for item in records)
+            if filter == 'holidays':
+                method = getattr(view, 'is_holiday', None)
+                full = method(day) if callable(method) else False
+                if type(full) is not bool:
+                    raise TypeError('is_holiday must return an actual bool.')
+                if not callable(method) and not records:
+                    from .holidays import HolidayCalendar
+                    if not isinstance(source, HolidayCalendar):
+                        raise TypeError('Calendar must supply holiday records or is_holiday.')
+                matched = not reopening and (bool(records) or full)
+            elif filter == 'exceptional_open': matched = reopening and context.eligible(day)
+            else:
+                base = getattr(source, 'business_calendar', source)
+                declared = day in getattr(base, 'closures', ())
+                from .holidays import HolidayCalendar, is_exceptional_holiday
+                if isinstance(source, HolidayCalendar):
+                    declared |= is_exceptional_holiday(view, day, as_of=context.as_of)
+                from .weekmasks import WeekMaskCalendar
+                if isinstance(source, WeekMaskCalendar):
+                    explanation = source.explain(day)
+                    declared |= not explanation.eligible and bool(explanation.applied_overrides)
+                for item in getattr(view, 'effective_overrides', getattr(source, 'overrides', ())):
+                    assigned = getattr(item, 'effective_date', getattr(item, 'trade_date', None))
+                    publication = getattr(item, 'published_at', getattr(getattr(item, 'provenance', None), 'published_at', None))
+                    visible = context.as_of is None or publication is not None and publication <= context.as_of
+                    if assigned == day and visible:
+                        declared |= bool(getattr(item, 'closed', False)) or str(getattr(item, 'override_type', '')) in {'closure', 'emergency_closure'}
+                matched = declared and not reopening and not context.eligible(day)
+        elif filter in {'confirmed', 'projected'}:
+            from .holidays import HolidayCalendar, holiday_coverage
+            from .exceptions import HolidayDataUnavailableError
+            if isinstance(source, HolidayCalendar):
+                if day == date.max:
+                    raise HolidayDataUnavailableError('Status requires a representable exclusive date boundary.')
+                coverage = holiday_coverage(source, day, day + timedelta(days=1), as_of=context.as_of)
+                if not coverage.complete:
+                    raise HolidayDataUnavailableError('Holiday status is unavailable for this date.')
+                status = CalendarStatus.CONFIRMED if coverage.confirmed else CalendarStatus.PROJECTED
+            else:
+                from .sessions import SessionCalendar
+                from .trading_days import TradingDayPolicy, qualify_trading_day
+                if isinstance(source, SessionCalendar):
+                    qualification = qualify_trading_day(day, view, as_of=context.as_of,
+                        policy=TradingDayPolicy(allow_projected=True))
+                    status = CalendarStatus.PROJECTED if qualification.is_projected else CalendarStatus.CONFIRMED
+                else:
+                    status = getattr(view, 'status', getattr(getattr(source, 'provenance', None), 'status', None))
+                if status is None:
+                    raise ValueError('Calendar does not supply confirmation/projection evidence.')
+                status = CalendarStatus.from_wire(status)
+            projected = status in (CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL)
+            context.projected |= projected
+            matched = status in (CalendarStatus.CONFIRMED, CalendarStatus.REVISED) if filter == 'confirmed' else projected
+        else: matched = True
+        if type(matched) is not bool:
+            raise TypeError('Calendar filters must return actual bools.')
+        if matched and predicate is not None:
+            matched = predicate(day)
+            if type(matched) is not bool:
+                raise TypeError('Date predicates must return actual bools.')
+        if matched:
+            selected.append(day)
+        return matched
+
+    eligibility = filter if filter in ('business', 'trading') else 'calendar'
+    metadata = co._scan(start, end, evaluate, measure='date_range:' + filter, calendar=calendar,
+        eligibility=eligibility, trading_policy=policy, return_result=return_result or filter in {'confirmed', 'projected'}, **options)
+    return DateSequenceResult(tuple(selected), metadata) if isinstance(metadata, co.CountResult) else tuple(selected)
+
+
+def business_date_range(start, end=None, calendar=None, **options):
+    return filter_date_range(start, end, filter='business', calendar=calendar, **options)
+
+
+def trading_date_range(start, end=None, calendar=None, **options):
+    return filter_date_range(start, end, filter='trading', calendar=calendar, **options)
+
+
+def weekday_date_range(start, end=None, **options):
+    return filter_date_range(start, end, filter='weekdays', **options)
+
+
+def weekend_date_range(start, end=None, **options):
+    return filter_date_range(start, end, filter='weekends', **options)
+
+
+def holiday_date_range(start, end=None, calendar=None, **options):
+    return filter_date_range(start, end, filter='holidays', calendar=calendar, **options)
+
+
+def _date_operand(value):
+    if not isinstance(value, (DateRange, IntervalSet)) or _element_kind_of(value) not in (None, DateRange):
+        raise IncompatibleIntervalError('Date-range algebra requires DateRange or date-only IntervalSet.')
+    return value
+
+
+def normalise_date_ranges(ranges):
+    values = ranges if isinstance(ranges, IntervalSet) else tuple(islice(iter(ranges), 365251))
+    if len(values) > 365250:
+        raise ValueError('Too many date ranges.')
+    for value in values:
+        if not isinstance(value, DateRange):
+            raise IncompatibleIntervalError('Expected date ranges only.')
+    return normalise_intervals(values)
+
+
+def merge_date_ranges(ranges): return normalise_date_ranges(ranges)
+def intersect_date_ranges(first, second, *rest): return intersection(*map(_date_operand, (first, second, *rest)))
+def union_date_ranges(first, second, *rest): return union(*map(_date_operand, (first, second, *rest)))
+def subtract_date_ranges(left, right): return difference(_date_operand(left), _date_operand(right))
+def clip_date_range(target, bounds): return clip_interval(_date_operand(target), _date_operand(bounds))
+def shift_date_range(target, days): return shift_interval(_date_operand(target), days)
+def date_range_complement(target, domain): return complement(_date_operand(target), _date_operand(domain))
+def date_range_gaps(ranges, *, domain=None):
+    return find_gaps(normalise_date_ranges(ranges), domain=None if domain is None else _date_operand(domain))
+
+
+def split_date_range(target, cuts):
+    target = _date_operand(target)
+    points = (cuts,) if type(cuts) is date else _date_sequence(cuts)
+    return split_interval(target, points)
+
+
+def partition_date_range(target, step, *, exact_multiple=False):
+    if not isinstance(target, DateRange):
+        raise TypeError('Partition requires a single DateRange.')
+    return partition(target, step, exact_multiple=exact_multiple)
+
+
+def _period_date_ranges(start, end, unit, week_start=0):
+    from .counting import _bounds, _bucket, _bucket_bounds
+    a, b, lo, hi = _bounds(start, end, True, False)
+    if type(week_start) is not int or not 0 <= week_start <= 6:
+        raise ValueError('week_start must lie in 0..6.')
+    output = []
+    while lo < hi:
+        _, upper = _bucket_bounds(_bucket(lo, unit, week_start), unit, week_start)
+        upper = min(upper, hi)
+        output.append(DateRange(date.fromordinal(lo), date.fromordinal(upper)))
+        lo = upper
+    return tuple(output)
+
+
+def weekly_date_ranges(start, end=None, *, week_start=0): return _period_date_ranges(start, end, 'weeks', week_start)
+def monthly_date_ranges(start, end=None): return _period_date_ranges(start, end, 'months')
+def quarterly_date_ranges(start, end=None): return _period_date_ranges(start, end, 'quarters')
+def annual_date_ranges(start, end=None): return _period_date_ranges(start, end, 'years')
+
+
+def compare_date_sequences(expected, actual):
+    """Set differences plus duplicate labels; input sequences are never reordered in place."""
+    a, b = _date_sequence(expected), _date_sequence(actual)
+    left, right = set(a), set(b)
+    return {'common': tuple(sorted(left & right)), 'missing': tuple(sorted(left - right)),
+        'added': tuple(sorted(right - left)), 'removed': tuple(sorted(left - right)),
+        'expected_duplicates': find_duplicate_dates(a), 'actual_duplicates': find_duplicate_dates(b),
+        'same_order': a == b}
+
+
+def find_common_dates(first, second): return compare_date_sequences(first, second)['common']
+def find_missing_dates(expected, actual): return compare_date_sequences(expected, actual)['missing']
+def find_added_dates(previous, current): return compare_date_sequences(previous, current)['added']
+def find_removed_dates(previous, current): return compare_date_sequences(previous, current)['removed']
+def find_duplicate_dates(dates): return tuple(sorted(day for day, count in Counter(_date_sequence(dates)).items() if count > 1))
+
+
+def find_date_discontinuities(dates, *, expected_step=1):
+    """Adjacent input pairs differing from the expected positive calendar-day step.
+
+    Input order is significant: duplicates and reversed observations are reported.
+    """
+    if type(expected_step) is not int or expected_step <= 0:
+        raise ValueError('expected_step must be a positive integer.')
+    values = _date_sequence(dates)
+    return tuple((a, b) for a, b in zip(values, values[1:]) if (b - a).days != expected_step)
+
+
+def _consecutive_runs(start, end, calendar, opened, options):
+    # Runs contain actual consecutive civil dates, rather than silently spanning
+    # a closed weekend between Friday and Monday.
+    values = date_range(start, end, **{key: options[key] for key in ('include_start', 'include_end', 'max_days') if key in options})
+    # Delegate selection to business_date_range so registry/as-of semantics agree.
+    eligible = business_date_range(start, end, calendar, **options)
+    selected = set(eligible.dates if isinstance(eligible, DateSequenceResult) else eligible)
+    chosen = tuple(day for day in values if (day in selected) == opened)
+    runs = []
+    for day in chosen:
+        if runs and (day - runs[-1][-1]).days == 1: runs[-1].append(day)
+        else: runs.append([day])
+    output = tuple(tuple(run) for run in runs)
+    return (output, replace(eligible.metadata, value=len(chosen),
+        measure='consecutive_business_days' if opened else 'consecutive_closed_days')) if isinstance(eligible, DateSequenceResult) else output
+
+
+def find_consecutive_business_days(start, end=None, calendar=None, **options):
+    """Civil-date runs of eligible dates, clipped to the query boundaries.
+
+    With return_result=True return (runs, CountResult), preserving the same
+    calendar pins and cutoff as business_date_range.
+    """
+    return _consecutive_runs(start, end, calendar, True, options)
+
+
+def find_consecutive_closed_days(start, end=None, calendar=None, **options):
+    """Civil-date runs of business-ineligible dates, including weekends."""
+    return _consecutive_runs(start, end, calendar, False, options)
+
+
+def align_date_sequences(first, second, *, how='outer'):
+    """Return (date, first_position, second_position); absent positions are None.
+
+    Unique labels are required to avoid silently choosing between duplicates.
+    Output uses chronological order, including left/right joins.
+    """
+    a, b = _date_sequence(first), _date_sequence(second)
+    if len(set(a)) != len(a) or len(set(b)) != len(b):
+        raise ValueError('Alignment requires unique date labels.')
+    left, right = dict(zip(a, range(len(a)))), dict(zip(b, range(len(b))))
+    keys = {'outer': set(a) | set(b), 'inner': set(a) & set(b), 'left': set(a), 'right': set(b)}
+    if how not in keys: raise ValueError('how must be outer/inner/left/right.')
+    return tuple((day, left.get(day), right.get(day)) for day in sorted(keys[how]))
+
+
+def reindex_date_sequence(dates, target_dates, values=None, *, fill_value=None):
+    """Reindex values in target order; without values return source positions."""
+    source, target = _date_sequence(dates), _date_sequence(target_dates)
+    if len(set(source)) != len(source) or len(set(target)) != len(target):
+        raise ValueError('Reindexing requires unique labels.')
+    data = tuple(range(len(source))) if values is None else tuple(islice(iter(values), len(source) + 1))
+    if len(data) != len(source): raise ValueError('Values must match source date count.')
+    lookup = dict(zip(source, data))
+    return tuple(lookup.get(day, fill_value) for day in target)
+
+
 __all__ = (
     "DateRange",
     "TimeInterval",
@@ -792,4 +1132,11 @@ __all__ = (
     "split_interval",
     "symmetric_difference",
     "union",
+    "DateSequenceResult", "date_range", "business_date_range", "trading_date_range", "weekday_date_range",
+    "weekend_date_range", "holiday_date_range", "weekly_date_ranges", "monthly_date_ranges", "quarterly_date_ranges",
+    "annual_date_ranges", "split_date_range", "partition_date_range", "intersect_date_ranges", "union_date_ranges",
+    "subtract_date_ranges", "merge_date_ranges", "normalise_date_ranges", "clip_date_range", "shift_date_range",
+    "date_range_complement", "date_range_gaps", "filter_date_range", "compare_date_sequences", "find_common_dates",
+    "find_missing_dates", "find_duplicate_dates", "find_added_dates", "find_removed_dates", "find_date_discontinuities",
+    "find_consecutive_business_days", "find_consecutive_closed_days", "align_date_sequences", "reindex_date_sequence",
 )

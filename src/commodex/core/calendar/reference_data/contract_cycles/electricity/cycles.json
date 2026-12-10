@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "cycles": [
+    {
+      "cycle_id": "EEX.POWER_GERMANY_BASE.F1B",
+      "product_id": "EEX.F1BM",
+      "product_codes": ["F1BM", "POWER_DE_BASE"],
+      "exchange_id": "EXCHANGE.EEX",
+      "tenor_type": "monthly",
+      "cycle_type": "hybrid",
+      "eligible_months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "listing_rules": [
+        {"type": "consecutive_month", "count": 9},
+        {"type": "quarterly", "months": [3, 6, 9, 12], "years": 3}
+      ],
+      "calendar_id": "TRADING.EEX",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    },
+    {
+      "cycle_id": "EEX.POWER_QUARTER.F1BQ",
+      "product_id": "EEX.F1BQ",
+      "product_codes": ["F1BQ", "POWER_DE_QUARTER"],
+      "exchange_id": "EXCHANGE.EEX",
+      "tenor_type": "quarterly",
+      "cycle_type": "quarterly",
+      "eligible_months": [1, 4, 7, 10],
+      "listing_rules": [{"type": "quarterly", "months": [1, 4, 7, 10], "count": 11}],
+      "calendar_id": "TRADING.EEX",
+      "effective_from": "2020-01-01",
+      "version": "1.0",
+      "verification_status": "synthetic"
+    }
+  ]
+}

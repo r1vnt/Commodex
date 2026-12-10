@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "synthetic",
+  "crop_years": [
+    {"id": "US_CORN", "commodity": "CORN", "start_month": 9, "end_month": 8},
+    {"id": "US_SOYBEANS", "commodity": "SOYBEANS", "start_month": 9, "end_month": 8},
+    {"id": "US_WHEAT", "commodity": "WHEAT", "start_month": 6, "end_month": 5},
+    {"id": "ICO_COFFEE", "commodity": "COFFEE", "start_month": 10, "end_month": 9},
+    {"id": "EU_WHEAT", "commodity": "WHEAT", "start_month": 7, "end_month": 6}
+  ]
+}

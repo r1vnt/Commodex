@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.SESSION.NOTICE.1",
+      "entity_id": "EXAMPLE.SESSION",
+      "category": "session",
+      "version": "notice-1",
+      "version_basis": "session_date",
+      "valid_from": "2027-03-19",
+      "valid_to": "2027-03-20",
+      "published_at": "2027-03-10T12:00:00Z",
+      "recorded_at": "2027-06-01T09:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "close_local": "14:00:00"
+      },
+      "confirmation_status": "confirmed",
+      "verification_status": "unverified",
+      "role": "override",
+      "targets": {
+        "session_date": "2027-03-19"
+      },
+      "priority": 100,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}

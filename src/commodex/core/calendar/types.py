@@ -1250,11 +1250,44 @@ class YearMonth:
     def to_date_range(self) -> DateRange:
         return DateRange(self.start_date, self.end_date_exclusive)
 
+    @property
+    def month_index(self) -> int:
+        """Zero-based monotonic month index ``12 * (year - 1) + (month - 1)``."""
+        return 12 * (self.year - 1) + (self.month - 1)
+
+    @property
+    def month_code(self):
+        """Standard futures delivery :class:`FuturesMonthCode` for this calendar month."""
+        from .prompts.enums import FuturesMonthCode
+        return FuturesMonthCode.from_month(self.month)
+
+    def offset(self, months: int) -> YearMonth:
+        """Displace this calendar month by ``months`` using exact integer month-index arithmetic."""
+        return self.shift_months(months)
+
     def shift_months(self, months: int) -> YearMonth:
         delta = _require_int(months, "months")
-        total = (self.year * 12 + (self.month - 1)) + delta
-        new_year, zero_month = divmod(total, 12)
+        total = self.month_index + delta
+        new_year_zero, zero_month = divmod(total, 12)
+        new_year = new_year_zero + 1
+        if not (1 <= new_year <= 9999):
+            from .exceptions import TenorOverflowError
+            raise TenorOverflowError(
+                f"YearMonth offset {months} overflows Gregorian bounds (1..9999), got year={new_year}.",
+                requested_date=self,
+            )
         return YearMonth(new_year, zero_month + 1)
+
+    def code(self, year_digits: int = 2) -> str:
+        """Format using standard futures month code plus 1-, 2-, or 4-digit year."""
+        mc = self.month_code.value
+        if year_digits == 1:
+            return f"{mc}{self.year % 10}"
+        if year_digits == 2:
+            return f"{mc}{self.year % 100:02d}"
+        if year_digits == 4:
+            return f"{mc}{self.year:04d}"
+        raise ValueError("year_digits must be 1, 2, or 4.")
 
     @property
     def quarter(self) -> YearQuarter:
@@ -1299,10 +1332,21 @@ class YearQuarter:
         m1, _, m3 = self.months
         return DateRange(m1.start_date, m3.end_date_exclusive)
 
+    def offset(self, quarters: int) -> YearQuarter:
+        """Displace this quarter by ``quarters`` using exact integer quarter-index arithmetic."""
+        return self.shift_quarters(quarters)
+
     def shift_quarters(self, quarters: int) -> YearQuarter:
         delta = _require_int(quarters, "quarters")
-        total = (self.year * 4 + (self.quarter - 1)) + delta
-        new_year, zero_q = divmod(total, 4)
+        total = ((self.year - 1) * 4 + (self.quarter - 1)) + delta
+        new_year_zero, zero_q = divmod(total, 4)
+        new_year = new_year_zero + 1
+        if not (1 <= new_year <= 9999):
+            from .exceptions import TenorOverflowError
+            raise TenorOverflowError(
+                f"YearQuarter offset {quarters} overflows Gregorian bounds (1..9999), got year={new_year}.",
+                requested_date=self,
+            )
         return YearQuarter(new_year, zero_q + 1)
 
     def __str__(self) -> str:

@@ -28,11 +28,29 @@ from zoneinfo import ZoneInfo
 
 from . import types as ct
 from .enums import ALL_CALENDAR_ENUMS
+from .exchanges.classifications import MarketType, MarketRelationship, CoverageState, ActivityType, AuctionEventType, MarketSessionState, TimeBasis
+from .lifecycle.enums import (ContractEventType, EventApplicability, EventResolutionStatus, InstrumentType,
+    SettlementMethod, PositionSide, TemporalPrecision, AnchorType, EventRelationship, AmendmentPolicy,
+    CutoffType, BoundaryPolicy, LifecycleWindowType, LifecycleCompleteness, LifecycleState)
+from .rolling.enums import ROLL_ENUMS
+from .periods.enums import PERIOD_ENUMS
+from .prompts import enums as prompt_enums
+_PROMPT_SERIAL_ENUMS=tuple(value for value in vars(prompt_enums).values() if isinstance(value,type)
+    and issubclass(value,prompt_enums.CalendarEnum) and value.__module__==prompt_enums.__name__)
+_SERIAL_ENUMS = ALL_CALENDAR_ENUMS + (MarketType, MarketRelationship, CoverageState, ActivityType, AuctionEventType,
+    MarketSessionState, TimeBasis, ContractEventType, EventApplicability, EventResolutionStatus, InstrumentType,
+    SettlementMethod, PositionSide, TemporalPrecision, AnchorType, EventRelationship, AmendmentPolicy,
+    CutoffType, BoundaryPolicy, LifecycleWindowType, LifecycleCompleteness, LifecycleState) + ROLL_ENUMS + PERIOD_ENUMS + _PROMPT_SERIAL_ENUMS
 from .exceptions import (BackendUnavailableError, InvalidCalendarPayloadError, InvalidSchemaVersionError,
     ReferenceDataIntegrityError, TimezoneVersionMismatchError, UnsupportedSerialisationError)
 
 
 SCHEMA_VERSION = "1.0"
+
+
+def _enum_wire_name(enum):
+    # Qualified prompt names avoid the pre-existing lifecycle AnchorType collision.
+    return f'{enum.__module__}.{enum.__qualname__}' if enum in _PROMPT_SERIAL_ENUMS else enum.__name__
 
 
 def _text(value):
@@ -101,8 +119,29 @@ class CalendarDocument:
 
 def _record_types():
     # This list is code-owned. No module path is ever taken from persisted data.
-    from . import business_days, composite_calendars, config, date_rules, holidays, policies, registry, sessions, versioning
-    modules = (ct, business_days, composite_calendars, config, date_rules, holidays, policies, registry, sessions, versioning)
+    from . import adjustments, business_days, composite_calendars, config, counting, date_index, date_rules, historical, holidays, intervals, ordinals, policies, recurrence, registry, sessions, trading_days, versioning, weekmasks
+    modules = (ct, adjustments, business_days, composite_calendars, config, counting, date_index, date_rules, historical, holidays, intervals, ordinals, policies, recurrence, registry, sessions, trading_days, versioning, weekmasks)
+    from .exchanges import types as market_types, registry as market_registry, base as market_base, identifiers as market_identifiers, gate_closures, session_templates
+    modules += (market_types, market_registry, market_base, market_identifiers, gate_closures, session_templates)
+    from .benchmark_calendars import assessment_schedules, providers as benchmark_providers
+    modules += (assessment_schedules, benchmark_providers)
+    from .lifecycle import types as lifecycle_types
+    from .expiry import rule_registry
+    from .expiry import product_rules
+    from . import tenors
+    modules += (lifecycle_types, rule_registry, product_rules, tenors)
+    from .rolling import types as roll_types, registry as roll_registry, roll_windows, deadlines, multi_leg, overrides as roll_overrides
+    from .rolling.strategies import index_based
+    modules += (roll_types, roll_registry, roll_windows, deadlines, multi_leg, roll_overrides, index_based)
+    from .periods import types as period_types,registry as period_registry,arithmetic as period_arithmetic,decomposition as period_decomposition,alignment as period_alignment
+    modules += (period_types,period_registry,period_arithmetic,period_decomposition,period_alignment)
+    from . import delivery_periods
+    from .periods import fixings as period_fixings,quotational as period_quotational
+    modules += (delivery_periods, period_fixings,period_quotational)
+    from .physical import common as physical_common, load_profiles, nominations, windows, compliance_periods
+    modules += (physical_common,load_profiles,nominations,windows,compliance_periods)
+    from . import reference, reference_adapters
+    modules += (reference,reference_adapters)
     result = {f"{cls.__module__}.{cls.__qualname__}": cls for module in modules for cls in vars(module).values()
               if isinstance(cls, type) and not cls.__name__.startswith("_") and is_dataclass(cls) and cls.__dataclass_params__.frozen and cls.__module__ == module.__name__}
     result[f"{PersistenceContext.__module__}.{PersistenceContext.__qualname__}"] = PersistenceContext
@@ -137,9 +176,9 @@ class _Encoder:
         if self.nodes > self.limits.max_nodes or depth > self.limits.max_depth:
             raise InvalidCalendarPayloadError("Calendar persistence node/depth limit exceeded.")
         if isinstance(value, Enum):
-            if type(value) not in ALL_CALENDAR_ENUMS:
+            if type(value) not in _SERIAL_ENUMS:
                 raise UnsupportedSerialisationError("Unknown calendar enumeration.")
-            return {"type": "enum", "name": type(value).__name__, "value": value.value}
+            return {"type": "enum", "name": _enum_wire_name(type(value)), "value": value.value}
         if value is None or type(value) in (str, bool, int):
             return value
         if type(value) is float:
@@ -206,8 +245,11 @@ class _Encoder:
                     return {"type": "reference", "id": self.memo[identity]}
                 reference = "record-" + str(len(self.memo))
                 self.memo[identity] = reference
+                # Date-keyed ordinal maps are derived from eligible_dates. Keep
+                # them out of interchange mappings (which require string keys).
+                derived = {'ordinal_positions'} if name == 'commodex.core.calendar.date_index.BusinessDayIndex' else set()
                 return {"type": "shared_record", "id": reference, "value": {"type": "record", "name": name,
-                        "fields": {f.name: encode(getattr(value, f.name)) for f in fields(value) if f.init}}}
+                        "fields": {f.name: encode(getattr(value, f.name)) for f in fields(value) if f.init and f.name not in derived}}}
             raise UnsupportedSerialisationError("Unsupported calendar object; custom implementations require explicit versioned bindings/adapters.")
         finally:
             self.active.remove(identity)
@@ -316,7 +358,7 @@ class _Decoder:
                 raise UnsupportedSerialisationError("Explicit matching extension binding is required; no dynamic import is permitted.")
             return self.bindings[key]
         if kind == "enum":
-            enum = next((cls for cls in ALL_CALENDAR_ENUMS if cls.__name__ == value["name"]), None)
+            enum = next((cls for cls in _SERIAL_ENUMS if _enum_wire_name(cls) == value["name"]), None)
             if enum is None:
                 raise InvalidCalendarPayloadError("Unknown calendar enumeration.")
             return enum.from_wire(value["value"])
@@ -375,9 +417,15 @@ class _Decoder:
             if cls is None or not isinstance(value["fields"], Mapping):
                 raise InvalidCalendarPayloadError("Unknown calendar record; arbitrary object loading is forbidden.")
             allowed = {f.name for f in fields(cls) if f.init}
+            from .date_index import BusinessDayIndex
+            if cls is BusinessDayIndex:
+                allowed.discard('ordinal_positions')
             if set(value["fields"]) - allowed:
                 raise InvalidCalendarPayloadError("Unknown calendar record fields.")
-            result = cls(**{key: decode(item) for key, item in value["fields"].items()})
+            arguments = {key: decode(item) for key, item in value["fields"].items()}
+            if cls is BusinessDayIndex:
+                arguments['ordinal_positions'] = {day: position for position, day in enumerate(arguments.get('eligible_dates', ()))}
+            result = cls(**arguments)
             if isinstance(result, ct.CalendarResult):
                 from .provenance import verify_result_integrity
                 verify_result_integrity(result)
@@ -537,8 +585,8 @@ def json_schema():
         shapes.append(record_shape("record", {"type": {}, "name": {"const": name}, "fields": {
             "type": "object", "additionalProperties": False, "properties": {f.name: ref for f in members},
             "required": [f.name for f in members if f.default is MISSING and f.default_factory is MISSING]}}))
-    for enum in ALL_CALENDAR_ENUMS:
-        shapes.append(record_shape("enum", {"type": {}, "name": {"const": enum.__name__},
+    for enum in _SERIAL_ENUMS:
+        shapes.append(record_shape("enum", {"type": {}, "name": {"const": _enum_wire_name(enum)},
             "value": {"enum": [member.value for member in enum]}}))
     return {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Commodex calendar document",
         "type": "object", "required": ["schema_version", "context", "value", "content_hash"], "additionalProperties": False,

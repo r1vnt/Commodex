@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "records": [
+    {
+      "record_id": "EXAMPLE.GAS.V1",
+      "entity_id": "EXAMPLE.GAS",
+      "category": "delivery",
+      "version": "1",
+      "version_basis": "delivery_date",
+      "valid_from": "2027-01-01",
+      "valid_to": null,
+      "published_at": "2027-01-01T00:00:00Z",
+      "recorded_at": "2027-01-01T00:00:00Z",
+      "source": {
+        "source_id": "SYNTHETIC.DEMONSTRATION",
+        "issuer": "Commodex examples",
+        "document": "Synthetic venue/product history; not an exchange schedule",
+        "url": null,
+        "section": "historical reference example"
+      },
+      "payload": {
+        "kind": "gas",
+        "timezone": "Europe/Brussels",
+        "day_boundary": "06:00:00",
+        "day_label": "start",
+        "system_id": "EXAMPLE.GAS",
+        "resolution_seconds": 3600
+      },
+      "confirmation_status": "confirmed",
+      "verification_status": "unverified",
+      "role": "base",
+      "targets": {},
+      "priority": 0,
+      "supersedes": [],
+      "superseded_at": null
+    }
+  ]
+}
