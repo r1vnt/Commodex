@@ -4,8 +4,8 @@ from __future__ import annotations
 from decimal import Decimal as D
 import pytest
 
-import commodex.units as u
-from commodex.units.advanced import (
+import commodex.core.units as u
+from commodex.core.units.advanced import (
     CommodityIdentifierCatalog,
     CommodityIdentifierRecord,
     DEFAULT_IDENTIFIER_CATALOG,

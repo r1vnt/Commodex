@@ -1,10 +1,11 @@
 """Integration tests for core/calendar x core/units contract conversions and optional adapters."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timezone
-from decimal import Decimal
 import subprocess
 import sys
+from datetime import UTC, date, datetime
+from decimal import Decimal
 
 import pytest
 
@@ -17,7 +18,10 @@ from commodex.core.calendar.adapters import (
     import_pmc_calendar,
 )
 from commodex.core.calendar.business_days import BusinessDayCalendar
-from commodex.core.calendar.exceptions import BackendUnavailableError, InvalidCalendarPayloadError
+from commodex.core.calendar.exceptions import (
+    BackendUnavailableError,
+    InvalidCalendarPayloadError,
+)
 from commodex.core.calendar.types import DateRange
 from commodex.core.units import Q_
 from commodex.core.units.advanced import (
@@ -31,7 +35,10 @@ from commodex.core.units.advanced import (
     power_to_energy,
     thermal_power_to_energy,
 )
-from commodex.core.units.exceptions import MissingReferenceConditionsError, UnsupportedConversionError
+from commodex.core.units.exceptions import (
+    MissingReferenceConditionsError,
+    UnsupportedConversionError,
+)
 
 
 class TestCircularImportAndBoundaryIsolation:
@@ -46,7 +53,12 @@ class TestCircularImportAndBoundaryIsolation:
             "assert 'commodex.core.calendar' not in sys.modules"
         )
         for stmt in (code_cal, code_units):
-            proc = subprocess.run([sys.executable, "-c", stmt], capture_output=True, text=True, check=False)
+            proc = subprocess.run(
+                [sys.executable, "-c", stmt],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             assert proc.returncode == 0, proc.stderr
 
 
@@ -63,16 +75,22 @@ class TestCalendarSupplyDurationsAndUnitsConversions:
         assert schedule.charging_months == Decimal(3)
         assert len(schedule.intervals) == 1
 
-        energy_direct = (Q_(10, "MW") * Q_(float(schedule.delivery_hours), "hour")).to("MWh")
+        energy_direct = (Q_(10, "MW") * Q_(float(schedule.delivery_hours), "hour")).to(
+            "MWh"
+        )
         assert energy_direct.magnitude == pytest.approx(21590.0)
         energy_helper = power_to_energy(Q_(10, "MW"), schedule)
         assert energy_helper.to("MWh").magnitude == pytest.approx(21590.0)
 
         # Variable MW profile across inspectable intervals (use PEAKLOAD windows -> 64 weekdays in Q1 2027)
         peak_sched = calendar.delivery_schedule(period, product="PEAKLOAD")
-        assert len(peak_sched.intervals) == 64  # Jan(21)+Feb(20)+Mar(23) Mon-Fri days in Q1 2027
+        assert (
+            len(peak_sched.intervals) == 64
+        )  # Jan(21)+Feb(20)+Mar(23) Mon-Fri days in Q1 2027
         profile_mws = [10.0 + (i % 3) for i in range(len(peak_sched.intervals))]
-        peak_val = peak_power_intervals_to_value(peak_sched, profile_mws, Decimal("65.50"))
+        peak_val = peak_power_intervals_to_value(
+            peak_sched, profile_mws, Decimal("65.50")
+        )
         assert peak_val.interval_count == 64
         assert peak_val.total_hours == peak_sched.delivery_hours
         assert peak_val.total_value > Decimal(0)
@@ -96,10 +114,14 @@ class TestCalendarSupplyDurationsAndUnitsConversions:
             gas_sched,
             flow_basis=ContractFlowBasis.CONSTANT_FLOW_RATE,
         )
-        assert flow_qty.to("therm").magnitude == pytest.approx(1000.0 * 25.0 / 24.0, rel=1e-9)
+        assert flow_qty.to("therm").magnitude == pytest.approx(
+            1000.0 * 25.0 / 24.0, rel=1e-9
+        )
 
         # Same explicit separation works for barrels/day and MMBtu/day
-        april_sched = calendar.delivery_schedule(calendar.parse_period("2027-04", convention="US_GAS"))
+        april_sched = calendar.delivery_schedule(
+            calendar.parse_period("2027-04", convention="US_GAS")
+        )
         assert april_sched.delivery_days == 30
         bbl_total = daily_flow_to_volume(
             Q_(50000, "bbl/day"),
@@ -117,7 +139,9 @@ class TestCalendarSupplyDurationsAndUnitsConversions:
         assert mmbtu_total.magnitude == pytest.approx(300_000.0)
 
     def test_remaining_contract_table_conversions(self):
-        sched_q1 = calendar.delivery_schedule(calendar.parse_period("Q1-2027", convention="UK_POWER"))
+        sched_q1 = calendar.delivery_schedule(
+            calendar.parse_period("Q1-2027", convention="UK_POWER")
+        )
 
         # MWth -> thermal MWh vs electrical output requiring efficiency
         th = thermal_power_to_energy(Q_(20, "MW"), sched_q1)
@@ -131,26 +155,40 @@ class TestCalendarSupplyDurationsAndUnitsConversions:
         # Tonnes/month -> tonnes with partial-month rule check
         total_t = monthly_quantity_to_total(Q_(2500, "t"), sched_q1)
         assert total_t.to("t").magnitude == pytest.approx(7500.0)
-        partial_sched = calendar.delivery_schedule(calendar.parse_period(DateRange(date(2027, 4, 1), date(2027, 4, 16))))
+        partial_sched = calendar.delivery_schedule(
+            calendar.parse_period(DateRange(date(2027, 4, 1), date(2027, 4, 16)))
+        )
         with pytest.raises(UnsupportedConversionError):
-            monthly_quantity_to_total(Q_(3000, "t"), partial_sched, partial_month_rule="reject")
-        prorated_t = monthly_quantity_to_total(Q_(3000, "t"), partial_sched, partial_month_rule="prorate")
+            monthly_quantity_to_total(
+                Q_(3000, "t"), partial_sched, partial_month_rule="reject"
+            )
+        prorated_t = monthly_quantity_to_total(
+            Q_(3000, "t"), partial_sched, partial_month_rule="prorate"
+        )
         assert prorated_t.to("t").magnitude == pytest.approx(1500.0)
 
         # Currency/MW/month -> total amount
-        cap_amt = capacity_rate_to_amount(Decimal("4000"), Q_(50, "MW"), schedule=sched_q1)
-        assert cap_amt == Decimal("600000")
+        cap_amt = capacity_rate_to_amount(
+            Decimal(4000), Q_(50, "MW"), schedule=sched_q1
+        )
+        assert cap_amt == Decimal(600000)
 
         # Currency/lot -> fee amount & physical notional
-        lot_res = lot_price_to_amount(Decimal("75.50"), 10, contract_size_per_lot=Q_(25, "t"))
+        lot_res = lot_price_to_amount(
+            Decimal("75.50"), 10, contract_size_per_lot=Q_(25, "t")
+        )
         assert lot_res.total_amount == Decimal("755.00")
         assert lot_res.contract_notional.to("t").magnitude == pytest.approx(250.0)
 
         # Annual storage rate -> period cost (flat & per_unit_capacity)
-        cost_flat = annual_storage_rate_to_cost(Decimal("36500"), schedule=sched_q1, day_count_basis="ACTUAL/365")
-        assert cost_flat == Decimal("9000")
+        cost_flat = annual_storage_rate_to_cost(
+            Decimal(36500), schedule=sched_q1, day_count_basis="ACTUAL/365"
+        )
+        assert cost_flat == Decimal(9000)
         with pytest.raises(MissingReferenceConditionsError):
-            annual_storage_rate_to_cost(Decimal("12"), charging_days=90, billing_basis="per_unit_capacity")
+            annual_storage_rate_to_cost(
+                Decimal(12), charging_days=90, billing_basis="per_unit_capacity"
+            )
         cost_cap = annual_storage_rate_to_cost(
             Decimal("3.65"),
             charging_days=100,
@@ -181,7 +219,9 @@ class TestOptionalCalendarAdapters:
         with pytest.raises(BackendUnavailableError):
             import_holidays_calendar("GB", [2027])
         with pytest.raises(BackendUnavailableError):
-            import_calendar_definition({"calendar_id": "X"}, validate_with_pydantic=True)
+            import_calendar_definition(
+                {"calendar_id": "X"}, validate_with_pydantic=True
+            )
 
     def test_injected_adapters_pydantic_validation_and_cross_check(self):
         import importlib.util
@@ -194,8 +234,8 @@ class TestOptionalCalendarAdapters:
                         (
                             date(2027, 1, 4),
                             {
-                                "market_open": datetime(2027, 1, 4, 9, 0, tzinfo=timezone.utc),
-                                "market_close": datetime(2027, 1, 4, 17, 0, tzinfo=timezone.utc),
+                                "market_open": datetime(2027, 1, 4, 9, 0, tzinfo=UTC),
+                                "market_close": datetime(2027, 1, 4, 17, 0, tzinfo=UTC),
                                 "break_start": None,
                                 "break_end": None,
                             },
@@ -203,10 +243,10 @@ class TestOptionalCalendarAdapters:
                         (
                             date(2027, 1, 5),
                             {
-                                "market_open": datetime(2027, 1, 5, 9, 30, tzinfo=timezone.utc),
-                                "market_close": datetime(2027, 1, 5, 17, 0, tzinfo=timezone.utc),
-                                "break_start": datetime(2027, 1, 5, 12, 0, tzinfo=timezone.utc),
-                                "break_end": datetime(2027, 1, 5, 13, 0, tzinfo=timezone.utc),
+                                "market_open": datetime(2027, 1, 5, 9, 30, tzinfo=UTC),
+                                "market_close": datetime(2027, 1, 5, 17, 0, tzinfo=UTC),
+                                "break_start": datetime(2027, 1, 5, 12, 0, tzinfo=UTC),
+                                "break_end": datetime(2027, 1, 5, 13, 0, tzinfo=UTC),
                             },
                         ),
                     ]
@@ -221,10 +261,22 @@ class TestOptionalCalendarAdapters:
 
                         return pd.DataFrame(
                             {
-                                "market_open": [pd.Timestamp("2027-01-04 09:00Z"), pd.Timestamp("2027-01-05 09:30Z")],
-                                "market_close": [pd.Timestamp("2027-01-04 17:00Z"), pd.Timestamp("2027-01-05 17:00Z")],
-                                "break_start": [pd.NaT, pd.Timestamp("2027-01-05 12:00Z")],
-                                "break_end": [pd.NaT, pd.Timestamp("2027-01-05 13:00Z")],
+                                "market_open": [
+                                    pd.Timestamp("2027-01-04 09:00Z"),
+                                    pd.Timestamp("2027-01-05 09:30Z"),
+                                ],
+                                "market_close": [
+                                    pd.Timestamp("2027-01-04 17:00Z"),
+                                    pd.Timestamp("2027-01-05 17:00Z"),
+                                ],
+                                "break_start": [
+                                    pd.NaT,
+                                    pd.Timestamp("2027-01-05 12:00Z"),
+                                ],
+                                "break_end": [
+                                    pd.NaT,
+                                    pd.Timestamp("2027-01-05 13:00Z"),
+                                ],
                             },
                             index=pd.to_datetime(["2027-01-04", "2027-01-05"]),
                         )
@@ -233,14 +285,18 @@ class TestOptionalCalendarAdapters:
             def get_calendar(self, name):
                 return self._Cal()
 
-        pmc_res = import_pmc_calendar("FAKE", date(2027, 1, 4), date(2027, 1, 7), backend=_FakePMC())
+        pmc_res = import_pmc_calendar(
+            "FAKE", date(2027, 1, 4), date(2027, 1, 7), backend=_FakePMC()
+        )
         assert pmc_res.open_dates == (date(2027, 1, 4), date(2027, 1, 5))
         assert pmc_res.closed_weekdays == (date(2027, 1, 6),)
         assert len(pmc_res.session_intervals) == 2
         assert len(pmc_res.break_intervals) == 1
 
         # Cross check against Commodex calendar (Jan 6 open in Commodex, closed in FAKE)
-        report = cross_check_calendars(BusinessDayCalendar(), pmc_res.calendar, date(2027, 1, 4), date(2027, 1, 7))
+        report = cross_check_calendars(
+            BusinessDayCalendar(), pmc_res.calendar, date(2027, 1, 4), date(2027, 1, 7)
+        )
         assert report.matches is False
         assert report.only_in_primary == (date(2027, 1, 6),)
 
@@ -264,7 +320,9 @@ class TestOptionalCalendarAdapters:
         )
         assert defn_plain.calendar_id == "BUSINESS.IMPORTED"
         with pytest.raises(InvalidCalendarPayloadError):
-            import_calendar_definition({"name": "Missing ID"}, validate_with_pydantic=False)
+            import_calendar_definition(
+                {"name": "Missing ID"}, validate_with_pydantic=False
+            )
 
         # Pydantic payload validation when pydantic is installed
         if importlib.util.find_spec("pydantic") is not None:
@@ -279,4 +337,6 @@ class TestOptionalCalendarAdapters:
             )
             assert defn.calendar_id == "BUSINESS.IMPORTED"
             with pytest.raises(InvalidCalendarPayloadError):
-                import_calendar_definition({"name": "Missing ID"}, validate_with_pydantic=True)
+                import_calendar_definition(
+                    {"name": "Missing ID"}, validate_with_pydantic=True
+                )

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "verification_status": "unverified",
+  "groups": {
+    "cme": [
+      "MARKET.CME",
+      "MARKET.CBOT",
+      "MARKET.NYMEX",
+      "MARKET.COMEX"
+    ],
+    "ice": [
+      "MARKET.ICE_FUTURES_EUROPE",
+      "MARKET.ICE_FUTURES_US",
+      "MARKET.ICE_FUTURES_ABU_DHABI",
+      "MARKET.ICE_ENDEX"
+    ],
+    "lme": [
+      "MARKET.LMESELECT",
+      "MARKET.LME_RING",
+      "MARKET.LME_INTER_OFFICE"
+    ],
+    "b3": [
+      "MARKET.B3"
+    ],
+    "sgx": [
+      "MARKET.SGX"
+    ],
+    "shfe": [
+      "MARKET.SHFE",
+      "MARKET.INE"
+    ]
+  }
+}

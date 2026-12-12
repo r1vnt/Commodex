@@ -1,17 +1,20 @@
 """Unit tests for the CommodityCalendarError hierarchy and structured diagnostic metadata."""
+
 from __future__ import annotations
 
-from datetime import date, datetime
 import json
 import pickle
+from datetime import date, datetime
+
 import pytest
 
 import commodex.core.calendar.enums as ce
 import commodex.core.calendar.exceptions as cx
 import commodex.core.calendar.types as ct
 
-
-EXPECTED_HIERARCHY: dict[type[cx.CommodityCalendarError], tuple[type[cx.CommodityCalendarError], ...]] = {
+EXPECTED_HIERARCHY: dict[
+    type[cx.CommodityCalendarError], tuple[type[cx.CommodityCalendarError], ...]
+] = {
     cx.CalendarDefinitionError: (
         cx.InvalidCalendarError,
         cx.UnknownCalendarError,
@@ -186,7 +189,10 @@ def test_metadata_preservation_to_dict_and_pickle_roundtrip():
         "calculation_rule": "preceding",
         "version": "2026.2",
         "backend": "official_schedules",
-        "underlying_exception": {"type": "RuntimeError", "message": "upstream schedule parse failure"},
+        "underlying_exception": {
+            "type": "RuntimeError",
+            "message": "upstream schedule parse failure",
+        },
         "details": {"tenor": "2027-02"},
     }
 
@@ -214,19 +220,23 @@ def test_types_raise_specific_domain_exceptions_with_metadata():
         ct.LocalTimestamp(datetime(2026, 3, 29, 1, 30), "Europe/London").to_utc()
 
     with pytest.raises(cx.AmbiguousLocalTimeError):
-        ct.LocalTimestamp(datetime(2026, 10, 25, 1, 30), "Europe/London").to_utc(ambiguous="raise")
+        ct.LocalTimestamp(datetime(2026, 10, 25, 1, 30), "Europe/London").to_utc(
+            ambiguous="raise"
+        )
 
     with pytest.raises(cx.InvalidDateRangeError):
         ct.DateRange(date(2026, 2, 1), date(2026, 1, 1))
 
     with pytest.raises(cx.IncompatibleIntervalError):
-        ct.IntervalSet([
-            ct.DateRange(date(2026, 1, 1), date(2026, 1, 2)),
-            ct.TimeInterval(
-                ct.UTCTimestamp.from_iso("2026-01-01T00:00:00Z"),
-                ct.UTCTimestamp.from_iso("2026-01-02T00:00:00Z"),
-            ),
-        ])
+        ct.IntervalSet(
+            [
+                ct.DateRange(date(2026, 1, 1), date(2026, 1, 2)),
+                ct.TimeInterval(
+                    ct.UTCTimestamp.from_iso("2026-01-01T00:00:00Z"),
+                    ct.UTCTimestamp.from_iso("2026-01-02T00:00:00Z"),
+                ),
+            ]
+        )
 
     with pytest.raises(cx.InvalidHolidayRuleError) as hr_exc:
         ct.HolidayRule(name="BrokenRule")

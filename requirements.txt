@@ -42,3 +42,4 @@ tzdata; sys_platform == 'win32'
 build>=1.2,<2
 setuptools>=77,<82
 wheel
+twine>=6,<7

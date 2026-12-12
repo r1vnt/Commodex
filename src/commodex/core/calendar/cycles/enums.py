@@ -1,4 +1,5 @@
 """Enumerations for contract listing cycles, listing status, horizons, and events."""
+
 from __future__ import annotations
 
 from ..enums import CalendarEnum

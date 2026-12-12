@@ -1,13 +1,16 @@
 """Validation helpers for prompt codes, month codes, year codes, and profiles."""
-from __future__ import annotations
 
-from typing import Any
+from __future__ import annotations
 
 from ..exceptions import InvalidPromptCodeError
 from .month_codes import validate_month_code
 from .parsing import parse_prompt_code
 from .profiles import PromptNotationProfile, get_notation_profile
-from .year_codes import YearResolutionContext, validate_year_code, validate_year_resolution_context
+from .year_codes import (
+    YearResolutionContext,
+    validate_year_code,
+    validate_year_resolution_context,
+)
 
 
 def validate_prompt_code(
@@ -24,7 +27,9 @@ def validate_prompt_code(
     # If abbreviated year has no context passed for validation only, use a candidate-check
     # or supplied context.
     ctx = context or YearResolutionContext(policy="return_candidates")
-    parse_prompt_code(text, profile=prof, context=ctx, strict_ambiguity=strict_ambiguity)
+    parse_prompt_code(
+        text, profile=prof, context=ctx, strict_ambiguity=strict_ambiguity
+    )
     return True
 
 

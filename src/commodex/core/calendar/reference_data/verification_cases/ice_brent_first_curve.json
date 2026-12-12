@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "fixture_id": "ICE.BRENT.FIRST_CURVE.CASES.2026-12-10",
+  "verification_status": "source_checked",
+  "independent_expected_values": true,
+  "source": {
+    "issuer": "ICE Futures Europe",
+    "url": "https://www.ice.com/products/219/Brent-Crude-Oil-Futures",
+    "schedule_url": "https://www.ice.com/publicdocs/Trading_Schedule.pdf",
+    "expiry_time_url": "https://www.ice.com/publicdocs/futures/ICE_Futures_Contract_Expiry_Times.pdf",
+    "schedule_edition": "December 2026",
+    "expiry_time_edition": "October 2026",
+    "retrieved_date": "2026-12-10",
+    "published_at": null,
+    "publication_precision": "month_for_pdf_editions_unknown_for_product_page"
+  },
+  "scope": "Selected session, closure, settlement-window and March-2027 expiry cases. Source dates and times are literal evidence; full venue coverage and historical publication availability are not certified. Runtime admission remains explicit research mode.",
+  "rule_parameters": {
+    "timezone": "Europe/London",
+    "regular_open": "01:00:00",
+    "regular_close": "23:00:00",
+    "sunday_open": "23:00:00",
+    "regular_settlement_start": "19:28:00",
+    "regular_settlement_end": "19:30:00",
+    "closures": ["2027-01-01"],
+    "settlement_overrides": [{"date": "2027-01-18", "start": "17:58:00", "end": "18:00:00"}]
+  },
+  "cases": [
+    {"trade_date": "2027-01-01", "closed": true},
+    {"trade_date": "2027-01-04", "open": "2027-01-03T23:00:00Z", "close": "2027-01-04T23:00:00Z", "settlement_start": "2027-01-04T19:28:00Z", "settlement_end": "2027-01-04T19:30:00Z"},
+    {"trade_date": "2027-01-15", "open": "2027-01-15T01:00:00Z", "close": "2027-01-15T23:00:00Z", "settlement_start": "2027-01-15T19:28:00Z", "settlement_end": "2027-01-15T19:30:00Z"},
+    {"trade_date": "2027-01-18", "open": "2027-01-17T23:00:00Z", "close": "2027-01-18T23:00:00Z", "settlement_start": "2027-01-18T17:58:00Z", "settlement_end": "2027-01-18T18:00:00Z"},
+    {"trade_date": "2027-01-29", "open": "2027-01-29T01:00:00Z", "close": "2027-01-29T23:00:00Z", "settlement_start": "2027-01-29T19:28:00Z", "settlement_end": "2027-01-29T19:30:00Z", "contract_month": "2027-03-01", "last_trade_date": "2027-01-29", "last_trade_timestamp": "2027-01-29T19:30:00Z"}
+  ]
+}

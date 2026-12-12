@@ -5,6 +5,7 @@ diagnostic metadata (``calendar_id``, ``requested_date``, ``calculation_rule``,
 ``version``, ``backend``, ``cause``, and ``details``) across in-process handling,
 JSON error reporting, and cross-process ``pickle`` serialisation.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -83,7 +84,9 @@ class CommodityCalendarError(Exception):
         self._explicit_cause: BaseException | None = cause
         if cause is not None and self.__cause__ is None:
             self.__cause__ = cause
-        self.details: Mapping[str, Any] = MappingProxyType(dict(details) if details is not None else {})
+        self.details: Mapping[str, Any] = MappingProxyType(
+            dict(details) if details is not None else {}
+        )
 
     @property
     def error_code(self) -> str:
@@ -93,7 +96,9 @@ class CommodityCalendarError(Exception):
     @property
     def underlying_exception(self) -> BaseException | None:
         """Return the explicit ``cause`` or chained ``__cause__`` exception, if any."""
-        return self._explicit_cause if self._explicit_cause is not None else self.__cause__
+        return (
+            self._explicit_cause if self._explicit_cause is not None else self.__cause__
+        )
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this error and its contextual metadata into a JSON-ready dictionary."""

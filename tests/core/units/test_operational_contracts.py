@@ -42,7 +42,7 @@ from tests.core.units.test_registry_compatibility import assay_presets
 class OperationalContracts(unittest.TestCase):
     def test_public_surface_is_complete_and_unique(self):
         from importlib import import_module
-        from commodex.units import advanced,experimental
+        from commodex.core.units import advanced,experimental
         names=set()
         for tier in (units,advanced,experimental):
             expected=set(tier.__all__)

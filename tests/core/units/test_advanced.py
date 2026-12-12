@@ -1,7 +1,7 @@
-"""Tests for the Advanced interface tier (commodex.units.advanced)."""
+"""Tests for the Advanced interface tier (commodex.core.units.advanced)."""
 import commodex.core.units.advanced as core_advanced
-import commodex.units as u
-from commodex.units import advanced
+import commodex.core.units as u
+from commodex.core.units import advanced
 
 
 def test_advanced_tier_exports_match_core_and_do_not_overlap_public():

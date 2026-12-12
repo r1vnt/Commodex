@@ -1,4 +1,5 @@
 """Subpackage implementing prompt encoding, parsing, formatting, profiles, and year resolution."""
+
 from __future__ import annotations
 
 from importlib import import_module

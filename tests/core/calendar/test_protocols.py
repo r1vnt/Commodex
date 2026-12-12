@@ -1,7 +1,9 @@
 """Unit tests for structural Protocol interfaces and deterministic clocks in calendar.protocols."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+
 import pytest
 
 import commodex.core.calendar.enums as ce
@@ -104,8 +106,12 @@ def test_structural_subtyping_without_inheritance_across_domain_protocols():
             return True
 
         def delivery_interval_for_date(self, delivery_date):
-            d = delivery_date.value if isinstance(delivery_date, ct.DeliveryDate) else delivery_date
-            s = ct.UTCTimestamp(datetime(d.year, d.month, d.day, tzinfo=timezone.utc))
+            d = (
+                delivery_date.value
+                if isinstance(delivery_date, ct.DeliveryDate)
+                else delivery_date
+            )
+            s = ct.UTCTimestamp(datetime(d.year, d.month, d.day, tzinfo=UTC))
             return ct.TimeInterval(s, s + timedelta(days=1))
 
         def delivery_period_for_tenor(self, tenor):
@@ -114,17 +120,25 @@ def test_structural_subtyping_without_inheritance_across_domain_protocols():
         def is_settlement_day(self, value: date) -> bool:
             return value.weekday() < 5
 
-        def settlement_date(self, anchor_date, lag_days=2, convention=ce.BusinessDayConvention.FOLLOWING):
+        def settlement_date(
+            self, anchor_date, lag_days=2, convention=ce.BusinessDayConvention.FOLLOWING
+        ):
             return ct.SettlementDate(anchor_date + timedelta(days=lag_days))
 
         def is_pricing_day(self, value: date) -> bool:
             return value.weekday() < 5
 
         def fixing_dates_in_range(self, date_range):
-            return tuple(ct.FixingDate(d) for d in date_range.iter_dates() if self.is_pricing_day(d))
+            return tuple(
+                ct.FixingDate(d)
+                for d in date_range.iter_dates()
+                if self.is_pricing_day(d)
+            )
 
         def pricing_period(self, date_range, convention="all_business_days"):
-            return ct.PricingPeriod(date_range, "PLATTS", self.fixing_dates_in_range(date_range), convention)
+            return ct.PricingPeriod(
+                date_range, "PLATTS", self.fixing_dates_in_range(date_range), convention
+            )
 
         def is_holiday(self, value: date) -> bool:
             return False
@@ -201,14 +215,16 @@ def test_infrastructure_protocols_and_deterministic_clock_behaviour():
         def deserialise(self, payload):
             raise NotImplementedError
 
-        def resolve_version(self, calendar_id, *, as_of=None, policy=ce.CalculationPolicy.STRICT):
+        def resolve_version(
+            self, calendar_id, *, as_of=None, policy=ce.CalculationPolicy.STRICT
+        ):
             return ct.CalendarVersion(
                 calendar_id=calendar_id,
                 version_id="2026.1",
                 effective_from=date(2026, 1, 1),
                 effective_to=None,
                 published_at=None,
-                recorded_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                recorded_at=datetime(2026, 1, 1, tzinfo=UTC),
                 superseded_at=None,
                 status=ce.CalendarStatus.CONFIRMED,
                 content_hash="0" * 64,
@@ -249,7 +265,7 @@ def test_infrastructure_protocols_and_deterministic_clock_behaviour():
 
     sys_clock = cp.SystemUTCClock()
     assert isinstance(sys_clock, cp.ClockProtocol)
-    assert sys_clock.now_utc().value.tzinfo == timezone.utc
+    assert sys_clock.now_utc().value.tzinfo == UTC
     assert isinstance(sys_clock.today_in("Europe/London"), date)
 
     with pytest.raises(TypeError):

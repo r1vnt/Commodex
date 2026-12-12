@@ -157,7 +157,7 @@ assert abs(restored.magnitude-10)<Decimal("1e-12")
             self.assertGreater(direct.magnitude, 0)
 
     def test_registry_singleton_exports_and_referenced_units(self):
-        import commodex.units as public_units
+        import commodex.core.units as public_units
         self.assertIs(public_units.ureg, _domain_registry.ureg)
         self.assertIs(public_units.Quantity, _domain_registry.Quantity)
         self.assertIs(public_units.Unit, _domain_registry.Unit)

@@ -1,10 +1,10 @@
-"""Tests for the Experimental interface tier (commodex.units.experimental)."""
+"""Tests for the Experimental interface tier (commodex.core.units.experimental)."""
 from decimal import Decimal as D
 import pytest
 
 import commodex.core.units.experimental as core_experimental
-import commodex.units as u
-from commodex.units import experimental
+import commodex.core.units as u
+from commodex.core.units import experimental
 
 
 def test_experimental_tier_exports_and_policy_gated_viscosity():

@@ -1,10 +1,12 @@
 """Comprehensive unit and property tests for commodex.core.calendar.tenors."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from commodex.core.calendar.exceptions import (
     IncompatibleStripComponentsError,
@@ -31,7 +33,6 @@ from commodex.core.calendar.tenors import (
     BimonthlyTenor,
     CalendarYear,
     ComplianceYear,
-    ContractStrip,
     CropYear,
     DailyTenor,
     DeliveryTenor,
@@ -40,8 +41,8 @@ from commodex.core.calendar.tenors import (
     FortnightlyTenor,
     FourMonthlyTenor,
     GasYear,
-    ISOWeek,
     IntradayTenor,
+    ISOWeek,
     MarketingYear,
     MultiYear,
     PromptDateTenor,
@@ -119,7 +120,9 @@ class TestMonthlyBijectionAndArithmetic:
         month=st.integers(min_value=1, max_value=12),
         delta=st.integers(min_value=-300, max_value=300),
     )
-    def test_property_month_offset_roundtrip_and_order(self, year: int, month: int, delta: int):
+    def test_property_month_offset_roundtrip_and_order(
+        self, year: int, month: int, delta: int
+    ):
         ym = YearMonth(year, month)
         shifted = ym.offset(delta)
         assert shifted.offset(-delta) == ym
@@ -132,7 +135,7 @@ class TestMonthlyBijectionAndArithmetic:
 
 class TestTenorClassificationsAndAbsoluteTypes:
     def test_all_major_tenor_types_classify_and_project_date_ranges(self):
-        utc = UTCTimestamp(datetime(2027, 3, 15, 10, 0, tzinfo=timezone.utc))
+        utc = UTCTimestamp(datetime(2027, 3, 15, 10, 0, tzinfo=UTC))
         custom_season = SeasonDefinition(
             season_id="MONSOON",
             name="MONSOON",
@@ -144,32 +147,174 @@ class TestTenorClassificationsAndAbsoluteTypes:
             year_label_policy=YearLabelPolicy.START_YEAR,
         )
         items = [
-            (YearMonth(2027, 1), TenorClassification.MONTHLY, date(2027, 1, 1), date(2027, 2, 1)),
-            (YearQuarter(2027, 2), TenorClassification.QUARTERLY, date(2027, 4, 1), date(2027, 7, 1)),
-            (YearHalf(2027, 1), TenorClassification.HALF_YEARLY, date(2027, 1, 1), date(2027, 7, 1)),
-            (CalendarYear(2027), TenorClassification.CALENDAR_YEAR, date(2027, 1, 1), date(2028, 1, 1)),
-            (MultiYear(2027, 2029), TenorClassification.MULTI_YEAR, date(2027, 1, 1), date(2030, 1, 1)),
-            (BimonthlyTenor(2027, 1), TenorClassification.BIMONTHLY, date(2027, 1, 1), date(2027, 3, 1)),
-            (FourMonthlyTenor(2027, 2), TenorClassification.FOUR_MONTHLY, date(2027, 5, 1), date(2027, 9, 1)),
-            (ISOWeek(2027, 1), TenorClassification.WEEKLY, date(2027, 1, 4), date(2027, 1, 11)),
-            (Season(2027, "SUMMER"), TenorClassification.SEASONAL, date(2027, 4, 1), date(2027, 10, 1)),
-            (Season(2027, "WINTER"), TenorClassification.SEASONAL, date(2027, 10, 1), date(2028, 4, 1)),
-            (Season(2027, "MONSOON", definition=custom_season), TenorClassification.SEASONAL, date(2027, 6, 1), date(2027, 10, 1)),
-            (GasYear(2027), TenorClassification.GAS_YEAR, date(2027, 10, 1), date(2028, 10, 1)),
-            (CropYear(2027, start_month=9), TenorClassification.CROP_YEAR, date(2027, 9, 1), date(2028, 9, 1)),
-            (MarketingYear(2027, start_month=7, end_month=6, end_day=30), TenorClassification.MARKETING_YEAR, date(2027, 7, 1), date(2028, 7, 1)),
-            (FinancialYear(2027, start_month=4), TenorClassification.FINANCIAL_YEAR, date(2027, 4, 1), date(2028, 4, 1)),
-            (ComplianceYear(2027), TenorClassification.COMPLIANCE_YEAR, date(2027, 1, 1), date(2028, 1, 1)),
-            (WaterYear(2027, year_label_policy=YearLabelPolicy.END_YEAR), TenorClassification.COMPLIANCE_YEAR, date(2026, 10, 1), date(2027, 10, 1)),
-            (VintageYear(2026), TenorClassification.VINTAGE, date(2026, 1, 1), date(2027, 1, 1)),
-            (DailyTenor(date(2027, 5, 10)), TenorClassification.DAILY, date(2027, 5, 10), date(2027, 5, 11)),
-            (WeekendTenor(date(2027, 5, 8)), TenorClassification.WEEKEND, date(2027, 5, 8), date(2027, 5, 10)),
-            (FortnightlyTenor(date(2027, 5, 1)), TenorClassification.FORTNIGHTLY, date(2027, 5, 1), date(2027, 5, 15)),
-            (IntradayTenor.hour_block(date(2027, 3, 15), 14), TenorClassification.HOURLY, date(2027, 3, 15), date(2027, 3, 16)),
-            (DeliveryTenor(DateRange(date(2027, 5, 1), date(2027, 5, 15)), commodity="GAS"), TenorClassification.CUSTOM_PERIOD, date(2027, 5, 1), date(2027, 5, 15)),
-            (PromptDateTenor(date(2027, 6, 16), LMEPromptType.MONTHLY, product_id="CAD"), TenorClassification.IRREGULAR_PROMPT, date(2027, 6, 16), date(2027, 6, 17)),
-            (EventLinkedTenor("HARVEST_START", date(2027, 8, 1), DateRange(date(2027, 8, 1), date(2027, 8, 15))), TenorClassification.EVENT_LINKED, date(2027, 8, 1), date(2027, 8, 15)),
-            (IntradayTenor(utc, UTCTimestamp(datetime(2027, 3, 15, 10, 30, tzinfo=timezone.utc)), classification=TenorClassification.HALF_HOURLY), TenorClassification.HALF_HOURLY, date(2027, 3, 15), date(2027, 3, 16)),
+            (
+                YearMonth(2027, 1),
+                TenorClassification.MONTHLY,
+                date(2027, 1, 1),
+                date(2027, 2, 1),
+            ),
+            (
+                YearQuarter(2027, 2),
+                TenorClassification.QUARTERLY,
+                date(2027, 4, 1),
+                date(2027, 7, 1),
+            ),
+            (
+                YearHalf(2027, 1),
+                TenorClassification.HALF_YEARLY,
+                date(2027, 1, 1),
+                date(2027, 7, 1),
+            ),
+            (
+                CalendarYear(2027),
+                TenorClassification.CALENDAR_YEAR,
+                date(2027, 1, 1),
+                date(2028, 1, 1),
+            ),
+            (
+                MultiYear(2027, 2029),
+                TenorClassification.MULTI_YEAR,
+                date(2027, 1, 1),
+                date(2030, 1, 1),
+            ),
+            (
+                BimonthlyTenor(2027, 1),
+                TenorClassification.BIMONTHLY,
+                date(2027, 1, 1),
+                date(2027, 3, 1),
+            ),
+            (
+                FourMonthlyTenor(2027, 2),
+                TenorClassification.FOUR_MONTHLY,
+                date(2027, 5, 1),
+                date(2027, 9, 1),
+            ),
+            (
+                ISOWeek(2027, 1),
+                TenorClassification.WEEKLY,
+                date(2027, 1, 4),
+                date(2027, 1, 11),
+            ),
+            (
+                Season(2027, "SUMMER"),
+                TenorClassification.SEASONAL,
+                date(2027, 4, 1),
+                date(2027, 10, 1),
+            ),
+            (
+                Season(2027, "WINTER"),
+                TenorClassification.SEASONAL,
+                date(2027, 10, 1),
+                date(2028, 4, 1),
+            ),
+            (
+                Season(2027, "MONSOON", definition=custom_season),
+                TenorClassification.SEASONAL,
+                date(2027, 6, 1),
+                date(2027, 10, 1),
+            ),
+            (
+                GasYear(2027),
+                TenorClassification.GAS_YEAR,
+                date(2027, 10, 1),
+                date(2028, 10, 1),
+            ),
+            (
+                CropYear(2027, start_month=9),
+                TenorClassification.CROP_YEAR,
+                date(2027, 9, 1),
+                date(2028, 9, 1),
+            ),
+            (
+                MarketingYear(2027, start_month=7, end_month=6, end_day=30),
+                TenorClassification.MARKETING_YEAR,
+                date(2027, 7, 1),
+                date(2028, 7, 1),
+            ),
+            (
+                FinancialYear(2027, start_month=4),
+                TenorClassification.FINANCIAL_YEAR,
+                date(2027, 4, 1),
+                date(2028, 4, 1),
+            ),
+            (
+                ComplianceYear(2027),
+                TenorClassification.COMPLIANCE_YEAR,
+                date(2027, 1, 1),
+                date(2028, 1, 1),
+            ),
+            (
+                WaterYear(2027, year_label_policy=YearLabelPolicy.END_YEAR),
+                TenorClassification.COMPLIANCE_YEAR,
+                date(2026, 10, 1),
+                date(2027, 10, 1),
+            ),
+            (
+                VintageYear(2026),
+                TenorClassification.VINTAGE,
+                date(2026, 1, 1),
+                date(2027, 1, 1),
+            ),
+            (
+                DailyTenor(date(2027, 5, 10)),
+                TenorClassification.DAILY,
+                date(2027, 5, 10),
+                date(2027, 5, 11),
+            ),
+            (
+                WeekendTenor(date(2027, 5, 8)),
+                TenorClassification.WEEKEND,
+                date(2027, 5, 8),
+                date(2027, 5, 10),
+            ),
+            (
+                FortnightlyTenor(date(2027, 5, 1)),
+                TenorClassification.FORTNIGHTLY,
+                date(2027, 5, 1),
+                date(2027, 5, 15),
+            ),
+            (
+                IntradayTenor.hour_block(date(2027, 3, 15), 14),
+                TenorClassification.HOURLY,
+                date(2027, 3, 15),
+                date(2027, 3, 16),
+            ),
+            (
+                DeliveryTenor(
+                    DateRange(date(2027, 5, 1), date(2027, 5, 15)), commodity="GAS"
+                ),
+                TenorClassification.CUSTOM_PERIOD,
+                date(2027, 5, 1),
+                date(2027, 5, 15),
+            ),
+            (
+                PromptDateTenor(
+                    date(2027, 6, 16), LMEPromptType.MONTHLY, product_id="CAD"
+                ),
+                TenorClassification.IRREGULAR_PROMPT,
+                date(2027, 6, 16),
+                date(2027, 6, 17),
+            ),
+            (
+                EventLinkedTenor(
+                    "HARVEST_START",
+                    date(2027, 8, 1),
+                    DateRange(date(2027, 8, 1), date(2027, 8, 15)),
+                ),
+                TenorClassification.EVENT_LINKED,
+                date(2027, 8, 1),
+                date(2027, 8, 15),
+            ),
+            (
+                IntradayTenor(
+                    utc,
+                    UTCTimestamp(datetime(2027, 3, 15, 10, 30, tzinfo=UTC)),
+                    classification=TenorClassification.HALF_HOURLY,
+                ),
+                TenorClassification.HALF_HOURLY,
+                date(2027, 3, 15),
+                date(2027, 3, 16),
+            ),
         ]
         for obj, expected_cls, exp_start, exp_end in items:
             assert tenor_classification(obj) == expected_cls
@@ -187,24 +332,44 @@ class TestTenorClassificationsAndAbsoluteTypes:
             ISOWeek(2027, 53)
         with pytest.raises(InvalidTenorError):
             WeekendTenor(date(2027, 5, 10), end_date_exclusive=date(2027, 5, 9))
-        assert WeekendTenor(date(2027, 5, 8)).offset(1) if hasattr(WeekendTenor, "offset") else offset_weeks(WeekendTenor(date(2027, 5, 8)), 1) == WeekendTenor(date(2027, 5, 15))
+        assert (
+            WeekendTenor(date(2027, 5, 8)).offset(1)
+            if hasattr(WeekendTenor, "offset")
+            else offset_weeks(WeekendTenor(date(2027, 5, 8)), 1)
+            == WeekendTenor(date(2027, 5, 15))
+        )
 
     def test_seasonal_and_annual_definitions(self):
         assert EUROPEAN_GAS_SUMMER.contains_month(4)
         assert not EUROPEAN_GAS_SUMMER.contains_month(10)
         assert EUROPEAN_GAS_WINTER.contains_month(12)
-        assert (NORTH_AMERICAN_INJECTION.start_month, NORTH_AMERICAN_INJECTION.end_month) == (4, 10)
-        assert (NORTH_AMERICAN_WITHDRAWAL.start_month, NORTH_AMERICAN_WITHDRAWAL.end_month) == (11, 3)
+        assert (
+            NORTH_AMERICAN_INJECTION.start_month,
+            NORTH_AMERICAN_INJECTION.end_month,
+        ) == (4, 10)
+        assert (
+            NORTH_AMERICAN_WITHDRAWAL.start_month,
+            NORTH_AMERICAN_WITHDRAWAL.end_month,
+        ) == (11, 3)
 
         win = Season(2027, "WINTER")
         assert win.offset(1) == Season(2028, "WINTER")
-        assert Season.from_year_season(YearSeason(2027, "WINTER", start_month=10, end_month=3)).to_date_range() == win.to_date_range()
+        assert (
+            Season.from_year_season(
+                YearSeason(2027, "WINTER", start_month=10, end_month=3)
+            ).to_date_range()
+            == win.to_date_range()
+        )
 
         gy = GasYear(2027)
         assert str(gy) == "GY2027/28"
         assert offset_years(gy, 2) == GasYear(2029)
-        assert WaterYear(2027).to_date_range() == DateRange(date(2027, 10, 1), date(2028, 10, 1))
-        assert WaterYear(2027, year_label_policy=YearLabelPolicy.END_YEAR).to_date_range() == DateRange(date(2026, 10, 1), date(2027, 10, 1))
+        assert WaterYear(2027).to_date_range() == DateRange(
+            date(2027, 10, 1), date(2028, 10, 1)
+        )
+        assert WaterYear(
+            2027, year_label_policy=YearLabelPolicy.END_YEAR
+        ).to_date_range() == DateRange(date(2026, 10, 1), date(2027, 10, 1))
 
     def test_offsets_helpers_and_prompt_identity(self):
         assert date_to_month_tenor(date(2027, 12, 20)) == YearMonth(2027, 12)
@@ -214,7 +379,9 @@ class TestTenorClassificationsAndAbsoluteTypes:
         assert previous_tenor(YearHalf(2027, 1)) == YearHalf(2026, 2)
         assert offset_quarters(YearQuarter(2027, 3), 2) == YearQuarter(2028, 1)
         assert offset_half_years(YearHalf(2027, 2), -1) == YearHalf(2027, 1)
-        assert offset_days(DailyTenor(date(2027, 1, 31)), 1) == DailyTenor(date(2027, 2, 1))
+        assert offset_days(DailyTenor(date(2027, 1, 31)), 1) == DailyTenor(
+            date(2027, 2, 1)
+        )
 
         rolling_3m = PromptDateTenor(
             date(2027, 6, 15),
@@ -224,7 +391,9 @@ class TestTenorClassificationsAndAbsoluteTypes:
             rolling_code="3M",
             reference_date=date(2027, 3, 15),
         )
-        fixed_d = PromptDateTenor(date(2027, 6, 15), LMEPromptType.DAILY, product_id="CAD", is_rolling=False)
+        fixed_d = PromptDateTenor(
+            date(2027, 6, 15), LMEPromptType.DAILY, product_id="CAD", is_rolling=False
+        )
         assert rolling_3m != fixed_d
         assert rolling_3m.is_rolling is True
         assert fixed_d.is_rolling is False
@@ -261,8 +430,14 @@ class TestRelativeTenorSeparation:
 
 class TestContractStripAlgebra:
     def test_strip_creation_expansion_and_set_algebra(self):
-        q1 = generate_contract_strip([YearMonth(2027, 1), YearMonth(2027, 2), YearMonth(2027, 3)], strip_id="Q1-27")
-        q2 = generate_contract_strip([YearMonth(2027, 4), YearMonth(2027, 5), YearMonth(2027, 6)], strip_id="Q2-27")
+        q1 = generate_contract_strip(
+            [YearMonth(2027, 1), YearMonth(2027, 2), YearMonth(2027, 3)],
+            strip_id="Q1-27",
+        )
+        q2 = generate_contract_strip(
+            [YearMonth(2027, 4), YearMonth(2027, 5), YearMonth(2027, 6)],
+            strip_id="Q2-27",
+        )
         assert tenor_classification(q1) == TenorClassification.CONTRACT_STRIP
         assert get_strip_component_count(q1) == 3
         assert validate_strip_contiguity(q1)
@@ -293,7 +468,9 @@ class TestContractStripAlgebra:
         assert not strip_overlaps(q1, q2)
         assert strip_overlaps(h1, q2)
         assert tenor_overlaps(h1, q2)
-        assert tenor_intersection(h1, q2) == DateRange(date(2027, 4, 1), date(2027, 7, 1))
+        assert tenor_intersection(h1, q2) == DateRange(
+            date(2027, 4, 1), date(2027, 7, 1)
+        )
         assert strip_intersection(h1, q2).intervals == q2.to_interval_set().intervals
         diff = strip_difference(h1, q1)
         assert diff.intervals == q2.to_interval_set().intervals
@@ -303,9 +480,13 @@ class TestContractStripAlgebra:
         with pytest.raises(InvalidStripError):
             validate_strip_components([])
         with pytest.raises(IncompatibleStripComponentsError):
-            validate_strip_components([YearMonth(2027, 1), YearQuarter(2027, 1)], require_homogeneous=True)
+            validate_strip_components(
+                [YearMonth(2027, 1), YearQuarter(2027, 1)], require_homogeneous=True
+            )
         with pytest.raises(NonContiguousStripError):
-            generate_contract_strip([YearMonth(2027, 1), YearMonth(2027, 3)], require_contiguous=True)
+            generate_contract_strip(
+                [YearMonth(2027, 1), YearMonth(2027, 3)], require_contiguous=True
+            )
         # Disjoint combination returns disjoint tuple/ordered strip when allowed, raises if contiguous required
         s1 = generate_contract_strip([YearMonth(2027, 1)])
         s2 = generate_contract_strip([YearMonth(2027, 3)])

@@ -1,14 +1,15 @@
 """Unit tests for IANA timezone infrastructure, DST policies, elapsed durations, and historical anomalies."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta
+
 import pytest
 
 import commodex.core.calendar.enums as ce
 import commodex.core.calendar.exceptions as cx
 import commodex.core.calendar.timezones as ctz
 import commodex.core.calendar.types as ct
-
 
 COMMODITY_TRADING_TIMEZONES = (
     "Europe/London",
@@ -92,8 +93,12 @@ def test_default_rejection_and_explicit_policies_for_ambiguous_and_nonexistent_t
     with pytest.raises(cx.NonexistentLocalTimeError):
         ctz.localise(gap_dt, "Europe/London")
 
-    fwd = ctz.resolve_nonexistent(gap_dt, "Europe/London", policy=ce.NonexistentTimePolicy.SHIFT_FORWARD)
-    bwd = ctz.resolve_nonexistent(gap_dt, "Europe/London", policy=ce.NonexistentTimePolicy.SHIFT_BACKWARD)
+    fwd = ctz.resolve_nonexistent(
+        gap_dt, "Europe/London", policy=ce.NonexistentTimePolicy.SHIFT_FORWARD
+    )
+    bwd = ctz.resolve_nonexistent(
+        gap_dt, "Europe/London", policy=ce.NonexistentTimePolicy.SHIFT_BACKWARD
+    )
     # SHIFT_FORWARD snaps to 02:00:00+01:00 (01:00:00Z); SHIFT_BACKWARD snaps to 00:59:59.999999+00:00
     assert fwd.replace(tzinfo=None) == datetime(2026, 3, 29, 2, 0, 0)
     assert fwd.utcoffset() == timedelta(hours=1)
@@ -101,7 +106,9 @@ def test_default_rejection_and_explicit_policies_for_ambiguous_and_nonexistent_t
     assert bwd.utcoffset() == timedelta(hours=0)
 
     # Monotonicity across gap boundary: 01:45 shifted forward <= 02:15!
-    t_0145 = ctz.localise(datetime(2026, 3, 29, 1, 45), "Europe/London", nonexistent="shift_forward")
+    t_0145 = ctz.localise(
+        datetime(2026, 3, 29, 1, 45), "Europe/London", nonexistent="shift_forward"
+    )
     t_0215 = ctz.localise(datetime(2026, 3, 29, 2, 15), "Europe/London")
     assert t_0145 < t_0215
 
@@ -113,8 +120,12 @@ def test_default_rejection_and_explicit_policies_for_ambiguous_and_nonexistent_t
     with pytest.raises(cx.AmbiguousLocalTimeError):
         ctz.localise(fold_dt, "Europe/London")
 
-    earlier = ctz.localise(fold_dt, "Europe/London", ambiguous=ce.AmbiguousTimePolicy.EARLIER)
-    later = ctz.localise(fold_dt, "Europe/London", ambiguous=ce.AmbiguousTimePolicy.LATER)
+    earlier = ctz.localise(
+        fold_dt, "Europe/London", ambiguous=ce.AmbiguousTimePolicy.EARLIER
+    )
+    later = ctz.localise(
+        fold_dt, "Europe/London", ambiguous=ce.AmbiguousTimePolicy.LATER
+    )
     assert earlier == ct.UTCTimestamp.from_iso("2026-10-25T00:30:00Z")
     assert later == ct.UTCTimestamp.from_iso("2026-10-25T01:30:00Z")
     assert (later - earlier) == timedelta(hours=1)
@@ -136,9 +147,13 @@ def test_non_hour_dst_half_hour_and_quarter_hour_timezones():
     # 3. Quarter-hour zone WITH DST: Pacific/Chatham (UTC+12:45 standard, UTC+13:45 summer DST)
     chat_sum = ct.UTCTimestamp.from_iso("2026-01-15T00:00:00Z")
     chat_win = ct.UTCTimestamp.from_iso("2026-07-15T00:00:00Z")
-    assert ctz.utc_offset(chat_sum, "Pacific/Chatham") == timedelta(hours=13, minutes=45)
+    assert ctz.utc_offset(chat_sum, "Pacific/Chatham") == timedelta(
+        hours=13, minutes=45
+    )
     assert ctz.dst_offset(chat_sum, "Pacific/Chatham") == timedelta(hours=1)
-    assert ctz.utc_offset(chat_win, "Pacific/Chatham") == timedelta(hours=12, minutes=45)
+    assert ctz.utc_offset(chat_win, "Pacific/Chatham") == timedelta(
+        hours=12, minutes=45
+    )
     assert ctz.dst_offset(chat_win, "Pacific/Chatham") == timedelta(0)
 
     # 4. Non-hour (30-minute) DST transition: Australia/Lord_Howe (UTC+10:30 <-> UTC+11:00)
@@ -154,7 +169,9 @@ def test_non_hour_dst_half_hour_and_quarter_hour_timezones():
     # 2026-10-04 02:15 is nonexistent in Australia/Lord_Howe (30-min gap 02:00 -> 02:30)
     lh_gap = datetime(2026, 10, 4, 2, 15)
     assert ctz.is_nonexistent(lh_gap, "Australia/Lord_Howe")
-    lh_resolved = ctz.resolve_nonexistent(lh_gap, "Australia/Lord_Howe", policy="shift_forward")
+    lh_resolved = ctz.resolve_nonexistent(
+        lh_gap, "Australia/Lord_Howe", policy="shift_forward"
+    )
     assert lh_resolved.replace(tzinfo=None) == datetime(2026, 10, 4, 2, 30)
     assert lh_resolved.dst() == timedelta(minutes=30)
 
@@ -163,7 +180,9 @@ def test_historical_political_offset_changes():
     """Tests real historical political rule changes in London (1968-1971), Singapore (1982), and Sao Paulo."""
     # 1. UK 1968-1971 year-round UTC+1 experiment: zero transitions in 1969 & 1970, single fallback on 1971-10-31
     assert ctz.transitions("Europe/London", date(1969, 1, 1), date(1971, 1, 1)) == ()
-    assert ctz.utc_offset(datetime(1970, 1, 15, 12, 0), "Europe/London") == timedelta(hours=1)
+    assert ctz.utc_offset(datetime(1970, 1, 15, 12, 0), "Europe/London") == timedelta(
+        hours=1
+    )
     tr_1971 = ctz.transitions("Europe/London", date(1971, 1, 1), date(1972, 1, 1))
     assert len(tr_1971) == 1
     assert tr_1971[0].instant_utc.value.date() == date(1971, 10, 31)
@@ -178,7 +197,9 @@ def test_historical_political_offset_changes():
 
     # 3. Brazil DST: active in Nov 2018 (midnight 00:00 -> 01:00 spring jump = 23h day), abolished from 2019+
     assert ctz.local_day_hours(date(2018, 11, 4), "America/Sao_Paulo") == 23.0
-    assert ctz.transitions("America/Sao_Paulo", date(2020, 1, 1), date(2026, 1, 1)) == ()
+    assert (
+        ctz.transitions("America/Sao_Paulo", date(2020, 1, 1), date(2026, 1, 1)) == ()
+    )
     assert ctz.local_day_hours(date(2025, 11, 2), "America/Sao_Paulo") == 24.0
 
 
@@ -199,13 +220,20 @@ def test_skipped_calendar_date_across_international_date_line():
         ctz.localise(skipped_noon, "Pacific/Apia")
 
     # SHIFT_FORWARD snaps cleanly to 2011-12-31 00:00:00+14:00 (2011-12-30T10:00:00Z)
-    snapped = ctz.resolve_nonexistent(skipped_noon, "Pacific/Apia", policy="shift_forward")
+    snapped = ctz.resolve_nonexistent(
+        skipped_noon, "Pacific/Apia", policy="shift_forward"
+    )
     assert snapped.replace(tzinfo=None) == datetime(2011, 12, 31, 0, 0, 0)
     assert snapped.utcoffset() == timedelta(hours=14)
 
     # local_day_bounds rejects the skipped date by default, and yields 0.0 elapsed hours if reject_skipped_day=False
     with pytest.raises(cx.NonexistentLocalTimeError, match="completely skipped"):
         ctz.local_day_bounds(date(2011, 12, 30), "Pacific/Apia")
-    assert ctz.local_day_hours(date(2011, 12, 30), "Pacific/Apia", reject_skipped_day=False) == 0.0
+    assert (
+        ctz.local_day_hours(
+            date(2011, 12, 30), "Pacific/Apia", reject_skipped_day=False
+        )
+        == 0.0
+    )
     assert ctz.local_day_hours(date(2011, 12, 29), "Pacific/Apia") == 24.0
     assert ctz.local_day_hours(date(2011, 12, 31), "Pacific/Apia") == 24.0

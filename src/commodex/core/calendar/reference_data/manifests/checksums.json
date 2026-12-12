@@ -123,6 +123,10 @@
       "sha256": "e67f50a65766d05b3bc934014b2f9da3efecb04227e4003bfbeeb59f2714c008"
     },
     {
+      "path": "exchanges/definitions/domain_facades.json",
+      "sha256": "13eb14012f81e02e0fe011015062a48e95909991e6883eec4baf79f12e43caec"
+    },
+    {
       "path": "exchanges/definitions/providers.json",
       "sha256": "60d43bfaddea17e5a817b1c0b708ce0f364efbab980ef6003892d82b2d1e327e"
     },
@@ -196,7 +200,15 @@
     },
     {
       "path": "manifests/coverage.json",
-      "sha256": "c4d70247412c040d0d33ff51a4cc4df99af44f5654b5e86f74bf12f58f5f3e90"
+      "sha256": "3162cad84457f68f7a2347887f2f5906532459a134324e8e54258b6975d9b247"
+    },
+    {
+      "path": "manifests/data_rights.json",
+      "sha256": "b1831f25ba63f8c2f3959177af3ded3c9bb0cc04adfaf44493ff90f8ef906d81"
+    },
+    {
+      "path": "manifests/product_coverage_candidates.json",
+      "sha256": "b6fa7eccca4d8ad9c3f44a774df0fd74ca0a6e17c22b87fb67ca05b3f5b78a74"
     },
     {
       "path": "manifests/rule_catalogue.json",
@@ -345,6 +357,10 @@
     {
       "path": "verification_cases/ice_brent_expiry.json",
       "sha256": "281743f77cf01ec42061b7003e5f8b9a55fa30cf1432a5bbc9d572464680059e"
+    },
+    {
+      "path": "verification_cases/ice_brent_first_curve.json",
+      "sha256": "302b4ba92284e650f6b6c8eec4185e41976f7e25ee0eb3422fe55f72fdb41beb"
     },
     {
       "path": "verification_cases/physical_delivery.json",

@@ -1,4 +1,5 @@
 """Fixing schedules, publication availability, partial-period states, and assessment series conventions."""
+
 from __future__ import annotations
 
 from dataclasses import replace
@@ -56,11 +57,15 @@ def resolve_fixing_period(value, **options):
     return resolve_pricing_period(value, purpose=PeriodPurpose.FIXING, **options)
 
 
-def get_fixing_weights(parent_period, components, schedule, *, use_authorised_exclusions=False, **options):
+def get_fixing_weights(
+    parent_period, components, schedule, *, use_authorised_exclusions=False, **options
+):
     fixings = schedule
     if use_authorised_exclusions and isinstance(schedule, FixingScheduleResult):
         fixings = schedule.effective_fixings
-    result = calculate_period_weights(parent_period, components, "fixing_count", fixings=fixings, **options)
+    result = calculate_period_weights(
+        parent_period, components, "fixing_count", fixings=fixings, **options
+    )
     if isinstance(schedule, FixingScheduleResult):
         result = replace(result, warnings=result.warnings + schedule.warnings)
     return result

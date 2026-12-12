@@ -1,8 +1,10 @@
 """Unit tests for universal half-open temporal interval set-arithmetic in calendar.intervals."""
+
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+
 import pytest
 
 import commodex.core.calendar.exceptions as cx
@@ -69,9 +71,21 @@ def test_power_peak_offpeak_complement_coverage_and_uk_dst_settlement_partitions
     assert ci.union(peak, off_peak) == ct.IntervalSet((day_bounds,))
 
     # UK Half-Hourly electricity settlement periods across Spring (46 SPs), Normal (48 SPs), Autumn (50 SPs)
-    sp_spring = ci.partition(ctz.local_day_bounds(date(2026, 3, 29), "Europe/London"), timedelta(minutes=30), exact_multiple=True)
-    sp_normal = ci.partition(ctz.local_day_bounds(date(2026, 6, 15), "Europe/London"), timedelta(minutes=30), exact_multiple=True)
-    sp_autumn = ci.partition(ctz.local_day_bounds(date(2026, 10, 25), "Europe/London"), timedelta(minutes=30), exact_multiple=True)
+    sp_spring = ci.partition(
+        ctz.local_day_bounds(date(2026, 3, 29), "Europe/London"),
+        timedelta(minutes=30),
+        exact_multiple=True,
+    )
+    sp_normal = ci.partition(
+        ctz.local_day_bounds(date(2026, 6, 15), "Europe/London"),
+        timedelta(minutes=30),
+        exact_multiple=True,
+    )
+    sp_autumn = ci.partition(
+        ctz.local_day_bounds(date(2026, 10, 25), "Europe/London"),
+        timedelta(minutes=30),
+        exact_multiple=True,
+    )
     assert len(sp_spring) == 46
     assert len(sp_normal) == 48
     assert len(sp_autumn) == 50
@@ -79,8 +93,10 @@ def test_power_peak_offpeak_complement_coverage_and_uk_dst_settlement_partitions
     # Business-day coverage fraction
     jan = ct.DateRange(date(2026, 1, 1), date(2026, 2, 1))
     first_half = ct.DateRange(date(2026, 1, 1), date(2026, 1, 16))
-    bday_frac = ci.coverage_fraction(first_half, jan, business_calendar=lambda d: d.weekday() < 5)
-    assert Decimal("0") < bday_frac < Decimal("1")
+    bday_frac = ci.coverage_fraction(
+        first_half, jan, business_calendar=lambda d: d.weekday() < 5
+    )
+    assert Decimal(0) < bday_frac < Decimal(1)
 
 
 def test_cross_exchange_session_intersection_merge_split_clip_shift_expand_contract():
@@ -112,7 +128,10 @@ def test_cross_exchange_session_intersection_merge_split_clip_shift_expand_contr
         ct.UTCTimestamp.from_iso("2026-06-15T12:00:00Z"),
     )
     assert len(ci.merge_intervals([seg1, seg2])) == 2
-    assert len(ci.merge_intervals([seg1, seg2], bridge_gaps_up_to=timedelta(minutes=15))) == 1
+    assert (
+        len(ci.merge_intervals([seg1, seg2], bridge_gaps_up_to=timedelta(minutes=15)))
+        == 1
+    )
 
     # Split, clip, shift, expand, contract
     dr = ct.DateRange(date(2026, 5, 10), date(2026, 5, 20))
@@ -121,7 +140,9 @@ def test_cross_exchange_session_intersection_merge_split_clip_shift_expand_contr
 
     clipped = ci.clip_interval(dr, ct.DateRange(date(2026, 5, 15), date(2026, 5, 25)))
     assert clipped == ct.DateRange(date(2026, 5, 15), date(2026, 5, 20))
-    disjoint_clip = ci.clip_interval(dr, ct.DateRange(date(2026, 6, 1), date(2026, 6, 5)))
+    disjoint_clip = ci.clip_interval(
+        dr, ct.DateRange(date(2026, 6, 1), date(2026, 6, 5))
+    )
     assert isinstance(disjoint_clip, ct.DateRange) and disjoint_clip.is_empty()
 
     shifted = ci.shift_interval(dr, 5)
@@ -140,20 +161,32 @@ def test_cross_exchange_session_intersection_merge_split_clip_shift_expand_contr
 def test_align_and_resample_intervals_for_contracts_and_ttf_gas_days():
     # Align partial multi-week DateRange to enclosing and interior month boundaries
     raw_dr = ct.DateRange(date(2026, 1, 15), date(2026, 3, 10))
-    assert ci.align_intervals(raw_dr, "month", direction="enclose") == ct.DateRange(date(2026, 1, 1), date(2026, 4, 1))
-    assert ci.align_intervals(raw_dr, "month", direction="interior") == ct.DateRange(date(2026, 2, 1), date(2026, 3, 1))
+    assert ci.align_intervals(raw_dr, "month", direction="enclose") == ct.DateRange(
+        date(2026, 1, 1), date(2026, 4, 1)
+    )
+    assert ci.align_intervals(raw_dr, "month", direction="interior") == ct.DateRange(
+        date(2026, 2, 1), date(2026, 3, 1)
+    )
 
     # Resample across months in intersect, cover, and contained modes
     assert len(ci.resample_intervals(raw_dr, "month", mode="intersect")) == 3
     assert len(ci.resample_intervals(raw_dr, "month", mode="cover")) == 3
-    assert ci.resample_intervals(raw_dr, "month", mode="contained") == (ct.DateRange(date(2026, 2, 1), date(2026, 3, 1)),)
+    assert ci.resample_intervals(raw_dr, "month", mode="contained") == (
+        ct.DateRange(date(2026, 2, 1), date(2026, 3, 1)),
+    )
 
     # TTF Dutch natural gas day (06:00 Europe/Amsterdam -> 06:00 next day) across Spring DST 2026-03-29 (23h gas day!)
     ttf_window = ct.TimeInterval(
         ctz.localise(datetime(2026, 3, 28, 6, 0), "Europe/Amsterdam"),
         ctz.localise(datetime(2026, 3, 30, 6, 0), "Europe/Amsterdam"),
     )
-    gas_days = ci.resample_intervals(ttf_window, "local_day", tz="Europe/Amsterdam", day_start=time(6, 0), mode="contained")
+    gas_days = ci.resample_intervals(
+        ttf_window,
+        "local_day",
+        tz="Europe/Amsterdam",
+        day_start=time(6, 0),
+        mode="contained",
+    )
     assert len(gas_days) == 2
     assert gas_days[0].duration_hours() == 23.0
     assert gas_days[1].duration_hours() == 24.0

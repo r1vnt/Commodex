@@ -84,11 +84,9 @@ def test_cyclomatic_complexity_analysis_records_real_function_metrics(repository
 
 
 def test_public_api_tiers_and_semantic_path_coverage_are_declared(repository_root):
-    import commodex.core.units as core_units
-    import commodex.units as units
-    from commodex.units import advanced, experimental
+    import commodex.core.units as units
+    from commodex.core.units import advanced, experimental
 
-    assert units.__all__ == core_units.__all__
     assert len(units.__all__) == len(set(units.__all__))
     assert 60 <= len(units.__all__) <= 120
     assert units.INTERFACE_LEVEL == "public"
@@ -103,7 +101,7 @@ def test_public_api_tiers_and_semantic_path_coverage_are_declared(repository_roo
     assert not (pub_set & exp_set)
     assert not (adv_set & exp_set)
     assert not any(name.startswith("_") for name in (pub_set | adv_set | exp_set))
-    assert all(name in vars(core_units) for name in units.__all__)
+    assert all(name in vars(units) for name in units.__all__)
     assert all(name in vars(advanced) for name in advanced.__all__)
     assert all(name in vars(experimental) for name in experimental.__all__)
 

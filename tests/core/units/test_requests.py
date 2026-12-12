@@ -2,8 +2,8 @@
 from decimal import Decimal as D
 import pytest
 
-import commodex.units as u
-from commodex.units.advanced import (
+import commodex.core.units as u
+from commodex.core.units.advanced import (
     GenerationProcess,
     constant_coefficient_liquid_method,
     convert_actual_to_standard_gas_volume,

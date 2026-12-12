@@ -47,7 +47,7 @@ def test_duplicate_and_conflicting_definitions_are_atomic():
 
 def test_multi_tenant_desk_configuration_isolation():
     from decimal import Decimal as D
-    from commodex.units.advanced import DeskTenant, DeskTenantManager, desk_tenant_context, get_active_tenant
+    from commodex.core.units.advanced import DeskTenant, DeskTenantManager, desk_tenant_context, get_active_tenant
 
     before = _domain_registry.get_registry_definition_hash()
     mgr = DeskTenantManager()

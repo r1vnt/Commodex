@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "software_licence": "proprietary_undecided",
+  "software_licence_grant": null,
+  "third_party_rights": "separate_from_software",
+  "raw_document_distribution": "excluded",
+  "default_redistribution_status": "unknown",
+  "source_checked_fixture_rights": "pending_review",
+  "licensing_policy": "A public URL or source verification does not grant redistribution rights. Retain original source terms; include restricted or unreviewed raw documents only in local acquisition artifacts, never in release resources.",
+  "release_distribution_review_required": true
+}

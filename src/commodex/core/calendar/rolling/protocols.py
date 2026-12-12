@@ -1,4 +1,5 @@
 """External systems supply observations, exposure multipliers and deterministic extensions."""
+
 from typing import Protocol
 
 

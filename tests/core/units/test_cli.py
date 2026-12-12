@@ -1,4 +1,4 @@
-"""Command-line interface (commodex-convert / python -m commodex.units) tests."""
+"""Command-line interface (commodex-convert / python -m commodex.core.units) tests."""
 from __future__ import annotations
 
 import io
@@ -75,7 +75,7 @@ def test_cli_parse_inspect_explain_identifier_schema_and_error_exit_codes():
 
 def test_python_m_commodex_units_module_entrypoint():
     proc = subprocess.run(
-        [sys.executable, "-B", "-m", "commodex.units", "convert", "1", "metric_ton", "kg"],
+        [sys.executable, "-B", "-m", "commodex.core.units", "convert", "1", "metric_ton", "kg"],
         capture_output=True,
         text=True,
         timeout=30,

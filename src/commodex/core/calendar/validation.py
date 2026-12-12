@@ -9,13 +9,15 @@ This module enforces a strict distinction between:
    or relying on provisional/unverified schedules, which raise
    :class:`CalendarCoverageError` / :class:`UnconfirmedCalendarError`.
 """
+
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
-from datetime import date, datetime, time, timedelta, timezone
 import hashlib
+import itertools
 import json
 import math
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -34,7 +36,6 @@ from commodex.core.calendar.constants import (
     UTC_ZONEINFO,
 )
 from commodex.core.calendar.enums import (
-    BusinessDayConvention,
     CalculationPolicy,
     CalendarStatus,
     MissingDataPolicy,
@@ -101,7 +102,6 @@ from commodex.core.calendar.types import (
     YearSeason,
 )
 
-
 # ---------------------------------------------------------------------------
 # 1. Dates, Datetimes, Timezones, and Weekmasks
 # ---------------------------------------------------------------------------
@@ -141,7 +141,10 @@ def _check_calendar_horizon(
                 version=defn.version,
             )
         if require_confirmed and policy == CalculationPolicy.STRICT:
-            if defn.provenance.status in (CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL):
+            if defn.provenance.status in (
+                CalendarStatus.PROJECTED,
+                CalendarStatus.PROVISIONAL,
+            ):
                 raise UnconfirmedCalendarError(
                     f"Calendar {defn.calendar_id!r} has status={defn.provenance.status.to_wire()!r}, "
                     "which is disallowed under CalculationPolicy.STRICT when require_confirmed=True.",
@@ -156,14 +159,13 @@ def _check_calendar_horizon(
                     requested_date=d,
                     version=defn.version,
                 )
-    elif isinstance(calendar, CalendarProtocol):
-        if not calendar.supports_date(d):
-            raise DateOutOfRangeError(
-                f"Date {d.isoformat()} is not supported by calendar {cal_id!r}.",
-                calendar_id=cal_id,
-                requested_date=d,
-                version=cal_ver,
-            )
+    elif isinstance(calendar, CalendarProtocol) and not calendar.supports_date(d):
+        raise DateOutOfRangeError(
+            f"Date {d.isoformat()} is not supported by calendar {cal_id!r}.",
+            calendar_id=cal_id,
+            requested_date=d,
+            version=cal_ver,
+        )
 
     if confirmed_range is not None:
         if not isinstance(confirmed_range, DateRange):
@@ -203,7 +205,10 @@ def validate_date(
     resolved_policy = CalculationPolicy.from_wire(policy)
     if type(value) is date:
         d = value
-    elif callable(getattr(value, "to_date", None)) and type(getattr(value, "value", None)) is date:
+    elif (
+        callable(getattr(value, "to_date", None))
+        and type(getattr(value, "value", None)) is date
+    ):
         d = value.to_date()
     elif allow_iso and isinstance(value, str):
         cleaned = value.strip()
@@ -230,8 +235,12 @@ def validate_date(
         )
 
     if calendar is not None or confirmed_range is not None:
-        if calendar is not None and not isinstance(calendar, (CalendarDefinition, CalendarSnapshot, CalendarProtocol)):
-            raise InvalidCalendarError(f"Unsupported calendar object {type(calendar).__name__}.")
+        if calendar is not None and not isinstance(
+            calendar, (CalendarDefinition, CalendarSnapshot, CalendarProtocol)
+        ):
+            raise InvalidCalendarError(
+                f"Unsupported calendar object {type(calendar).__name__}."
+            )
         if calendar is not None:
             _check_calendar_horizon(
                 d,
@@ -295,7 +304,7 @@ def validate_datetime(
             requested_date=dt,
         )
     if is_aware:
-        as_utc = dt.astimezone(timezone.utc)
+        as_utc = dt.astimezone(UTC)
         if as_utc < min_utc or as_utc > max_utc:
             raise DateOutOfRangeError(
                 f"Timestamp {as_utc.isoformat()} lies outside supported UTC bounds.",
@@ -330,7 +339,9 @@ def validate_timezone(
     elif isinstance(tz_name, str):
         cleaned = tz_name.strip()
         if not cleaned:
-            raise UnknownTimezoneError("Timezone identifier must be non-empty.", details={"timezone": tz_name})
+            raise UnknownTimezoneError(
+                "Timezone identifier must be non-empty.", details={"timezone": tz_name}
+            )
         if cleaned.upper() in UTC_ALIASES:
             zone = UTC_ZONEINFO
         else:
@@ -354,7 +365,10 @@ def validate_timezone(
             raise TimezoneVersionMismatchError(
                 f"IANA tzdata version mismatch: required {required_tzdata_version!r}, installed {actual!r}.",
                 version=actual,
-                details={"required_tzdata_version": required_tzdata_version, "installed_tzdata_version": actual},
+                details={
+                    "required_tzdata_version": required_tzdata_version,
+                    "installed_tzdata_version": actual,
+                },
             )
     return zone
 
@@ -368,7 +382,9 @@ def validate_weekmask(
     try:
         mask = WeekMask.from_spec(value)
     except (TypeError, ValueError) as exc:
-        raise InvalidCalendarError(f"Invalid weekmask {value!r}: {exc}", cause=exc) from exc
+        raise InvalidCalendarError(
+            f"Invalid weekmask {value!r}: {exc}", cause=exc
+        ) from exc
     if len(mask.days) != DAYS_PER_WEEK:
         raise InvalidCalendarError("WeekMask must contain exactly 7 days.")
     if require_at_least_one_business_day and not mask.working_weekdays:
@@ -399,7 +415,9 @@ def validate_date_range(
     resolved_policy = CalculationPolicy.from_wire(policy)
     if isinstance(value, DateRange):
         if start is not None or end is not None:
-            raise InvalidDateRangeError("Pass either a DateRange or (start=, end=), not both.")
+            raise InvalidDateRangeError(
+                "Pass either a DateRange or (start=, end=), not both."
+            )
         dr = value
     elif isinstance(value, tuple) and len(value) == 2:
         s_d = validate_date(value[0])
@@ -452,7 +470,9 @@ def validate_interval(
     """Validate a half-open :class:`TimeInterval` ``[start, end)``."""
     if isinstance(value, TimeInterval):
         if start is not None or end is not None:
-            raise InvalidIntervalError("Pass either a TimeInterval or (start=, end=), not both.")
+            raise InvalidIntervalError(
+                "Pass either a TimeInterval or (start=, end=), not both."
+            )
         iv = value
     elif isinstance(value, tuple) and len(value) == 2:
         s_dt = validate_datetime(value[0], require_aware=True)
@@ -487,7 +507,9 @@ def validate_duration(
 ) -> timedelta:
     """Validate an elapsed ``timedelta`` duration."""
     if not isinstance(value, timedelta):
-        raise InvalidDurationError(f"Expected datetime.timedelta, got {type(value).__name__}.")
+        raise InvalidDurationError(
+            f"Expected datetime.timedelta, got {type(value).__name__}."
+        )
     total_s = value.total_seconds()
     if not math.isfinite(total_s):
         raise InvalidDurationError("Duration must be finite.")
@@ -496,7 +518,9 @@ def validate_duration(
     if not allow_zero and value == timedelta(0):
         raise InvalidDurationError("Zero duration is disallowed when allow_zero=False.")
     if max_duration is not None and abs(value) > max_duration:
-        raise InvalidDurationError(f"Duration {value} exceeds max_duration {max_duration}.")
+        raise InvalidDurationError(
+            f"Duration {value} exceeds max_duration {max_duration}."
+        )
     return value
 
 
@@ -511,9 +535,14 @@ _MAX_SESSION_TEMPLATE_HOURS = 48.0
 def validate_session(session: Any) -> TradingSession:
     """Validate a :class:`TradingSession`, its segment ordering, breaks, and state transitions."""
     if not isinstance(session, TradingSession):
-        raise InvalidSessionError(f"Expected TradingSession, got {type(session).__name__}.")
+        raise InvalidSessionError(
+            f"Expected TradingSession, got {type(session).__name__}."
+        )
     validate_date(session.trade_date.value)
-    if session.trade_date.calendar_id and session.trade_date.calendar_id != session.exchange_id:
+    if (
+        session.trade_date.calendar_id
+        and session.trade_date.calendar_id != session.exchange_id
+    ):
         raise InvalidTradeDateError(
             f"TradeDate calendar_id {session.trade_date.calendar_id!r} disagrees with session exchange_id {session.exchange_id!r}.",
             calendar_id=session.exchange_id,
@@ -523,7 +552,9 @@ def validate_session(session: Any) -> TradingSession:
     seen_trading = False
     for idx, seg in enumerate(session.intervals):
         if not isinstance(seg, SessionInterval):
-            raise InvalidSessionIntervalError("Session segment must be a SessionInterval.")
+            raise InvalidSessionIntervalError(
+                "Session segment must be a SessionInterval."
+            )
         validate_datetime(seg.start, require_aware=True)
         validate_datetime(seg.end, require_aware=True)
         if seg.state == SessionState.CLOSED:
@@ -533,7 +564,9 @@ def validate_session(session: Any) -> TradingSession:
                 requested_date=session.trade_date.value,
                 details={"segment_index": idx},
             )
-        if seg.state == SessionState.BREAK and (idx == 0 or idx == len(session.intervals) - 1):
+        if seg.state == SessionState.BREAK and (
+            idx == 0 or idx == len(session.intervals) - 1
+        ):
             raise InvalidSessionError(
                 "SessionState.BREAK cannot be the opening or closing segment of a TradingSession.",
                 calendar_id=session.exchange_id,
@@ -575,13 +608,23 @@ def validate_session_template(
 ) -> SessionTemplate:
     """Validate a reusable :class:`SessionTemplate`."""
     if not isinstance(template, SessionTemplate):
-        raise InvalidSessionError(f"Expected SessionTemplate, got {type(template).__name__}.")
-    validate_weekmask(template.applicable_weekdays, require_at_least_one_business_day=True)
+        raise InvalidSessionError(
+            f"Expected SessionTemplate, got {type(template).__name__}."
+        )
+    validate_weekmask(
+        template.applicable_weekdays, require_at_least_one_business_day=True
+    )
     if template.state == SessionState.CLOSED:
-        raise InvalidSessionError(f"SessionTemplate {template.name!r} cannot have state=CLOSED.")
+        raise InvalidSessionError(
+            f"SessionTemplate {template.name!r} cannot have state=CLOSED."
+        )
     anchor = date(2026, 1, 15)
-    start_dt = datetime.combine(anchor + timedelta(days=template.open_day_offset), template.open_local)
-    end_dt = datetime.combine(anchor + timedelta(days=template.close_day_offset), template.close_local)
+    start_dt = datetime.combine(
+        anchor + timedelta(days=template.open_day_offset), template.open_local
+    )
+    end_dt = datetime.combine(
+        anchor + timedelta(days=template.close_day_offset), template.close_local
+    )
     wall_hours = (end_dt - start_dt).total_seconds() / 3600.0
     if wall_hours <= 0 or wall_hours > _MAX_SESSION_TEMPLATE_HOURS:
         raise InvalidSessionError(
@@ -595,7 +638,9 @@ def validate_session_template(
 def validate_holiday(holiday: Any) -> Holiday:
     """Validate a materialized :class:`Holiday` record."""
     if not isinstance(holiday, Holiday):
-        raise InvalidHolidayRuleError(f"Expected Holiday, got {type(holiday).__name__}.")
+        raise InvalidHolidayRuleError(
+            f"Expected Holiday, got {type(holiday).__name__}."
+        )
     validate_date(holiday.date)
     if holiday.observed_for is not None:
         validate_date(holiday.observed_for)
@@ -609,15 +654,27 @@ def validate_holiday(holiday: Any) -> Holiday:
 
 
 _MAX_DAYS_PER_GREGORIAN_MONTH = {
-    1: 31, 2: 29, 3: 31, 4: 30, 5: 31, 6: 30,
-    7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31,
+    1: 31,
+    2: 29,
+    3: 31,
+    4: 30,
+    5: 31,
+    6: 30,
+    7: 31,
+    8: 31,
+    9: 30,
+    10: 31,
+    11: 30,
+    12: 31,
 }
 
 
 def validate_holiday_rule(rule: Any) -> HolidayRule:
     """Validate a recurring :class:`HolidayRule`, rejecting impossible calendar day combinations."""
     if not isinstance(rule, HolidayRule):
-        raise InvalidHolidayRuleError(f"Expected HolidayRule, got {type(rule).__name__}.")
+        raise InvalidHolidayRuleError(
+            f"Expected HolidayRule, got {type(rule).__name__}."
+        )
     if rule.month is not None and rule.day is not None:
         max_d = _MAX_DAYS_PER_GREGORIAN_MONTH[rule.month]
         if rule.day > max_d:
@@ -630,10 +687,20 @@ def validate_holiday_rule(rule: Any) -> HolidayRule:
             f"Easter offset {rule.easter_offset_days} out of valid liturgical range [-365, 365].",
             calculation_rule=rule.name,
         )
-    if rule.start_year is not None and (rule.start_year < MIN_SUPPORTED_YEAR or rule.start_year > MAX_SUPPORTED_YEAR):
-        raise InvalidHolidayRuleError(f"start_year {rule.start_year} out of supported range.", calculation_rule=rule.name)
-    if rule.end_year is not None and (rule.end_year < MIN_SUPPORTED_YEAR or rule.end_year > MAX_SUPPORTED_YEAR):
-        raise InvalidHolidayRuleError(f"end_year {rule.end_year} out of supported range.", calculation_rule=rule.name)
+    if rule.start_year is not None and (
+        rule.start_year < MIN_SUPPORTED_YEAR or rule.start_year > MAX_SUPPORTED_YEAR
+    ):
+        raise InvalidHolidayRuleError(
+            f"start_year {rule.start_year} out of supported range.",
+            calculation_rule=rule.name,
+        )
+    if rule.end_year is not None and (
+        rule.end_year < MIN_SUPPORTED_YEAR or rule.end_year > MAX_SUPPORTED_YEAR
+    ):
+        raise InvalidHolidayRuleError(
+            f"end_year {rule.end_year} out of supported range.",
+            calculation_rule=rule.name,
+        )
     if rule.early_close is not None and not rule.is_half_day:
         raise InvalidHolidayRuleError(
             f"HolidayRule {rule.name!r} specifies early_close without is_half_day=True.",
@@ -662,9 +729,18 @@ def validate_offset(
     if isinstance(offset, (CalendarDayOffset, BusinessDayOffset)):
         if offset_type is not None:
             ot = OffsetType.from_wire(offset_type)
-            expected_cls = CalendarDayOffset if ot == OffsetType.CALENDAR_DAYS else BusinessDayOffset
-            if ot in (OffsetType.CALENDAR_DAYS, OffsetType.BUSINESS_DAYS) and not isinstance(offset, expected_cls):
-                raise InvalidOffsetError(f"Offset {offset!r} disagrees with offset_type={ot.to_wire()!r}.")
+            expected_cls = (
+                CalendarDayOffset
+                if ot == OffsetType.CALENDAR_DAYS
+                else BusinessDayOffset
+            )
+            if ot in (
+                OffsetType.CALENDAR_DAYS,
+                OffsetType.BUSINESS_DAYS,
+            ) and not isinstance(offset, expected_cls):
+                raise InvalidOffsetError(
+                    f"Offset {offset!r} disagrees with offset_type={ot.to_wire()!r}."
+                )
         if abs(offset.days) > max_abs_days:
             raise DateOverflowError(
                 f"Offset magnitude {abs(offset.days)} exceeds max_abs_days={max_abs_days}.",
@@ -673,8 +749,14 @@ def validate_offset(
         return offset
 
     if isinstance(offset, bool) or not isinstance(offset, int):
-        raise InvalidOffsetError(f"Offset must be CalendarDayOffset, BusinessDayOffset, or int, got {type(offset).__name__}.")
-    ot_resolved = OffsetType.from_wire(offset_type) if offset_type is not None else OffsetType.CALENDAR_DAYS
+        raise InvalidOffsetError(
+            f"Offset must be CalendarDayOffset, BusinessDayOffset, or int, got {type(offset).__name__}."
+        )
+    ot_resolved = (
+        OffsetType.from_wire(offset_type)
+        if offset_type is not None
+        else OffsetType.CALENDAR_DAYS
+    )
     if abs(offset) > max_abs_days:
         raise DateOverflowError(
             f"Offset magnitude {abs(offset)} exceeds max_abs_days={max_abs_days}.",
@@ -692,18 +774,31 @@ def validate_tenor(tenor: Any) -> ContractTenor:
     if isinstance(tenor, YearSeason):
         return ContractTenor.from_year_season(tenor)
     if not isinstance(tenor, ContractTenor):
-        raise InvalidTenorError(f"Expected ContractTenor, YearMonth, YearQuarter, or YearSeason, got {type(tenor).__name__}.")
+        raise InvalidTenorError(
+            f"Expected ContractTenor, YearMonth, YearQuarter, or YearSeason, got {type(tenor).__name__}."
+        )
 
     period = tenor.period
     tt = tenor.tenor_type
     if isinstance(period, YearMonth) and tt != TenorType.MONTHLY:
-        raise InvalidTenorError(f"YearMonth period requires TenorType.MONTHLY, got {tt.to_wire()!r}.")
+        raise InvalidTenorError(
+            f"YearMonth period requires TenorType.MONTHLY, got {tt.to_wire()!r}."
+        )
     if isinstance(period, YearQuarter) and tt != TenorType.QUARTERLY:
-        raise InvalidTenorError(f"YearQuarter period requires TenorType.QUARTERLY, got {tt.to_wire()!r}.")
-    if isinstance(period, YearSeason) and tt not in (TenorType.SEASONAL, TenorType.ANNUAL):
-        raise InvalidTenorError(f"YearSeason period requires SEASONAL or ANNUAL TenorType, got {tt.to_wire()!r}.")
+        raise InvalidTenorError(
+            f"YearQuarter period requires TenorType.QUARTERLY, got {tt.to_wire()!r}."
+        )
+    if isinstance(period, YearSeason) and tt not in (
+        TenorType.SEASONAL,
+        TenorType.ANNUAL,
+    ):
+        raise InvalidTenorError(
+            f"YearSeason period requires SEASONAL or ANNUAL TenorType, got {tt.to_wire()!r}."
+        )
     if type(period) is date and tt != TenorType.DAILY:
-        raise InvalidTenorError(f"Single date period requires TenorType.DAILY, got {tt.to_wire()!r}.")
+        raise InvalidTenorError(
+            f"Single date period requires TenorType.DAILY, got {tt.to_wire()!r}."
+        )
     if isinstance(period, DateRange):
         validate_date_range(period, allow_empty=False)
     else:
@@ -723,25 +818,32 @@ def validate_override(
 ) -> CalendarOverride:
     """Validate a :class:`CalendarOverride` and detect contradictory amendments."""
     if not isinstance(override, CalendarOverride):
-        raise ConflictingOverrideError(f"Expected CalendarOverride, got {type(override).__name__}.")
+        raise ConflictingOverrideError(
+            f"Expected CalendarOverride, got {type(override).__name__}."
+        )
     validate_date(override.effective_date)
-    if override.override_type == OverrideType.EARLY_CLOSE:
-        if override.holiday_override is None or override.holiday_override.early_close is None:
-            raise InvalidCalendarError(
-                f"CalendarOverride on {override.effective_date.isoformat()} with EARLY_CLOSE requires holiday_override.early_close.",
-                requested_date=override.effective_date,
-            )
-    if override.override_type == OverrideType.LATE_OPEN:
-        if override.holiday_override is None or override.holiday_override.late_open is None:
-            raise InvalidCalendarError(
-                f"CalendarOverride on {override.effective_date.isoformat()} with LATE_OPEN requires holiday_override.late_open.",
-                requested_date=override.effective_date,
-            )
+    if override.override_type == OverrideType.EARLY_CLOSE and (
+        override.holiday_override is None
+        or override.holiday_override.early_close is None
+    ):
+        raise InvalidCalendarError(
+            f"CalendarOverride on {override.effective_date.isoformat()} with EARLY_CLOSE requires holiday_override.early_close.",
+            requested_date=override.effective_date,
+        )
+    if override.override_type == OverrideType.LATE_OPEN and (
+        override.holiday_override is None or override.holiday_override.late_open is None
+    ):
+        raise InvalidCalendarError(
+            f"CalendarOverride on {override.effective_date.isoformat()} with LATE_OPEN requires holiday_override.late_open.",
+            requested_date=override.effective_date,
+        )
 
     for prev in existing_overrides:
         if prev.effective_date != override.effective_date:
             continue
-        same_revision = (prev.amendment_version == override.amendment_version) and (prev.published_at == override.published_at)
+        same_revision = (prev.amendment_version == override.amendment_version) and (
+            prev.published_at == override.published_at
+        )
         contradictory = {prev.override_type, override.override_type} in (
             {OverrideType.CLOSURE, OverrideType.REOPENING},
             {OverrideType.CLOSURE, OverrideType.EARLY_CLOSE},
@@ -783,7 +885,9 @@ def validate_calendar_version(
         ver_id = version.strip()
         cal_ref = calendar_id
     else:
-        raise InvalidCalendarError(f"Invalid calendar version {version!r}.", calendar_id=calendar_id)
+        raise InvalidCalendarError(
+            f"Invalid calendar version {version!r}.", calendar_id=calendar_id
+        )
 
     if valid_from is not None:
         vf = validate_date(valid_from)
@@ -804,7 +908,11 @@ def validate_calendar_version(
         validate_datetime(recorded_at, require_aware=True)
 
     if expected_version is not None:
-        exp_id = expected_version.version_id if isinstance(expected_version, CalendarVersion) else str(expected_version).strip()
+        exp_id = (
+            expected_version.version_id
+            if isinstance(expected_version, CalendarVersion)
+            else str(expected_version).strip()
+        )
         if ver_id != exp_id:
             raise CalendarVersionMismatchError(
                 f"Calendar version mismatch: expected {exp_id!r}, got {ver_id!r}.",
@@ -824,7 +932,9 @@ def validate_calendar_definition(
 ) -> CalendarDefinition:
     """Validate all invariants of a :class:`CalendarDefinition`."""
     if not isinstance(definition, CalendarDefinition):
-        raise InvalidCalendarError(f"Expected CalendarDefinition, got {type(definition).__name__}.")
+        raise InvalidCalendarError(
+            f"Expected CalendarDefinition, got {type(definition).__name__}."
+        )
 
     cid = definition.calendar_id
     if not allow_reserved_id and cid in RESERVED_SYSTEM_CALENDAR_IDS:
@@ -888,14 +998,21 @@ def validate_calendar_definition(
     # Check intra-day template overlap across shared applicable weekdays
     probe_monday = date(2026, 1, 5)
     for wd in range(DAYS_PER_WEEK):
-        active_tmpls = [t for t in definition.session_templates if t.applicable_weekdays.is_working_weekday(wd)]
+        active_tmpls = [
+            t
+            for t in definition.session_templates
+            if t.applicable_weekdays.is_working_weekday(wd)
+        ]
         if len(active_tmpls) > 1:
             d_wd = probe_monday + timedelta(days=wd)
             segs = sorted(
-                (t.instantiate_interval(d_wd, definition.timezone) for t in active_tmpls),
+                (
+                    t.instantiate_interval(d_wd, definition.timezone)
+                    for t in active_tmpls
+                ),
                 key=lambda s: (s.start, s.end),
             )
-            for prev, curr in zip(segs, segs[1:]):
+            for prev, curr in itertools.pairwise(segs):
                 if prev.end > curr.start:
                     raise SessionOverlapError(
                         f"SessionTemplates in calendar {cid!r} overlap on weekday={wd}.",
@@ -920,19 +1037,27 @@ def validate_rule_graph(
     if isinstance(rules, Mapping):
         for name, raw_deps in rules.items():
             if not isinstance(name, str) or not name.strip():
-                raise InvalidDateRuleError("Rule graph node names must be non-empty strings.")
+                raise InvalidDateRuleError(
+                    "Rule graph node names must be non-empty strings."
+                )
             if isinstance(raw_deps, (str, bytes)) or not isinstance(raw_deps, Iterable):
-                raise InvalidDateRuleError(f"Dependencies for rule {name!r} must be an iterable of rule names.")
+                raise InvalidDateRuleError(
+                    f"Dependencies for rule {name!r} must be an iterable of rule names."
+                )
             deps_map[name.strip()] = tuple(str(dep).strip() for dep in raw_deps)
     elif isinstance(rules, Iterable) and not isinstance(rules, (str, bytes)):
         for item in rules:
             r_name = getattr(item, "name", None)
             if not isinstance(r_name, str) or not r_name.strip():
-                raise InvalidDateRuleError(f"Rule object {item!r} must expose a non-empty .name.")
+                raise InvalidDateRuleError(
+                    f"Rule object {item!r} must expose a non-empty .name."
+                )
             raw_deps = getattr(item, "depends_on", ())
             deps_map[r_name.strip()] = tuple(str(dep).strip() for dep in raw_deps)
     else:
-        raise InvalidDateRuleError("rules must be a Mapping[name, deps] or an iterable of rule objects.")
+        raise InvalidDateRuleError(
+            "rules must be a Mapping[name, deps] or an iterable of rule objects."
+        )
 
     external = {str(k).strip() for k in known_rules}
     defined = set(deps_map) | external
@@ -983,15 +1108,17 @@ def validate_rule_graph(
 # ---------------------------------------------------------------------------
 
 
-_DEFAULT_CONFIG_ALLOWED_KEYS = frozenset({
-    "schema_version",
-    "default_timezone",
-    "policy",
-    "missing_data_policy",
-    "calendars",
-    "overrides",
-    "aliases",
-})
+_DEFAULT_CONFIG_ALLOWED_KEYS = frozenset(
+    {
+        "schema_version",
+        "default_timezone",
+        "policy",
+        "missing_data_policy",
+        "calendars",
+        "overrides",
+        "aliases",
+    }
+)
 
 
 def _reject_duplicate_json_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -1019,9 +1146,13 @@ def validate_config(
         except ConfigurationSchemaError:
             raise
         except json.JSONDecodeError as exc:
-            raise ConfigurationSchemaError(f"Malformed JSON calendar configuration: {exc}", cause=exc) from exc
+            raise ConfigurationSchemaError(
+                f"Malformed JSON calendar configuration: {exc}", cause=exc
+            ) from exc
         if not isinstance(parsed, dict):
-            raise ConfigurationSchemaError("Calendar configuration JSON root must be an object.")
+            raise ConfigurationSchemaError(
+                "Calendar configuration JSON root must be an object."
+            )
         data = parsed
     elif isinstance(config, Mapping):
         data = dict(config)
@@ -1029,12 +1160,20 @@ def validate_config(
         try:
             pairs = [(str(k), v) for k, v in config]
         except Exception as exc:
-            raise ConfigurationSchemaError("Configuration sequence must contain (key, value) pairs.", cause=exc) from exc
+            raise ConfigurationSchemaError(
+                "Configuration sequence must contain (key, value) pairs.", cause=exc
+            ) from exc
         data = _reject_duplicate_json_pairs(pairs)
     else:
-        raise ConfigurationSchemaError(f"Expected mapping or JSON string configuration, got {type(config).__name__}.")
+        raise ConfigurationSchemaError(
+            f"Expected mapping or JSON string configuration, got {type(config).__name__}."
+        )
 
-    permitted = frozenset(allowed_keys) if allowed_keys is not None else _DEFAULT_CONFIG_ALLOWED_KEYS
+    permitted = (
+        frozenset(allowed_keys)
+        if allowed_keys is not None
+        else _DEFAULT_CONFIG_ALLOWED_KEYS
+    )
     unknown = sorted(set(data) - permitted)
     if unknown:
         raise ConfigurationSchemaError(
@@ -1055,16 +1194,22 @@ def validate_config(
         try:
             CalculationPolicy.from_wire(data["policy"])
         except (TypeError, ValueError) as exc:
-            raise InvalidConfigurationError(f"Invalid configuration policy: {exc}", cause=exc) from exc
+            raise InvalidConfigurationError(
+                f"Invalid configuration policy: {exc}", cause=exc
+            ) from exc
     if "missing_data_policy" in data:
         try:
             MissingDataPolicy.from_wire(data["missing_data_policy"])
         except (TypeError, ValueError) as exc:
-            raise InvalidConfigurationError(f"Invalid configuration missing_data_policy: {exc}", cause=exc) from exc
+            raise InvalidConfigurationError(
+                f"Invalid configuration missing_data_policy: {exc}", cause=exc
+            ) from exc
     if "calendars" in data:
         cals = data["calendars"]
         if not isinstance(cals, list):
-            raise ConfigurationSchemaError("'calendars' must be a list of calendar entries.")
+            raise ConfigurationSchemaError(
+                "'calendars' must be a list of calendar entries."
+            )
         seen_ids: set[str] = set()
         for idx, entry in enumerate(cals):
             if isinstance(entry, CalendarDefinition):
@@ -1073,17 +1218,26 @@ def validate_config(
             elif isinstance(entry, Mapping):
                 cid = entry.get("calendar_id")
                 if not isinstance(cid, str) or not cid.strip():
-                    raise ConfigurationSchemaError(f"Calendar entry at index {idx} is missing string 'calendar_id'.")
+                    raise ConfigurationSchemaError(
+                        f"Calendar entry at index {idx} is missing string 'calendar_id'."
+                    )
                 if cid in seen_ids:
-                    raise DuplicateCalendarError(f"Duplicate calendar_id {cid!r} in configuration.", calendar_id=cid)
+                    raise DuplicateCalendarError(
+                        f"Duplicate calendar_id {cid!r} in configuration.",
+                        calendar_id=cid,
+                    )
                 seen_ids.add(cid)
             else:
-                raise ConfigurationSchemaError(f"Calendar entry at index {idx} must be a mapping or CalendarDefinition.")
+                raise ConfigurationSchemaError(
+                    f"Calendar entry at index {idx} must be a mapping or CalendarDefinition."
+                )
     return data
 
 
 def _canonical_reference_checksum(records_payload: Any) -> str:
-    encoded = json.dumps(records_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    encoded = json.dumps(records_payload, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -1098,7 +1252,9 @@ def validate_reference_data(
     if payload is None:
         raise MissingReferenceDataError("Reference data payload is None.")
     if not isinstance(payload, Mapping):
-        raise ReferenceDataIntegrityError(f"Reference data must be a mapping, got {type(payload).__name__}.")
+        raise ReferenceDataIntegrityError(
+            f"Reference data must be a mapping, got {type(payload).__name__}."
+        )
 
     data = dict(payload)
     schema_ver = str(data.get("schema_version", ""))
@@ -1114,7 +1270,9 @@ def validate_reference_data(
         )
 
     if "records" not in data or not isinstance(data["records"], (list, dict)):
-        raise ReferenceDataIntegrityError("Reference data payload must contain a 'records' list or mapping.")
+        raise ReferenceDataIntegrityError(
+            "Reference data payload must contain a 'records' list or mapping."
+        )
 
     declared_checksum = data.get("checksum")
     target_checksum = expected_checksum or declared_checksum
@@ -1123,7 +1281,10 @@ def validate_reference_data(
         if actual_checksum != target_checksum:
             raise ReferenceDataIntegrityError(
                 f"Reference data SHA-256 checksum mismatch: expected {target_checksum!r}, computed {actual_checksum!r}.",
-                details={"expected_checksum": target_checksum, "actual_checksum": actual_checksum},
+                details={
+                    "expected_checksum": target_checksum,
+                    "actual_checksum": actual_checksum,
+                },
             )
 
     if "valid_from" in data and "valid_to" in data and data["valid_to"] is not None:
@@ -1139,7 +1300,9 @@ def validate_reference_data(
                     requested_date=(required_coverage.start, required_coverage.end),
                 )
     elif required_coverage is not None:
-        raise CalendarCoverageError("Reference data lacks 'valid_from'/'valid_to' bounds required to verify coverage.")
+        raise CalendarCoverageError(
+            "Reference data lacks 'valid_from'/'valid_to' bounds required to verify coverage."
+        )
 
     return data
 
@@ -1167,7 +1330,9 @@ def validate_batch_input(
     """Validate batch sequence/array shape, missing values, and element-type homogeneity."""
     resolved_missing = MissingDataPolicy.from_wire(missing_policy)
     if isinstance(values, (str, bytes, bytearray, Mapping)):
-        raise BatchInputError(f"Batch input must be a 1-D sequence or array, not {type(values).__name__}.")
+        raise BatchInputError(
+            f"Batch input must be a 1-D sequence or array, not {type(values).__name__}."
+        )
 
     ndim = getattr(values, "ndim", None)
     if ndim is not None and ndim != expected_ndim:
@@ -1181,10 +1346,14 @@ def validate_batch_input(
     elif isinstance(values, Iterable):
         items = list(values)
     else:
-        raise BatchInputError(f"Batch input of type {type(values).__name__} is not iterable.")
+        raise BatchInputError(
+            f"Batch input of type {type(values).__name__} is not iterable."
+        )
 
     if expected_ndim == 1 and any(isinstance(el, (list, tuple)) for el in items):
-        raise BatchInputError("Nested multi-dimensional sequence passed where 1-D batch input is required.")
+        raise BatchInputError(
+            "Nested multi-dimensional sequence passed where 1-D batch input is required."
+        )
 
     if expected_length is not None and len(items) != expected_length:
         raise BatchInputError(
@@ -1235,7 +1404,11 @@ def validate_batch_input(
         elif kind != canonical_kind:
             raise BatchInputError(
                 f"Mixed temporal element types in batch input: saw {canonical_kind!r} and {kind!r} at index {idx}.",
-                details={"index": idx, "expected_kind": canonical_kind, "actual_kind": kind},
+                details={
+                    "index": idx,
+                    "expected_kind": canonical_kind,
+                    "actual_kind": kind,
+                },
             )
         normalized.append(norm_item)
 

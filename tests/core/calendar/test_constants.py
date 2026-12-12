@@ -1,8 +1,10 @@
 """Unit tests for universal calendar constants and prohibition of pseudo-constants."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, timedelta
+
 import pytest
 
 import commodex.core.calendar.constants as cc
@@ -26,7 +28,20 @@ def test_gregorian_time_duration_futures_quarter_and_weekday_constants():
     assert cc.ONE_ELAPSED_HOUR == timedelta(seconds=cc.SECONDS_PER_HOUR)
 
     # Standard futures month codes bijection (F, G, H, J, K, M, N, Q, U, V, X, Z)
-    assert cc.FUTURES_MONTH_CODES == ("F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z")
+    assert cc.FUTURES_MONTH_CODES == (
+        "F",
+        "G",
+        "H",
+        "J",
+        "K",
+        "M",
+        "N",
+        "Q",
+        "U",
+        "V",
+        "X",
+        "Z",
+    )
     for m in range(1, 13):
         code = cc.FUTURES_MONTH_TO_CODE[m]
         assert cc.FUTURES_CODE_TO_MONTH[code] == m
@@ -42,13 +57,19 @@ def test_gregorian_time_duration_futures_quarter_and_weekday_constants():
         assert iso_wd == py_wd + 1
         assert cc.ISO_WEEKDAY_TO_PYTHON[iso_wd] == py_wd
         assert cc.WEEKDAY_TOKEN_TO_PYTHON[cc.ISO_WEEKDAY_NAMES[iso_wd].lower()] == py_wd
-        assert cc.WEEKDAY_TOKEN_TO_PYTHON[cc.ISO_WEEKDAY_ABBREVIATIONS[iso_wd].lower()] == py_wd
+        assert (
+            cc.WEEKDAY_TOKEN_TO_PYTHON[cc.ISO_WEEKDAY_ABBREVIATIONS[iso_wd].lower()]
+            == py_wd
+        )
 
 
 def test_utc_iso_formats_weekmasks_bounds_schemas_and_immutability():
     assert cc.CANONICAL_UTC_NAME == "UTC"
-    assert cc.UTC_TZ is timezone.utc
-    assert cc.UNIX_EPOCH_UTC.strftime(cc.ISO_UTC_TIMESTAMP_SECONDS_FORMAT) == "1970-01-01T00:00:00Z"
+    assert cc.UTC_TZ is UTC
+    assert (
+        cc.UNIX_EPOCH_UTC.strftime(cc.ISO_UTC_TIMESTAMP_SECONDS_FORMAT)
+        == "1970-01-01T00:00:00Z"
+    )
     assert cc.UNIX_EPOCH_DATE.strftime(cc.ISO_DATE_FORMAT) == "1970-01-01"
     assert len(cc.SUPPORTED_ISO8601_FORMATS) >= 8
 
@@ -59,15 +80,23 @@ def test_utc_iso_formats_weekmasks_bounds_schemas_and_immutability():
 
     assert cc.MIN_SUPPORTED_DATE == date(1583, 1, 1)
     assert cc.MAX_SUPPORTED_DATE == date(9999, 12, 31)
-    assert cc.MIN_SUPPORTED_UTC_DATETIME < cc.UNIX_EPOCH_UTC < cc.MAX_SUPPORTED_UTC_DATETIME
+    assert (
+        cc.MIN_SUPPORTED_UTC_DATETIME
+        < cc.UNIX_EPOCH_UTC
+        < cc.MAX_SUPPORTED_UTC_DATETIME
+    )
     assert cc.CALENDAR_SCHEMA_VERSION in cc.SUPPORTED_CALENDAR_SCHEMA_VERSIONS
-    assert cc.REFERENCE_DATA_SCHEMA_VERSION in cc.SUPPORTED_REFERENCE_DATA_SCHEMA_VERSIONS
+    assert (
+        cc.REFERENCE_DATA_SCHEMA_VERSION in cc.SUPPORTED_REFERENCE_DATA_SCHEMA_VERSIONS
+    )
     assert cc.SYSTEM_CALENDAR_ALL_DAYS in cc.RESERVED_SYSTEM_CALENDAR_IDS
 
     # Every exported mapping or set in constants.py must be strictly immutable
     for name in cc.__all__:
         val = getattr(cc, name)
-        assert not isinstance(val, (list, dict, set)), f"{name} is mutable ({type(val).__name__})"
+        assert not isinstance(val, (list, dict, set)), (
+            f"{name} is mutable ({type(val).__name__})"
+        )
         if isinstance(val, Mapping):
             with pytest.raises(TypeError):
                 val["mutated"] = "bad"  # type: ignore[index]
@@ -89,4 +118,6 @@ def test_forbidden_calendar_and_dst_dependent_assumptions_are_absent():
     )
     exported = set(dir(cc))
     for bad in forbidden_substrings:
-        assert not any(bad in sym.upper() for sym in exported), f"Forbidden assumption found matching {bad!r}"
+        assert not any(bad in sym.upper() for sym in exported), (
+            f"Forbidden assumption found matching {bad!r}"
+        )

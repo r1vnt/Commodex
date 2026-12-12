@@ -1,7 +1,8 @@
 """Tests for commodex.core.calendar.settlement_calendars."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time
 
 import pytest
 
@@ -12,9 +13,7 @@ from commodex.core.calendar import (
     SettlementAnchorKind,
     SettlementCountingBasis,
     SettlementEventType,
-    SettlementLagRule,
     SettlementPaymentEvent,
-    SettlementRuleSpec,
     SettlementSchedule,
     YearMonth,
     delivery_schedule,
@@ -26,7 +25,6 @@ from commodex.core.calendar import (
     resolve_invoice_due_date,
     resolve_payment_date,
     resolve_reference_settlement_rule,
-    resolve_settlement_anchor,
 )
 from commodex.core.calendar.business_days import BusinessDayCalendar
 from commodex.core.calendar.composite_calendars import (
@@ -48,28 +46,41 @@ from commodex.core.calendar.exceptions import (
     UnconfirmedCalendarError,
     UnknownCalendarError,
 )
-from commodex.core.calendar.periods.fixings import InMemoryPricingObservationProvider, PricingObservation
-from commodex.core.calendar.reference import ReferenceLedger, ReferenceRecord, ReferenceSource
+from commodex.core.calendar.periods.fixings import (
+    InMemoryPricingObservationProvider,
+    PricingObservation,
+)
+from commodex.core.calendar.reference import (
+    ReferenceLedger,
+    ReferenceRecord,
+    ReferenceSource,
+)
 from commodex.core.calendar.registry import CalendarRegistry
 from commodex.core.calendar.serialisation import dumps, loads
 from commodex.core.calendar.types import (
     CalendarDefinition,
     CalendarOverride,
     CalendarProvenance,
-    DateRange,
     HolidayRule,
     UTCTimestamp,
     WeekMask,
 )
 from commodex.core.calendar.versioning import CalendarVersionHistory
 
+PUB_2026 = UTCTimestamp(datetime(2026, 1, 1, tzinfo=UTC))
+REC_2026 = UTCTimestamp(datetime(2026, 1, 2, tzinfo=UTC))
 
-PUB_2026 = UTCTimestamp(datetime(2026, 1, 1, tzinfo=timezone.utc))
-REC_2026 = UTCTimestamp(datetime(2026, 1, 2, tzinfo=timezone.utc))
 
-
-def _prov(status: CalendarStatus = CalendarStatus.CONFIRMED, published_at: UTCTimestamp | None = PUB_2026) -> CalendarProvenance:
-    return CalendarProvenance(source="TEST.BANK", source_id="TEST.BANK", status=status, published_at=published_at)
+def _prov(
+    status: CalendarStatus = CalendarStatus.CONFIRMED,
+    published_at: UTCTimestamp | None = PUB_2026,
+) -> CalendarProvenance:
+    return CalendarProvenance(
+        source="TEST.BANK",
+        source_id="TEST.BANK",
+        status=status,
+        published_at=published_at,
+    )
 
 
 def _bank_definition(
@@ -142,8 +153,12 @@ class TestAnchorsAndCountingConventions:
 
         # 4. DeliverySchedule also resolves end of delivery period cleanly
         feb_sched = delivery_schedule(parse_period("2027-02", convention="UK_GAS"))
-        feb_inv = resolve_invoice_due_date(feb_sched, day_of_following_month=20, payment_calendar=chaps,
-            unknown_publication="include_unpublished")
+        feb_inv = resolve_invoice_due_date(
+            feb_sched,
+            day_of_following_month=20,
+            payment_calendar=chaps,
+            unknown_publication="include_unpublished",
+        )
         # 2027-03-20 is Saturday -> Mon 2027-03-22
         assert feb_inv.scheduled_anchor_date == date(2027, 2, 28)
         assert feb_inv.due_date == date(2027, 3, 22)
@@ -243,17 +258,17 @@ class TestLatePublicationPolicy:
                 value="75.0",
                 observation_timestamp=f.observation_timestamp,
                 published_at=(
-                    UTCTimestamp(datetime(2027, 2, 1, 10, 0, tzinfo=timezone.utc))
+                    UTCTimestamp(datetime(2027, 2, 1, 10, 0, tzinfo=UTC))
                     if f.fixing_id == last_fixing.fixing_id
                     else f.observation_timestamp
                 ),
                 received_at=(
-                    UTCTimestamp(datetime(2027, 2, 1, 10, 1, tzinfo=timezone.utc))
+                    UTCTimestamp(datetime(2027, 2, 1, 10, 1, tzinfo=UTC))
                     if f.fixing_id == last_fixing.fixing_id
                     else f.observation_timestamp
                 ),
                 recorded_at=(
-                    UTCTimestamp(datetime(2027, 2, 1, 10, 1, tzinfo=timezone.utc))
+                    UTCTimestamp(datetime(2027, 2, 1, 10, 1, tzinfo=UTC))
                     if f.fixing_id == last_fixing.fixing_id
                     else f.observation_timestamp
                 ),
@@ -262,8 +277,10 @@ class TestLatePublicationPolicy:
             for f in sched.fixings
         ]
         provider = InMemoryPricingObservationProvider(observations)
-        as_of_feb2 = UTCTimestamp(datetime(2027, 2, 2, 12, 0, tzinfo=timezone.utc))
-        resolved_fixings = partition_fixing_schedule_as_of(sched, as_of=as_of_feb2, provider=provider)
+        as_of_feb2 = UTCTimestamp(datetime(2027, 2, 2, 12, 0, tzinfo=UTC))
+        resolved_fixings = partition_fixing_schedule_as_of(
+            sched, as_of=as_of_feb2, provider=provider
+        )
         bank = BusinessDayCalendar()
 
         # Default KEEP_SCHEDULED: late publication does NOT shift payment
@@ -277,7 +294,9 @@ class TestLatePublicationPolicy:
         assert ev_scheduled.effective_anchor_date == date(2027, 1, 29)
         assert ev_scheduled.publication_date == date(2027, 2, 1)
         assert ev_scheduled.shifted_by_late_publication is False
-        assert ev_scheduled.due_date == date(2027, 2, 2)  # Mon Feb 1 (+1), Tue Feb 2 (+2)
+        assert ev_scheduled.due_date == date(
+            2027, 2, 2
+        )  # Mon Feb 1 (+1), Tue Feb 2 (+2)
         assert any("did not move payment anchor" in w for w in ev_scheduled.warnings)
 
         # Explicit contract term DEFER_TO_PUBLICATION shifts anchor to Mon 2027-02-01 -> Wed 2027-02-03
@@ -300,8 +319,10 @@ class TestLatePublicationPolicy:
             calendar=BusinessDayCalendar(),
         )
         provider = InMemoryPricingObservationProvider(())
-        as_of_feb2 = UTCTimestamp(datetime(2027, 2, 2, 12, 0, tzinfo=timezone.utc))
-        resolved_fixings = partition_fixing_schedule_as_of(sched, as_of=as_of_feb2, provider=provider)
+        as_of_feb2 = UTCTimestamp(datetime(2027, 2, 2, 12, 0, tzinfo=UTC))
+        resolved_fixings = partition_fixing_schedule_as_of(
+            sched, as_of=as_of_feb2, provider=provider
+        )
         with pytest.raises(HistoricalDataUnavailableError):
             resolve_final_cash_settlement(
                 resolved_fixings,
@@ -313,23 +334,37 @@ class TestLatePublicationPolicy:
 
 class TestPaymentCalendarsAndHistoricalResolution:
     def test_payment_calendar_differs_from_trading_and_supports_joint_calendars(self):
-        trading_cal = _bank_definition("ICE.TRADING", calendar_type=CalendarType.TRADING)
+        trading_cal = _bank_definition(
+            "ICE.TRADING", calendar_type=CalendarType.TRADING
+        )
         with pytest.raises(InvalidCalendarError):
-            resolve_final_cash_settlement(date(2027, 5, 28), payment_calendar=trading_cal)
+            resolve_final_cash_settlement(
+                date(2027, 5, 28), payment_calendar=trading_cal
+            )
 
         # Joint USD (Memorial Day May 31) + GBP (Spring Bank Holiday May 31) vs US Juneteenth / UK holiday
-        usd_fedwire = BusinessDayCalendar(holidays=frozenset({date(2027, 5, 31), date(2027, 6, 18)}))
-        gbp_chaps = BusinessDayCalendar(holidays=frozenset({date(2027, 5, 31), date(2027, 6, 7)}))
+        usd_fedwire = BusinessDayCalendar(
+            holidays=frozenset({date(2027, 5, 31), date(2027, 6, 18)})
+        )
+        gbp_chaps = BusinessDayCalendar(
+            holidays=frozenset({date(2027, 5, 31), date(2027, 6, 7)})
+        )
         joint = combine_settlement_calendars(
             "SETTLE.USD+GBP",
             (
-                CalendarComponent("BANK.USD", "1", usd_fedwire, settlement_method="is_business_day"),
-                CalendarComponent("BANK.GBP", "1", gbp_chaps, settlement_method="is_business_day"),
+                CalendarComponent(
+                    "BANK.USD", "1", usd_fedwire, settlement_method="is_business_day"
+                ),
+                CalendarComponent(
+                    "BANK.GBP", "1", gbp_chaps, settlement_method="is_business_day"
+                ),
             ),
             date_basis=CalendarDateBasis("UTC"),
         )
         # Anchor Fri 2027-06-04: Mon Jun 7 is GBP closed (+0), Tue Jun 8 (+1), Wed Jun 9 (+2)
-        ev = resolve_final_cash_settlement(date(2027, 6, 4), settlement_business_days=2, payment_calendar=joint)
+        ev = resolve_final_cash_settlement(
+            date(2027, 6, 4), settlement_business_days=2, payment_calendar=joint
+        )
         assert ev.payment_calendar_id == "SETTLE.USD+GBP"
         assert ev.due_date == date(2027, 6, 9)
 
@@ -344,8 +379,8 @@ class TestPaymentCalendarsAndHistoricalResolution:
 
     def test_historical_registry_and_version_history_enforce_as_of_and_projection(self):
         registry = CalendarRegistry()
-        cutoff_early = UTCTimestamp(datetime(2026, 6, 1, tzinfo=timezone.utc))
-        ann_sep = UTCTimestamp(datetime(2026, 9, 1, tzinfo=timezone.utc))
+        cutoff_early = UTCTimestamp(datetime(2026, 6, 1, tzinfo=UTC))
+        ann_sep = UTCTimestamp(datetime(2026, 9, 1, tzinfo=UTC))
 
         base_def = _bank_definition(
             "BANK.CLEARING.EUR",
@@ -376,7 +411,7 @@ class TestPaymentCalendarsAndHistoricalResolution:
             settlement_business_days=2,
             registry=registry,
             calendar_id="BANK.CLEARING.EUR",
-            as_of=UTCTimestamp(datetime(2026, 10, 1, tzinfo=timezone.utc)),
+            as_of=UTCTimestamp(datetime(2026, 10, 1, tzinfo=UTC)),
         )
         assert late_ev.due_date == date(2027, 5, 5)
 
@@ -384,7 +419,9 @@ class TestPaymentCalendarsAndHistoricalResolution:
         proj_def = _bank_definition("BANK.PROJ", status=CalendarStatus.PROJECTED)
         with pytest.raises(UnconfirmedCalendarError):
             resolve_final_cash_settlement(date(2027, 4, 30), payment_calendar=proj_def)
-        proj_ev = resolve_final_cash_settlement(date(2027, 4, 30), payment_calendar=proj_def, allow_projected=True)
+        proj_ev = resolve_final_cash_settlement(
+            date(2027, 4, 30), payment_calendar=proj_def, allow_projected=True
+        )
         assert proj_ev.is_projected is True
 
         # Version history with recorded_as_of
@@ -401,7 +438,7 @@ class TestPaymentCalendarsAndHistoricalResolution:
                     version="v2",
                     published_at=ann_sep,
                 ),
-                recorded_at=datetime(2026, 9, 2, tzinfo=timezone.utc),
+                recorded_at=datetime(2026, 9, 2, tzinfo=UTC),
             )
         )
         hist_early = resolve_final_cash_settlement(
@@ -414,7 +451,7 @@ class TestPaymentCalendarsAndHistoricalResolution:
             date(2027, 4, 30),
             settlement_business_days=2,
             payment_calendar=history,
-            as_of=datetime(2026, 10, 1, tzinfo=timezone.utc),
+            as_of=datetime(2026, 10, 1, tzinfo=UTC),
         )
         assert hist_early.due_date == date(2027, 5, 4)
         assert hist_late.due_date == date(2027, 5, 5)
@@ -456,7 +493,7 @@ class TestPaymentCalendarsAndHistoricalResolution:
             anchor=YearMonth(2027, 1),
             ledger=ledger,
             registry=registry,
-            as_of=UTCTimestamp(datetime(2026, 6, 1, tzinfo=timezone.utc)),
+            as_of=UTCTimestamp(datetime(2026, 6, 1, tzinfo=UTC)),
         )
         assert isinstance(ref_calc.value, SettlementPaymentEvent)
         # 5 settlement business days after Sun 2027-01-31 -> Feb 1,2,3,4,5 (Fri Feb 5)
@@ -465,7 +502,9 @@ class TestPaymentCalendarsAndHistoricalResolution:
         # Periodic swap schedule across Q1 2027 fixing schedules
         target2 = BusinessDayCalendar()
         fix_q1 = [
-            generate_monthly_fixing_schedule(YearMonth(2027, m), benchmark_id="ICIS.TTF.DAY_AHEAD")
+            generate_monthly_fixing_schedule(
+                YearMonth(2027, m), benchmark_id="ICIS.TTF.DAY_AHEAD"
+            )
             for m in (1, 2, 3)
         ]
         swap_sched = generate_periodic_swap_settlement_schedule(
@@ -477,16 +516,28 @@ class TestPaymentCalendarsAndHistoricalResolution:
         )
         assert isinstance(swap_sched, SettlementSchedule)
         assert len(swap_sched.events) == 3
-        assert all(ev.event_type == SettlementEventType.PERIODIC_SWAP_PAYMENT for ev in swap_sched.events)
-        assert swap_sched.due_dates == (date(2027, 2, 2), date(2027, 3, 2), date(2027, 4, 2))
+        assert all(
+            ev.event_type == SettlementEventType.PERIODIC_SWAP_PAYMENT
+            for ev in swap_sched.events
+        )
+        assert swap_sched.due_dates == (
+            date(2027, 2, 2),
+            date(2027, 3, 2),
+            date(2027, 4, 2),
+        )
         assert len(swap_sched.due_between(date(2027, 2, 1), date(2027, 3, 31))) == 2
 
         # Serialisation roundtrip
         roundtrip = loads(dumps(swap_sched))
         assert roundtrip.due_dates == swap_sched.due_dates
-        assert loads(dumps(SettlementAnchor(SettlementAnchorKind.TRADE_DATE, date(2027, 1, 4)))).scheduled_date == date(2027, 1, 4)
+        assert loads(
+            dumps(SettlementAnchor(SettlementAnchorKind.TRADE_DATE, date(2027, 1, 4)))
+        ).scheduled_date == date(2027, 1, 4)
 
     def test_lazy_package_exports(self):
         assert cal_pkg.resolve_payment_date is resolve_payment_date
         assert cal_pkg.resolve_invoice_due_date is resolve_invoice_due_date
-        assert cal_pkg.generate_periodic_swap_settlement_schedule is generate_periodic_swap_settlement_schedule
+        assert (
+            cal_pkg.generate_periodic_swap_settlement_schedule
+            is generate_periodic_swap_settlement_schedule
+        )

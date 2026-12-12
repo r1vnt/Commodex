@@ -77,7 +77,7 @@ def run_cli(argv: list[str] | None = None, *, stdout: Any = None, stderr: Any = 
     args = parser.parse_args(argv)
 
     try:
-        import commodex.units as u
+        import commodex.core.units as u
         from commodex.core.units.identifiers import resolve_identifier
         from commodex.core.units.introspection import explain_conversion, inspect_conversion_route
         from commodex.core.units.precision import format_ieee754

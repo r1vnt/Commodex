@@ -1,12 +1,11 @@
 """LME-style irregular, daily, weekly Wednesday, and third-Wednesday monthly prompt engine."""
+
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from threading import RLock
-from types import MappingProxyType
 from typing import Any
 
 from .. import adjustments as adj
@@ -19,6 +18,7 @@ from ..exceptions import (
     InvalidPromptDateError,
     InvalidPromptHorizonError,
     PromptDateUnavailableError,
+    UnknownCycleError,
 )
 from ..prompts.enums import LMEPromptType
 from ..tenors import PromptDateTenor
@@ -39,17 +39,25 @@ class PromptOverrideNotice:
 
     def __post_init__(self) -> None:
         if type(self.prompt_date) is not date:
-            raise InvalidPromptDateError("PromptOverrideNotice.prompt_date must be exact date.")
+            raise InvalidPromptDateError(
+                "PromptOverrideNotice.prompt_date must be exact date."
+            )
         act = str(self.action).strip().lower()
         if act not in {"exclude", "retain", "move"}:
-            raise InvalidPromptDateError(f"PromptOverrideNotice action must be exclude/retain/move, got {self.action!r}.")
+            raise InvalidPromptDateError(
+                f"PromptOverrideNotice action must be exclude/retain/move, got {self.action!r}."
+            )
         object.__setattr__(self, "action", act)
         if act == "move":
             if type(self.replacement_date) is not date:
                 raise InvalidPromptDateError("action='move' requires replacement_date.")
         elif self.replacement_date is not None:
-            raise InvalidPromptDateError("replacement_date only applies to action='move'.")
-        if self.published_at is not None and not isinstance(self.published_at, UTCTimestamp):
+            raise InvalidPromptDateError(
+                "replacement_date only applies to action='move'."
+            )
+        if self.published_at is not None and not isinstance(
+            self.published_at, UTCTimestamp
+        ):
             object.__setattr__(self, "published_at", UTCTimestamp(self.published_at))
         object.__setattr__(self, "status", CalendarStatus.from_wire(self.status))
 
@@ -78,15 +86,28 @@ class LMEPromptConfig:
 
     def __post_init__(self) -> None:
         if type(self.product_id) is not str or not self.product_id.strip():
-            raise InvalidPromptHorizonError("LMEPromptConfig.product_id must be non-empty.")
-        for label in ("cash_lag_days", "tom_lag_days", "rolling_3m_months", "daily_horizon_months", "weekly_horizon_months", "max_horizon_months"):
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.product_id must be non-empty."
+            )
+        for label in (
+            "cash_lag_days",
+            "tom_lag_days",
+            "rolling_3m_months",
+            "daily_horizon_months",
+            "weekly_horizon_months",
+            "max_horizon_months",
+        ):
             v = getattr(self, label)
             if type(v) is not int or v < 0:
-                raise InvalidPromptHorizonError(f"LMEPromptConfig.{label} must be non-negative int.")
+                raise InvalidPromptHorizonError(
+                    f"LMEPromptConfig.{label} must be non-negative int."
+                )
         if self.max_horizon_months == 0:
             raise InvalidPromptHorizonError("max_horizon_months must be positive.")
         if self.daily_horizon_months > self.max_horizon_months:
-            raise InvalidPromptHorizonError("daily_horizon_months cannot exceed max_horizon_months.")
+            raise InvalidPromptHorizonError(
+                "daily_horizon_months cannot exceed max_horizon_months."
+            )
         ovs = tuple(self.overrides)
         # Validate same-date exclusion vs retention conflict
         by_date: dict[date, set[str]] = {}
@@ -115,7 +136,9 @@ DEFAULT_LME_CONFIGS: dict[str, LMEPromptConfig] = {
     "LME.PB": LMEPromptConfig("LME.PB", max_horizon_months=63),
     "LME.TIN": LMEPromptConfig("LME.TIN", max_horizon_months=15),
     "LME.SN": LMEPromptConfig("LME.SN", max_horizon_months=15),
-    "LME.ALUMINIUM_ALLOY": LMEPromptConfig("LME.ALUMINIUM_ALLOY", max_horizon_months=27),
+    "LME.ALUMINIUM_ALLOY": LMEPromptConfig(
+        "LME.ALUMINIUM_ALLOY", max_horizon_months=27
+    ),
     "LME.NASAAC": LMEPromptConfig("LME.NASAAC", max_horizon_months=27),
     "LME.COBALT": LMEPromptConfig("LME.COBALT", max_horizon_months=15),
 }
@@ -124,7 +147,9 @@ _LME_BD_INDEX_CACHE: OrderedDict[tuple[Any, ...], tuple[date, ...]] = OrderedDic
 _LME_BD_INDEX_LOCK = RLock()
 
 
-def _resolve_config(product_id: str | None, config: LMEPromptConfig | None, cycle: Any = None) -> LMEPromptConfig:
+def _resolve_config(
+    product_id: str | None, config: LMEPromptConfig | None, cycle: Any = None
+) -> LMEPromptConfig:
     if config is not None:
         if not isinstance(config, LMEPromptConfig):
             raise InvalidPromptDateError("Expected LMEPromptConfig.")
@@ -148,6 +173,7 @@ def _resolve_config(product_id: str | None, config: LMEPromptConfig | None, cycl
         # Try registry cycle if defined
         try:
             from .base import get_contract_cycle
+
             cyc = get_contract_cycle(product=product_id)
             if cyc.maximum_prompt_months is not None:
                 return LMEPromptConfig(
@@ -159,10 +185,12 @@ def _resolve_config(product_id: str | None, config: LMEPromptConfig | None, cycl
                     version=cyc.version,
                     provenance=cyc.provenance,
                 )
-        except Exception:
-            pass
+        except UnknownCycleError:
+            return LMEPromptConfig(product_id=key, max_horizon_months=27)
         return LMEPromptConfig(product_id=key, max_horizon_months=27)
-    raise InvalidPromptHorizonError("Supply an explicit LMEPromptConfig or product_id; do not hardcode a universal horizon.")
+    raise InvalidPromptHorizonError(
+        "Supply an explicit LMEPromptConfig or product_id; do not hardcode a universal horizon."
+    )
 
 
 def _check_date(value: Any, label: str = "reference_date") -> date:
@@ -171,10 +199,17 @@ def _check_date(value: Any, label: str = "reference_date") -> date:
     return value
 
 
-def _visible_overrides(config: LMEPromptConfig, as_of: datetime | UTCTimestamp | None) -> tuple[PromptOverrideNotice, ...]:
-    cutoff = None if as_of is None else (as_of if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of))
+def _visible_overrides(
+    config: LMEPromptConfig, as_of: datetime | UTCTimestamp | None
+) -> tuple[PromptOverrideNotice, ...]:
+    cutoff = (
+        None
+        if as_of is None
+        else (as_of if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of))
+    )
     visible = tuple(
-        ov for ov in config.overrides
+        ov
+        for ov in config.overrides
         if (cutoff is None or ov.published_at is None or ov.published_at <= cutoff)
         and ov.status != CalendarStatus.WITHDRAWN
     )
@@ -183,11 +218,15 @@ def _visible_overrides(config: LMEPromptConfig, as_of: datetime | UTCTimestamp |
         by_date.setdefault(ov.prompt_date, set()).add(ov.action)
     for d, acts in by_date.items():
         if "exclude" in acts and "retain" in acts:
-            raise ConflictingPromptOverrideError(f"Conflicting prompt overrides at {d.isoformat()}.", requested_date=d)
+            raise ConflictingPromptOverrideError(
+                f"Conflicting prompt overrides at {d.isoformat()}.", requested_date=d
+            )
     return visible
 
 
-def _adj_options(calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | None) -> dict[str, Any]:
+def _adj_options(
+    calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | None
+) -> dict[str, Any]:
     opts: dict[str, Any] = {}
     if registry is not None:
         opts["registry"] = registry
@@ -202,7 +241,9 @@ def _adj_options(calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | 
     return opts
 
 
-def _is_good_business_day(day: date, calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | None) -> bool:
+def _is_good_business_day(
+    day: date, calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | None
+) -> bool:
     opts = _adj_options(calendar, registry, as_of)
     if opts:
         res = bd.is_business_day(day, **opts)
@@ -223,11 +264,19 @@ def adjust_lme_prompt_date(
 ) -> date:
     """Adjust a nominal LME prompt date respecting business days and special prompt notices."""
     d = _check_date(nominal_date, "nominal_date")
-    cfg = _resolve_config(product_id, config, cycle) if (config or product_id or cycle) else LMEPromptConfig("LME.GENERIC", max_horizon_months=27)
+    cfg = (
+        _resolve_config(product_id, config, cycle)
+        if (config or product_id or cycle)
+        else LMEPromptConfig("LME.GENERIC", max_horizon_months=27)
+    )
     overrides = _visible_overrides(cfg, as_of)
 
     for ov in overrides:
-        if ov.prompt_date == d and ov.action == "move" and ov.replacement_date is not None:
+        if (
+            ov.prompt_date == d
+            and ov.action == "move"
+            and ov.replacement_date is not None
+        ):
             return ov.replacement_date
     for ov in overrides:
         if ov.prompt_date == d and ov.action == "retain":
@@ -261,7 +310,9 @@ def adjust_lme_prompt_date(
             cand = d - timedelta(days=offset)
             if cand.month == d.month and _eligible(cand):
                 return cand
-    raise PromptDateUnavailableError(f"Cannot find valid LME prompt date near {d.isoformat()}.")
+    raise PromptDateUnavailableError(
+        f"Cannot find valid LME prompt date near {d.isoformat()}."
+    )
 
 
 def resolve_cash_prompt(
@@ -280,7 +331,14 @@ def resolve_cash_prompt(
     opts = _adj_options(calendar, registry, as_of)
     shifted = bd.add_business_days(ref, cfg.cash_lag_days, **opts)
     target = shifted.value if hasattr(shifted, "value") else shifted
-    final_d = adjust_lme_prompt_date(target, calendar=calendar, registry=registry, as_of=as_of, convention="following", config=cfg)
+    final_d = adjust_lme_prompt_date(
+        target,
+        calendar=calendar,
+        registry=registry,
+        as_of=as_of,
+        convention="following",
+        config=cfg,
+    )
     return PromptDateTenor(
         prompt_date=final_d,
         prompt_type=LMEPromptType.CASH,
@@ -309,7 +367,14 @@ def resolve_tom_prompt(
     opts = _adj_options(calendar, registry, as_of)
     shifted = bd.add_business_days(ref, cfg.tom_lag_days, **opts)
     target = shifted.value if hasattr(shifted, "value") else shifted
-    final_d = adjust_lme_prompt_date(target, calendar=calendar, registry=registry, as_of=as_of, convention="following", config=cfg)
+    final_d = adjust_lme_prompt_date(
+        target,
+        calendar=calendar,
+        registry=registry,
+        as_of=as_of,
+        convention="following",
+        config=cfg,
+    )
     return PromptDateTenor(
         prompt_date=final_d,
         prompt_type=LMEPromptType.TOM,
@@ -339,12 +404,18 @@ def resolve_rolling_prompt(
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
     if type(months) is not int or months < 0:
-        raise InvalidPromptHorizonError("Rolling prompt months must be a non-negative integer.")
+        raise InvalidPromptHorizonError(
+            "Rolling prompt months must be a non-negative integer."
+        )
     if months > cfg.max_horizon_months:
         raise InvalidPromptHorizonError(
             f"Rolling prompt {months}M exceeds maximum horizon {cfg.max_horizon_months}M for {cfg.product_id}."
         )
-    nominal = _check_date(target_date, "target_date") if target_date is not None else cd.add_months(ref, months, end_of_month="clamp")
+    nominal = (
+        _check_date(target_date, "target_date")
+        if target_date is not None
+        else cd.add_months(ref, months, end_of_month="clamp")
+    )
     final_d = adjust_lme_prompt_date(
         nominal,
         calendar=calendar,
@@ -353,7 +424,11 @@ def resolve_rolling_prompt(
         convention=cfg.three_month_convention,
         config=cfg,
     )
-    ptype = LMEPromptType.ROLLING_3M if months == 3 and target_date is None else LMEPromptType.ROLLING_MONTHS
+    ptype = (
+        LMEPromptType.ROLLING_3M
+        if months == 3 and target_date is None
+        else LMEPromptType.ROLLING_MONTHS
+    )
     code = rolling_code or f"{months}M"
     return PromptDateTenor(
         prompt_date=final_d,
@@ -391,10 +466,30 @@ def resolve_three_month_prompt(
     )
 
 
-def _cached_business_range(start: date, end: date, calendar: Any, registry: Any, as_of: Any) -> tuple[date, ...]:
-    cal_id = calendar if isinstance(calendar, str) else getattr(calendar, "calendar_id", id(calendar))
-    as_of_key = None if as_of is None else (as_of.isoformat() if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of).isoformat())
-    key = (start, end, cal_id, id(registry) if registry is not None else None, as_of_key)
+def _cached_business_range(
+    start: date, end: date, calendar: Any, registry: Any, as_of: Any
+) -> tuple[date, ...]:
+    cal_id = (
+        calendar
+        if isinstance(calendar, str)
+        else getattr(calendar, "calendar_id", id(calendar))
+    )
+    as_of_key = (
+        None
+        if as_of is None
+        else (
+            as_of.isoformat()
+            if isinstance(as_of, UTCTimestamp)
+            else UTCTimestamp(as_of).isoformat()
+        )
+    )
+    key = (
+        start,
+        end,
+        cal_id,
+        id(registry) if registry is not None else None,
+        as_of_key,
+    )
     with _LME_BD_INDEX_LOCK:
         hit = _LME_BD_INDEX_CACHE.get(key)
         if hit is not None:
@@ -423,14 +518,33 @@ def generate_daily_prompts(
     """Generate consecutive daily business prompts from Cash through ``daily_horizon_months`` (~3M)."""
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
-    start_p = resolve_cash_prompt(ref, calendar=calendar, registry=registry, as_of=as_of, config=cfg).prompt_date
-    limit_d = end_date if end_date is not None else resolve_rolling_prompt(
-        ref, months=cfg.daily_horizon_months, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    start_p = resolve_cash_prompt(
+        ref, calendar=calendar, registry=registry, as_of=as_of, config=cfg
     ).prompt_date
+    limit_d = (
+        end_date
+        if end_date is not None
+        else resolve_rolling_prompt(
+            ref,
+            months=cfg.daily_horizon_months,
+            calendar=calendar,
+            registry=registry,
+            as_of=as_of,
+            config=cfg,
+        ).prompt_date
+    )
     overrides = _visible_overrides(cfg, as_of)
     excluded = {ov.prompt_date for ov in overrides if ov.action == "exclude"}
-    retained = {ov.prompt_date for ov in overrides if ov.action == "retain" and start_p <= ov.prompt_date <= limit_d}
-    base_days = set(_cached_business_range(start_p, limit_d + timedelta(days=1), calendar, registry, as_of))
+    retained = {
+        ov.prompt_date
+        for ov in overrides
+        if ov.action == "retain" and start_p <= ov.prompt_date <= limit_d
+    }
+    base_days = set(
+        _cached_business_range(
+            start_p, limit_d + timedelta(days=1), calendar, registry, as_of
+        )
+    )
     valid_days = sorted((base_days - excluded) | retained)
     return tuple(
         PromptDateTenor(
@@ -460,18 +574,44 @@ def generate_weekly_prompts(
     """Generate weekly Wednesday prompts between 3M and 6M."""
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
-    s_d = start_date if start_date is not None else resolve_rolling_prompt(
-        ref, months=cfg.daily_horizon_months, calendar=calendar, registry=registry, as_of=as_of, config=cfg
-    ).prompt_date + timedelta(days=1)
-    e_d = end_date if end_date is not None else resolve_rolling_prompt(
-        ref, months=cfg.weekly_horizon_months, calendar=calendar, registry=registry, as_of=as_of, config=cfg
-    ).prompt_date
+    s_d = (
+        start_date
+        if start_date is not None
+        else resolve_rolling_prompt(
+            ref,
+            months=cfg.daily_horizon_months,
+            calendar=calendar,
+            registry=registry,
+            as_of=as_of,
+            config=cfg,
+        ).prompt_date
+        + timedelta(days=1)
+    )
+    e_d = (
+        end_date
+        if end_date is not None
+        else resolve_rolling_prompt(
+            ref,
+            months=cfg.weekly_horizon_months,
+            calendar=calendar,
+            registry=registry,
+            as_of=as_of,
+            config=cfg,
+        ).prompt_date
+    )
     offset = (cfg.weekly_weekday - s_d.weekday()) % 7
     cur = s_d + timedelta(days=offset)
     seen: set[date] = set()
     out: list[PromptDateTenor] = []
     while cur <= e_d:
-        eff = adjust_lme_prompt_date(cur, calendar=calendar, registry=registry, as_of=as_of, convention=cfg.prompt_convention, config=cfg)
+        eff = adjust_lme_prompt_date(
+            cur,
+            calendar=calendar,
+            registry=registry,
+            as_of=as_of,
+            convention=cfg.prompt_convention,
+            config=cfg,
+        )
         if eff not in seen:
             seen.add(eff)
             out.append(
@@ -503,17 +643,30 @@ def generate_monthly_prompts(
     """Generate third-Wednesday monthly prompts up to ``max_horizon_months``."""
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
-    lo_m = cfg.weekly_horizon_months + 1 if start_month_offset is None else start_month_offset
+    lo_m = (
+        cfg.weekly_horizon_months + 1
+        if start_month_offset is None
+        else start_month_offset
+    )
     hi_m = cfg.max_horizon_months if end_month_offset is None else end_month_offset
     if hi_m > cfg.max_horizon_months:
-        raise InvalidPromptHorizonError(f"Requested monthly prompt horizon {hi_m}M exceeds {cfg.max_horizon_months}M for {cfg.product_id}.")
+        raise InvalidPromptHorizonError(
+            f"Requested monthly prompt horizon {hi_m}M exceeds {cfg.max_horizon_months}M for {cfg.product_id}."
+        )
     base_ym = YearMonth.from_date(ref)
     seen: set[date] = set()
     out: list[PromptDateTenor] = []
     for k in range(lo_m, hi_m + 1):
         ym = base_ym.offset(k)
         third_wed = ord_mod.nth_weekday(ym, 2, 3)  # Wednesday=2, 3rd occurrence
-        eff = adjust_lme_prompt_date(third_wed, calendar=calendar, registry=registry, as_of=as_of, convention=cfg.prompt_convention, config=cfg)
+        eff = adjust_lme_prompt_date(
+            third_wed,
+            calendar=calendar,
+            registry=registry,
+            as_of=as_of,
+            convention=cfg.prompt_convention,
+            config=cfg,
+        )
         if eff not in seen:
             seen.add(eff)
             out.append(
@@ -544,12 +697,27 @@ def generate_lme_prompt_curve(
     cfg = _resolve_config(product_id, config, cycle)
     if max_months is not None:
         if max_months > cfg.max_horizon_months:
-            raise InvalidPromptHorizonError(f"Requested horizon {max_months}M exceeds max {cfg.max_horizon_months}M.")
-        cfg = replace(cfg, max_horizon_months=max_months, weekly_horizon_months=min(cfg.weekly_horizon_months, max_months), daily_horizon_months=min(cfg.daily_horizon_months, max_months))
-    tom = resolve_tom_prompt(reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg)
-    daily = generate_daily_prompts(reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg)
-    weekly = generate_weekly_prompts(reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg)
-    monthly = generate_monthly_prompts(reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg)
+            raise InvalidPromptHorizonError(
+                f"Requested horizon {max_months}M exceeds max {cfg.max_horizon_months}M."
+            )
+        cfg = replace(
+            cfg,
+            max_horizon_months=max_months,
+            weekly_horizon_months=min(cfg.weekly_horizon_months, max_months),
+            daily_horizon_months=min(cfg.daily_horizon_months, max_months),
+        )
+    tom = resolve_tom_prompt(
+        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    )
+    daily = generate_daily_prompts(
+        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    )
+    weekly = generate_weekly_prompts(
+        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    )
+    monthly = generate_monthly_prompts(
+        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    )
     # Deduplicate overlapping boundary dates preferring finer granularity
     by_date: dict[date, PromptDateTenor] = {}
     for item in (tom, *daily, *weekly, *monthly):
@@ -559,14 +727,27 @@ def generate_lme_prompt_curve(
 
 
 def get_eligible_prompt_dates(reference_date: date, **options) -> tuple[date, ...]:
-    return tuple(p.prompt_date for p in generate_lme_prompt_curve(reference_date, **options))
+    return tuple(
+        p.prompt_date for p in generate_lme_prompt_curve(reference_date, **options)
+    )
 
 
-def get_tradeable_prompt_dates(reference_date: date, *, calendar: Any = None, registry: Any = None, as_of: Any = None, **options) -> tuple[date, ...]:
-    all_dates = get_eligible_prompt_dates(reference_date, calendar=calendar, registry=registry, as_of=as_of, **options)
+def get_tradeable_prompt_dates(
+    reference_date: date,
+    *,
+    calendar: Any = None,
+    registry: Any = None,
+    as_of: Any = None,
+    **options,
+) -> tuple[date, ...]:
+    all_dates = get_eligible_prompt_dates(
+        reference_date, calendar=calendar, registry=registry, as_of=as_of, **options
+    )
     if calendar is None and registry is None:
         return all_dates
-    return tuple(d for d in all_dates if _is_good_business_day(d, calendar, registry, as_of))
+    return tuple(
+        d for d in all_dates if _is_good_business_day(d, calendar, registry, as_of)
+    )
 
 
 def is_valid_lme_prompt(prompt_date: date, reference_date: date, **options) -> bool:
@@ -574,13 +755,26 @@ def is_valid_lme_prompt(prompt_date: date, reference_date: date, **options) -> b
     return d in set(get_eligible_prompt_dates(reference_date, **options))
 
 
-def get_prompt_horizon(reference_date: date, *, product_id: str | None = None, config: LMEPromptConfig | None = None, cycle: Any = None) -> tuple[date, date]:
+def get_prompt_horizon(
+    reference_date: date,
+    *,
+    product_id: str | None = None,
+    config: LMEPromptConfig | None = None,
+    cycle: Any = None,
+) -> tuple[date, date]:
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
     return (ref, cd.add_months(ref, cfg.max_horizon_months, end_of_month="clamp"))
 
 
-def get_prompt_bucket(prompt_date: date, reference_date: date, *, product_id: str | None = None, config: LMEPromptConfig | None = None, cycle: Any = None) -> LMEPromptType:
+def get_prompt_bucket(
+    prompt_date: date,
+    reference_date: date,
+    *,
+    product_id: str | None = None,
+    config: LMEPromptConfig | None = None,
+    cycle: Any = None,
+) -> LMEPromptType:
     d = _check_date(prompt_date, "prompt_date")
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
@@ -588,17 +782,23 @@ def get_prompt_bucket(prompt_date: date, reference_date: date, *, product_id: st
     d6 = cd.add_months(ref, cfg.weekly_horizon_months, end_of_month="clamp")
     dmax = cd.add_months(ref, cfg.max_horizon_months, end_of_month="clamp")
     if d <= ref:
-        raise InvalidPromptDateError("Prompt date must follow reference_date for forward bucket classification.")
+        raise InvalidPromptDateError(
+            "Prompt date must follow reference_date for forward bucket classification."
+        )
     if d <= d3:
         return LMEPromptType.DAILY
     if d <= d6:
         return LMEPromptType.WEEKLY
     if d <= dmax:
         return LMEPromptType.MONTHLY
-    raise InvalidPromptHorizonError(f"Prompt date {d.isoformat()} exceeds {cfg.max_horizon_months}M horizon.")
+    raise InvalidPromptHorizonError(
+        f"Prompt date {d.isoformat()} exceeds {cfg.max_horizon_months}M horizon."
+    )
 
 
-def resolve_prompt_override(prompt_date: date, *, config: LMEPromptConfig, as_of: Any = None) -> PromptOverrideNotice | None:
+def resolve_prompt_override(
+    prompt_date: date, *, config: LMEPromptConfig, as_of: Any = None
+) -> PromptOverrideNotice | None:
     d = _check_date(prompt_date, "prompt_date")
     for ov in _visible_overrides(config, as_of):
         if ov.prompt_date == d:
@@ -621,7 +821,9 @@ def explain_lme_prompt(
     ref = _check_date(reference_date)
     cfg = _resolve_config(product_id, config, cycle)
     ov = resolve_prompt_override(d, config=cfg, as_of=as_of)
-    valid = is_valid_lme_prompt(d, ref, calendar=calendar, registry=registry, as_of=as_of, config=cfg)
+    valid = is_valid_lme_prompt(
+        d, ref, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+    )
     bucket = None
     if valid and d > ref:
         try:
@@ -636,7 +838,13 @@ def explain_lme_prompt(
         "bucket": bucket,
         "override": ov,
         "max_horizon_months": cfg.max_horizon_months,
-        "as_of": None if as_of is None else (as_of.isoformat() if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of).isoformat()),
+        "as_of": None
+        if as_of is None
+        else (
+            as_of.isoformat()
+            if isinstance(as_of, UTCTimestamp)
+            else UTCTimestamp(as_of).isoformat()
+        ),
     }
 
 

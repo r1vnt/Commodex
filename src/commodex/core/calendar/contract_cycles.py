@@ -1,4 +1,5 @@
 """Public interface for product-specific contract listing cycles, chains, LME prompts, and history."""
+
 from __future__ import annotations
 
 from .cycles.base import (
@@ -76,7 +77,6 @@ from .cycles.irregular import (
     explain_lme_prompt,
     generate_daily_prompts,
     generate_lme_prompt_curve,
-    generate_lme_prompt_curve as generate_lme_prompts,
     generate_monthly_prompts,
     generate_weekly_prompts,
     get_eligible_prompt_dates,
@@ -89,6 +89,9 @@ from .cycles.irregular import (
     resolve_rolling_prompt,
     resolve_three_month_prompt,
     resolve_tom_prompt,
+)
+from .cycles.irregular import (
+    generate_lme_prompt_curve as generate_lme_prompts,
 )
 from .cycles.listing_rules import (
     AnnualCycleRule,
@@ -115,6 +118,7 @@ from .cycles.listing_rules import (
 )
 
 __all__ = (
+    "DEFAULT_LME_CONFIGS",
     "AnnualCycleRule",
     "AnnualListingEventRule",
     "ConditionalListingRule",
@@ -126,7 +130,6 @@ __all__ = (
     "ContractListing",
     "ContractSelectionPolicy",
     "CycleType",
-    "DEFAULT_LME_CONFIGS",
     "DeferredListingRule",
     "DelistingRule",
     "EligibleMonthRule",

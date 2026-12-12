@@ -1,0 +1,30 @@
+name: Calendar optional backend compatibility
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  adapters:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [absent, holidays, exchange-calendars, pandas-market-calendars, all]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install ".[dev]"
+      - if: matrix.backend == 'holidays' || matrix.backend == 'all'
+        run: python -m pip install holidays==0.109 python-dateutil==2.9.0.post0
+      - if: matrix.backend == 'exchange-calendars' || matrix.backend == 'all'
+        run: python -m pip install exchange-calendars==4.13.4 python-dateutil==2.9.0.post0
+      - if: matrix.backend == 'pandas-market-calendars' || matrix.backend == 'all'
+        run: python -m pip install pandas-market-calendars==5.7.1 holidays==0.109 python-dateutil==2.9.0.post0
+      - run: python -m pip check
+      - run: python -B -m pytest -q tests/core/calendar/test_optional_calendar_backends.py tests/core/calendar/test_units_and_adapters_integration.py --junitxml=artifacts/backend-tests.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: calendar-backend-${{ matrix.backend }}
+          path: artifacts/backend-tests.xml

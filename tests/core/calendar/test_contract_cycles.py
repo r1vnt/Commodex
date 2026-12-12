@@ -1,12 +1,12 @@
 """Comprehensive unit tests for commodex.core.calendar.contract_cycles and cycles subpackage."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 
 from commodex.core.calendar.contract_cycles import (
-    AnnualCycleRule,
     ConditionalListingRule,
     ConsecutiveMonthRule,
     ContractCycle,
@@ -19,32 +19,26 @@ from commodex.core.calendar.contract_cycles import (
     EligibleMonthRule,
     ExclusionRule,
     ExplicitListingRule,
-    FixedHorizonRule,
     HybridListingRule,
-    LMEPromptConfig,
     ListingEvent,
     ListingEventType,
     ListingHorizonType,
     ListingLedger,
     ListingStatus,
+    LMEPromptConfig,
     MaximumMaturityRule,
     PromptOverrideNotice,
     QuarterlyCycleRule,
     RollingHorizonRule,
-    SeasonalCycleRule,
-    SerialListingRule,
     SuspensionRule,
     build_contract_chain,
     compare_contract_chains,
     compare_cycle_versions,
     explain_contract_listing,
     explain_lme_prompt,
-    filter_contract_chain,
     generate_contract_months,
-    generate_contract_tenors,
     generate_custom_cycle,
     generate_deferred_contracts,
-    generate_hybrid_cycle,
     generate_lme_prompts,
     generate_quarterly_cycle,
     generate_seasonal_cycle,
@@ -58,9 +52,7 @@ from commodex.core.calendar.contract_cycles import (
     get_contract_distance,
     get_contract_position,
     get_cycle_coverage,
-    get_eligible_contracts,
     get_front_contract,
-    get_listed_contracts,
     get_listed_contracts_as_of,
     get_listing_events_as_of,
     get_nearest_contract,
@@ -79,8 +71,7 @@ from commodex.core.calendar.contract_cycles import (
     resolve_tom_prompt,
     validate_contract_listing,
 )
-from commodex.core.calendar.enums import CalendarStatus, VerificationStatus
-from commodex.core.calendar.exchanges.validation import validate_reference_data
+from commodex.core.calendar.enums import VerificationStatus
 from commodex.core.calendar.exceptions import (
     ConflictingListingRuleError,
     ConflictingPromptOverrideError,
@@ -89,6 +80,7 @@ from commodex.core.calendar.exceptions import (
     ListingHorizonExceededError,
     UnsupportedContractMonthError,
 )
+from commodex.core.calendar.exchanges.validation import validate_reference_data
 from commodex.core.calendar.prompts.enums import LMEPromptType
 from commodex.core.calendar.tenors import (
     PromptDateTenor,
@@ -108,6 +100,29 @@ def _prov(pub_dt: datetime) -> CalendarProvenance:
     )
 
 
+def test_data_defined_maximum_maturity_rule_reaches_public_cycle_loader():
+    from commodex.core.calendar.cycles.base import cycle_from_dict
+
+    cycle = cycle_from_dict(
+        {
+            "cycle_id": "EXAMPLE.BOUNDED",
+            "product_id": "EXAMPLE.PRODUCT",
+            "exchange_id": "EXAMPLE.VENUE",
+            "cycle_type": "monthly",
+            "listing_rules": [
+                {
+                    "type": "maximum_maturity",
+                    "max_months": 12,
+                    "terminal_date": "2028-12-31",
+                }
+            ],
+        }
+    )
+    assert isinstance(cycle.listing_rules[0], MaximumMaturityRule)
+    assert cycle.listing_rules[0].max_months == 12
+    assert cycle.listing_rules[0].terminal_date == date(2028, 12, 31)
+
+
 class TestPackagedCyclesAndEligibilityDistinction:
     def test_valid_vs_eligible_vs_listed_corn_and_soya(self):
         # F27 (Jan 2027) is a VALID YearMonth code, NOT eligible under CBOT Corn (H,K,N,U,Z)
@@ -120,11 +135,20 @@ class TestPackagedCyclesAndEligibilityDistinction:
 
         # Eligible far-forward Z40 is eligible syntactically, not in 12-contract listed horizon
         z40 = YearMonth(2040, 12)
-        assert validate_contract_listing(corn, z40, reference_date=date(2026, 6, 1), require_listed=False) == ListingStatus.ELIGIBLE
+        assert (
+            validate_contract_listing(
+                corn, z40, reference_date=date(2026, 6, 1), require_listed=False
+            )
+            == ListingStatus.ELIGIBLE
+        )
         with pytest.raises(ContractNotListedError):
-            validate_contract_listing(corn, z40, reference_date=date(2026, 6, 1), require_listed=True)
+            validate_contract_listing(
+                corn, z40, reference_date=date(2026, 6, 1), require_listed=True
+            )
 
-        status_h27 = validate_contract_listing(corn, h27, reference_date=date(2026, 6, 1), require_listed=True)
+        status_h27 = validate_contract_listing(
+            corn, h27, reference_date=date(2026, 6, 1), require_listed=True
+        )
         assert status_h27 == ListingStatus.ACTIVE
         expl = explain_contract_listing(corn, h27, reference_date=date(2026, 6, 1))
         assert expl["eligible"] is True
@@ -132,7 +156,10 @@ class TestPackagedCyclesAndEligibilityDistinction:
 
         # Soybeans include F,H,K,N,Q,U,X
         soya = get_contract_cycle(exchange="CBOT", product="ZS")
-        assert validate_contract_listing(soya, f27, reference_date=date(2026, 6, 1)) == ListingStatus.ACTIVE
+        assert (
+            validate_contract_listing(soya, f27, reference_date=date(2026, 6, 1))
+            == ListingStatus.ACTIVE
+        )
         cov = get_cycle_coverage("CBOT.CORN.ZC")
         assert cov["cycle_id"] == "CBOT.CORN.ZC"
 
@@ -146,11 +173,15 @@ class TestPackagedCyclesAndEligibilityDistinction:
             YearMonth(2027, 9),
             YearMonth(2027, 12),
         )
-        assert get_next_eligible_contract(corn, YearMonth(2027, 12)) == YearMonth(2028, 3)
-        assert get_previous_eligible_contract(corn, YearMonth(2027, 3)) == YearMonth(2026, 12)
+        assert get_next_eligible_contract(corn, YearMonth(2027, 12)) == YearMonth(
+            2028, 3
+        )
+        assert get_previous_eligible_contract(corn, YearMonth(2027, 3)) == YearMonth(
+            2026, 12
+        )
 
         # Exclusion rule removes a specific month even if in eligible set
-        prov = _prov(datetime(2026, 1, 1, tzinfo=timezone.utc))
+        prov = _prov(datetime(2026, 1, 1, tzinfo=UTC))
         custom = ContractCycle(
             cycle_id="CUSTOM.TEST",
             product_id="TEST",
@@ -159,8 +190,16 @@ class TestPackagedCyclesAndEligibilityDistinction:
             tenor_type="monthly",
             cycle_type=CycleType.CUSTOM_MONTHLY,
             eligible_months=frozenset({1, 2, 3, 4}),
-            listing_rules=(RollingHorizonRule(horizon_type=ListingHorizonType.ELIGIBLE_CONTRACTS, count=4),),
-            exclusion_rules=(ExclusionRule(excluded_tenors=frozenset({YearMonth(2027, 2)}), reason="holiday"),),
+            listing_rules=(
+                RollingHorizonRule(
+                    horizon_type=ListingHorizonType.ELIGIBLE_CONTRACTS, count=4
+                ),
+            ),
+            exclusion_rules=(
+                ExclusionRule(
+                    excluded_tenors=frozenset({YearMonth(2027, 2)}), reason="holiday"
+                ),
+            ),
             calendar_id="BUSINESS.UTC",
             effective_from=date(2026, 1, 1),
             effective_to=None,
@@ -173,13 +212,17 @@ class TestPackagedCyclesAndEligibilityDistinction:
 
 class TestHybridRulesAndContractChains:
     def test_hybrid_serial_quarterly_deferred_and_suspensions(self):
-        prov = _prov(datetime(2026, 1, 1, tzinfo=timezone.utc))
+        prov = _prov(datetime(2026, 1, 1, tzinfo=UTC))
         rule = HybridListingRule(
             (
                 ConsecutiveMonthRule(count=2),
                 QuarterlyCycleRule(months=frozenset({3, 6, 9, 12}), count=2),
                 DeferredListingRule(months=frozenset({12}), count=1),
-                ConditionalListingRule(condition_id="EXTRA_SERIES", active=False, rule=ExplicitListingRule((YearMonth(2029, 1),))),
+                ConditionalListingRule(
+                    condition_id="EXTRA_SERIES",
+                    active=False,
+                    rule=ExplicitListingRule((YearMonth(2029, 1),)),
+                ),
             )
         )
         cycle = ContractCycle(
@@ -201,7 +244,11 @@ class TestHybridRulesAndContractChains:
             version="1.0",
             provenance=prov,
         )
-        chain_all = get_contract_chain(cycle, reference_date=date(2027, 1, 5), policy=ContractSelectionPolicy.EARLIEST_ELIGIBLE)
+        chain_all = get_contract_chain(
+            cycle,
+            reference_date=date(2027, 1, 5),
+            policy=ContractSelectionPolicy.EARLIEST_ELIGIBLE,
+        )
         assert YearMonth(2027, 1) in chain_all
         assert YearMonth(2027, 3) in chain_all
 
@@ -210,23 +257,49 @@ class TestHybridRulesAndContractChains:
         assert YearMonth(2027, 2) not in active_tenors  # suspended
         assert YearMonth(2027, 9) not in active_tenors  # delisted
 
-        front = get_front_contract(cycle, reference_date=date(2027, 1, 5), policy=ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD)
+        front = get_front_contract(
+            cycle,
+            reference_date=date(2027, 1, 5),
+            policy=ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD,
+        )
         assert front == YearMonth(2027, 3)  # Jan is in delivery, Feb is suspended
         assert get_nth_contract(active, 1).tenor == YearMonth(2027, 1)
         assert get_contract_position(chain_all, YearMonth(2027, 3)) >= 2
-        assert get_contract_distance(chain_all, YearMonth(2027, 1), YearMonth(2027, 3)) > 0
-        assert get_next_listed_contract(chain_all, YearMonth(2027, 1)) > YearMonth(2027, 1)
-        assert get_previous_listed_contract(chain_all, YearMonth(2027, 3)) < YearMonth(2027, 3)
+        assert (
+            get_contract_distance(chain_all, YearMonth(2027, 1), YearMonth(2027, 3)) > 0
+        )
+        assert get_next_listed_contract(chain_all, YearMonth(2027, 1)) > YearMonth(
+            2027, 1
+        )
+        assert get_previous_listed_contract(chain_all, YearMonth(2027, 3)) < YearMonth(
+            2027, 3
+        )
         assert get_nearest_contract(chain_all, date(2027, 3, 2)) == YearMonth(2027, 3)
 
-        projected = get_projected_contracts(cycle, reference_date=date(2027, 1, 5), count=8)
+        projected = get_projected_contracts(
+            cycle, reference_date=date(2027, 1, 5), count=8
+        )
         assert isinstance(projected, tuple)
 
-        assert generate_serial_contracts(date(2027, 1, 5), 2) == (YearMonth(2027, 1), YearMonth(2027, 2))
-        assert YearMonth(2027, 12) in generate_deferred_contracts(cycle, date(2027, 1, 5), after_months=6, years_forward=1)
-        assert generate_quarterly_cycle(2027, 2) == (YearQuarter(2027, 1), YearQuarter(2027, 2))
-        assert generate_seasonal_cycle(2027, 2) == (Season(2027, "SUMMER"), Season(2027, "WINTER"))
-        assert generate_custom_cycle(frozenset({1, 5}), date(2027, 1, 1), count=2) == (YearMonth(2027, 1), YearMonth(2027, 5))
+        assert generate_serial_contracts(date(2027, 1, 5), 2) == (
+            YearMonth(2027, 1),
+            YearMonth(2027, 2),
+        )
+        assert YearMonth(2027, 12) in generate_deferred_contracts(
+            cycle, date(2027, 1, 5), after_months=6, years_forward=1
+        )
+        assert generate_quarterly_cycle(2027, 2) == (
+            YearQuarter(2027, 1),
+            YearQuarter(2027, 2),
+        )
+        assert generate_seasonal_cycle(2027, 2) == (
+            Season(2027, "SUMMER"),
+            Season(2027, "WINTER"),
+        )
+        assert generate_custom_cycle(frozenset({1, 5}), date(2027, 1, 1), count=2) == (
+            YearMonth(2027, 1),
+            YearMonth(2027, 5),
+        )
 
         with pytest.raises(ConflictingListingRuleError):
             ContractCycle(
@@ -287,7 +360,9 @@ class TestLMEIrregularPromptCurve:
         cfg = LMEPromptConfig(
             product_id="CA",
             max_horizon_months=12,
-            overrides=(PromptOverrideNotice(prompt_date=date(2027, 6, 16), action="exclude"),),
+            overrides=(
+                PromptOverrideNotice(prompt_date=date(2027, 6, 16), action="exclude"),
+            ),
         )
         p3m_shifted = resolve_three_month_prompt(ref, config=cfg)
         assert p3m_shifted.prompt_date != date(2027, 6, 16)
@@ -307,10 +382,10 @@ class TestLMEIrregularPromptCurve:
 
 class TestPointInTimeBitemporalListingHistory:
     def test_point_in_time_amendments_prevent_lookahead(self):
-        t_jan = UTCTimestamp(datetime(2026, 1, 1, tzinfo=timezone.utc))
-        t_dec5 = UTCTimestamp(datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc))
-        t_dec10 = UTCTimestamp(datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc))
-        t_dec12 = UTCTimestamp(datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc))
+        t_jan = UTCTimestamp(datetime(2026, 1, 1, tzinfo=UTC))
+        t_dec5 = UTCTimestamp(datetime(2026, 12, 5, 12, 0, tzinfo=UTC))
+        t_dec10 = UTCTimestamp(datetime(2026, 12, 10, 12, 0, tzinfo=UTC))
+        t_dec12 = UTCTimestamp(datetime(2026, 12, 12, 12, 0, tzinfo=UTC))
 
         base_cycle = get_contract_cycle("CBOT.CORN.ZC")
         ev_init = ListingEvent(
@@ -349,7 +424,12 @@ class TestPointInTimeBitemporalListingHistory:
             supersedes=(),
             provenance=_prov(t_dec10.value),
         )
-        ledger = ListingLedger("CBOT.ZC").append_event(ev_init).append_event(ev_amend).append_event(ev_add)
+        ledger = (
+            ListingLedger("CBOT.ZC")
+            .append_event(ev_init)
+            .append_event(ev_amend)
+            .append_event(ev_add)
+        )
 
         assert len(get_listing_events_as_of(ledger, t_dec5)) == 1
         assert len(get_listing_events_as_of(ledger, t_dec12)) == 3
@@ -360,17 +440,30 @@ class TestPointInTimeBitemporalListingHistory:
         assert 2 in cyc_dec12.eligible_months
         assert compare_cycle_versions(cyc_dec5, cyc_dec12)["added_months"] == [2]
 
-        chain_dec5 = get_contract_chain_as_of(ledger, reference_date=date(2026, 12, 1), as_of=t_dec5)
-        chain_dec12 = get_contract_chain_as_of(ledger, reference_date=date(2026, 12, 1), as_of=t_dec12)
+        chain_dec5 = get_contract_chain_as_of(
+            ledger, reference_date=date(2026, 12, 1), as_of=t_dec5
+        )
+        chain_dec12 = get_contract_chain_as_of(
+            ledger, reference_date=date(2026, 12, 1), as_of=t_dec12
+        )
         diff = compare_contract_chains(chain_dec5, chain_dec12)
         assert YearMonth(2027, 2) in diff["added"]
         assert YearMonth(2027, 2) not in chain_dec5
 
-        listed_dec5 = get_listed_contracts_as_of(ledger, reference_date=date(2026, 12, 1), as_of=t_dec5)
-        active_dec12 = get_active_contracts_as_of(ledger, reference_date=date(2026, 12, 1), as_of=t_dec12)
+        listed_dec5 = get_listed_contracts_as_of(
+            ledger, reference_date=date(2026, 12, 1), as_of=t_dec5
+        )
+        active_dec12 = get_active_contracts_as_of(
+            ledger, reference_date=date(2026, 12, 1), as_of=t_dec12
+        )
         assert all(isinstance(x, ContractListing) for x in listed_dec5)
         assert any(x.tenor == YearMonth(2027, 2) for x in active_dec12)
-        assert reconstruct_contract_chain(ledger, as_of=t_dec5, reference_date=date(2026, 12, 1)) == chain_dec5
+        assert (
+            reconstruct_contract_chain(
+                ledger, as_of=t_dec5, reference_date=date(2026, 12, 1)
+            )
+            == chain_dec5
+        )
 
 
 class TestPackagedReferenceDataAndCustomRegistration:
@@ -391,7 +484,11 @@ class TestPackagedReferenceDataAndCustomRegistration:
 
         # Standalone registry register/build_contract_chain check
         reg = ContractCycleRegistry(load_defaults=False)
-        sample = register_contract_cycle(get_contract_cycle("CBOT.CORN.ZC"), registry=reg)
+        sample = register_contract_cycle(
+            get_contract_cycle("CBOT.CORN.ZC"), registry=reg
+        )
         assert sample.cycle_id == "CBOT.CORN.ZC"
-        chain = build_contract_chain([YearMonth(2027, 5), YearMonth(2027, 3), YearMonth(2027, 3)])
+        chain = build_contract_chain(
+            [YearMonth(2027, 5), YearMonth(2027, 3), YearMonth(2027, 3)]
+        )
         assert chain == (YearMonth(2027, 3), YearMonth(2027, 5))

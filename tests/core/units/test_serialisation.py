@@ -54,7 +54,7 @@ def test_unknown_or_incompatible_schema_and_registry_metadata_are_rejected(chang
 
 
 def test_draft_2020_12_json_schema_exports():
-    from commodex.units.advanced import (
+    from commodex.core.units.advanced import (
         JSON_SCHEMA_DRAFT,
         conversion_result_json_schema,
         dataclass_json_schema,

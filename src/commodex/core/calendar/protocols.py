@@ -4,11 +4,12 @@ All 18 protocols are ``@runtime_checkable`` so user-defined calendars, external 
 stores, caches, clocks, and reference-data providers integrate via structural subtyping
 without inheriting from rigid framework base classes.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any, Protocol, runtime_checkable
 
 from commodex.core.calendar.enums import (
@@ -37,7 +38,6 @@ from commodex.core.calendar.types import (
     UTCTimestamp,
     YearMonth,
 )
-
 
 # ---------------------------------------------------------------------------
 # 1. Core & Domain Calendar Protocols
@@ -127,7 +127,9 @@ class DeliveryCalendarProtocol(Protocol):
         """Return ``True`` if physical flow/delivery is permitted on ``value``."""
         ...
 
-    def delivery_interval_for_date(self, delivery_date: date | DeliveryDate) -> TimeInterval:
+    def delivery_interval_for_date(
+        self, delivery_date: date | DeliveryDate
+    ) -> TimeInterval:
         """Return the exact half-open UTC ``TimeInterval`` for ``delivery_date`` (DST-aware)."""
         ...
 
@@ -201,7 +203,9 @@ class HolidayProviderProtocol(Protocol):
 class SessionProviderProtocol(Protocol):
     """Structural interface for intraday and overnight trading-session generation."""
 
-    def session_for_trade_date(self, trade_date: date | TradeDate) -> TradingSession | None:
+    def session_for_trade_date(
+        self, trade_date: date | TradeDate
+    ) -> TradingSession | None:
         """Return the ``TradingSession`` for ``trade_date``, or ``None`` if non-trading."""
         ...
 
@@ -259,7 +263,9 @@ class CalendarStoreProtocol(Protocol):
         """Persist ``definition`` keyed by ``(calendar_id, version)``."""
         ...
 
-    def load(self, calendar_id: str, *, version: str | None = None) -> CalendarDefinition:
+    def load(
+        self, calendar_id: str, *, version: str | None = None
+    ) -> CalendarDefinition:
         """Load ``calendar_id`` (latest version when ``version is None``)."""
         ...
 
@@ -353,11 +359,15 @@ class CalendarSerialiserProtocol(Protocol):
         """Canonical serialisation format name (e.g. ``'json'``, ``'yaml'``)."""
         ...
 
-    def serialise(self, definition: CalendarDefinition) -> str | bytes | Mapping[str, Any]:
+    def serialise(
+        self, definition: CalendarDefinition
+    ) -> str | bytes | Mapping[str, Any]:
         """Encode ``definition`` into its portable wire representation."""
         ...
 
-    def deserialise(self, payload: str | bytes | Mapping[str, Any]) -> CalendarDefinition:
+    def deserialise(
+        self, payload: str | bytes | Mapping[str, Any]
+    ) -> CalendarDefinition:
         """Reconstruct a validated ``CalendarDefinition`` from ``payload``."""
         ...
 
@@ -398,7 +408,9 @@ class FixedClock:
         elif type(instant) is datetime:
             resolved = UTCTimestamp(instant)
         else:
-            raise TypeError(f"FixedClock requires UTCTimestamp, aware datetime, or ISO string, got {type(instant).__name__}.")
+            raise TypeError(
+                f"FixedClock requires UTCTimestamp, aware datetime, or ISO string, got {type(instant).__name__}."
+            )
         object.__setattr__(self, "instant", resolved)
 
     def now_utc(self) -> UTCTimestamp:
@@ -416,7 +428,7 @@ class SystemUTCClock:
     """Explicit live UTC ``ClockProtocol`` that never reads the host OS local timezone."""
 
     def now_utc(self) -> UTCTimestamp:
-        return UTCTimestamp(datetime.now(timezone.utc))
+        return UTCTimestamp(datetime.now(UTC))
 
     def now_local(self, tz_name: str) -> LocalTimestamp:
         return self.now_utc().to_local(tz_name)

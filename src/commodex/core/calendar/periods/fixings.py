@@ -1,4 +1,5 @@
 """Scheduled observations, holiday rolling, partial-period states, and price availability."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -12,9 +13,16 @@ from .. import business_days as bd
 from .. import trading_days as td
 from ..benchmark_calendars.providers import AssessmentSeriesSpec, get_assessment_series
 from ..benchmark_calendars.publication_schedules import expected_publication_timestamp
-from ..types import DateRange, IntervalSet, LocalTimestamp, TimeInterval, UTCTimestamp, YearMonth
 from ..lifecycle.types import instant
 from ..timezones import get_timezone
+from ..types import (
+    DateRange,
+    IntervalSet,
+    LocalTimestamp,
+    TimeInterval,
+    UTCTimestamp,
+    YearMonth,
+)
 from .enums import (
     FixingAvailabilityState,
     FixingStatus,
@@ -34,7 +42,13 @@ from .exceptions import (
     NegativePeriodWeightError,
     UnsupportedPeriodTypeError,
 )
-from .types import PricingPeriod, PricingPeriodContext, PricingPeriodProfile, QuantityInterval, decimal, provenance, text
+from .types import (
+    PricingPeriod,
+    QuantityInterval,
+    decimal,
+    provenance,
+    text,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,19 +75,33 @@ class PriceReference:
         object.__setattr__(self, "benchmark_id", bm)
         get_timezone(self.timezone)
         if self.local_publication_time is not None and (
-            type(self.local_publication_time) is not time or self.local_publication_time.tzinfo is not None
+            type(self.local_publication_time) is not time
+            or self.local_publication_time.tzinfo is not None
         ):
-            raise InvalidPricingPeriodError("local_publication_time must be a timezone-naive datetime.time.")
+            raise InvalidPricingPeriodError(
+                "local_publication_time must be a timezone-naive datetime.time."
+            )
         if type(self.publication_lag_days) is not int or self.publication_lag_days < 0:
-            raise InvalidPricingPeriodError("publication_lag_days must be non-negative int.")
-        if not isinstance(self.publication_lag, timedelta) or self.publication_lag < timedelta():
-            raise InvalidPricingPeriodError("publication_lag must be a non-negative timedelta.")
+            raise InvalidPricingPeriodError(
+                "publication_lag_days must be non-negative int."
+            )
+        if (
+            not isinstance(self.publication_lag, timedelta)
+            or self.publication_lag < timedelta()
+        ):
+            raise InvalidPricingPeriodError(
+                "publication_lag must be a non-negative timedelta."
+            )
         if self.fallback_series_id is not None:
             text(self.fallback_series_id)
-            object.__setattr__(self, "fallback_series_id", self.fallback_series_id.strip().upper())
+            object.__setattr__(
+                self, "fallback_series_id", self.fallback_series_id.strip().upper()
+            )
 
     @classmethod
-    def from_series(cls, spec_or_id: AssessmentSeriesSpec | str, *, provider_id: str | None = None) -> PriceReference:
+    def from_series(
+        cls, spec_or_id: AssessmentSeriesSpec | str, *, provider_id: str | None = None
+    ) -> PriceReference:
         spec = (
             spec_or_id
             if isinstance(spec_or_id, AssessmentSeriesSpec)
@@ -112,9 +140,15 @@ class ScheduledFixing:
     def __post_init__(self) -> None:
         text(self.fixing_id)
         text(self.benchmark_id)
-        object.__setattr__(self, "observation_timestamp", instant(self.observation_timestamp))
+        object.__setattr__(
+            self, "observation_timestamp", instant(self.observation_timestamp)
+        )
         if self.expected_publication_timestamp is not None:
-            object.__setattr__(self, "expected_publication_timestamp", instant(self.expected_publication_timestamp))
+            object.__setattr__(
+                self,
+                "expected_publication_timestamp",
+                instant(self.expected_publication_timestamp),
+            )
         object.__setattr__(self, "weight", decimal(self.weight))
         if self.weight < 0:
             raise NegativePeriodWeightError("Fixing weights must be nonnegative.")
@@ -122,23 +156,39 @@ class ScheduledFixing:
             self.expected_publication_timestamp is not None
             and self.expected_publication_timestamp < self.observation_timestamp
         ):
-            raise InvalidPricingPeriodError("Expected publication cannot precede the observation.")
+            raise InvalidPricingPeriodError(
+                "Expected publication cannot precede the observation."
+            )
         if self.scheduled_date is not None and type(self.scheduled_date) is not date:
-            raise InvalidPricingPeriodError("ScheduledFixing.scheduled_date must be exact datetime.date or None.")
+            raise InvalidPricingPeriodError(
+                "ScheduledFixing.scheduled_date must be exact datetime.date or None."
+            )
         if self.adjusted_date is not None and type(self.adjusted_date) is not date:
-            raise InvalidPricingPeriodError("ScheduledFixing.adjusted_date must be exact datetime.date or None.")
-        if self.price_reference is not None and not isinstance(self.price_reference, PriceReference):
+            raise InvalidPricingPeriodError(
+                "ScheduledFixing.adjusted_date must be exact datetime.date or None."
+            )
+        if self.price_reference is not None and not isinstance(
+            self.price_reference, PriceReference
+        ):
             raise TypeError("Expected PriceReference.")
         if self.normalised_weight is not None:
             nw = decimal(self.normalised_weight)
             if nw < 0:
-                raise NegativePeriodWeightError("Normalised fixing weight must be nonnegative.")
+                raise NegativePeriodWeightError(
+                    "Normalised fixing weight must be nonnegative."
+                )
             object.__setattr__(self, "normalised_weight", nw)
         if self.holiday_treatment is not None:
-            object.__setattr__(self, "holiday_treatment", HolidayTreatment.from_wire(self.holiday_treatment))
+            object.__setattr__(
+                self,
+                "holiday_treatment",
+                HolidayTreatment.from_wire(self.holiday_treatment),
+            )
         rolled = tuple(self.rolled_from_dates)
         if any(type(d) is not date for d in rolled):
-            raise InvalidPricingPeriodError("rolled_from_dates must contain exact dates.")
+            raise InvalidPricingPeriodError(
+                "rolled_from_dates must contain exact dates."
+            )
         object.__setattr__(self, "rolled_from_dates", rolled)
 
 
@@ -169,17 +219,29 @@ class FixingSchedule:
         if len({f.fixing_id for f in self.fixings}) != len(self.fixings) or any(
             f.benchmark_id != self.benchmark_id for f in self.fixings
         ):
-            raise InvalidPricingPeriodError("Fixing identities/benchmarks are inconsistent.")
+            raise InvalidPricingPeriodError(
+                "Fixing identities/benchmarks are inconsistent."
+            )
         if self.weighting_basis is not None:
-            object.__setattr__(self, "weighting_basis", FixingWeightingBasis.from_wire(self.weighting_basis))
+            object.__setattr__(
+                self,
+                "weighting_basis",
+                FixingWeightingBasis.from_wire(self.weighting_basis),
+            )
         if self.total_weight is not None:
             tw = decimal(self.total_weight)
             if tw < 0:
-                raise NegativePeriodWeightError("Total schedule weight must be nonnegative.")
+                raise NegativePeriodWeightError(
+                    "Total schedule weight must be nonnegative."
+                )
             if tw != sum((f.weight for f in self.fixings), Decimal(0)):
-                raise InvalidPeriodWeightError("Total schedule weight must equal the contractual fixing weights.")
+                raise InvalidPeriodWeightError(
+                    "Total schedule weight must equal the contractual fixing weights."
+                )
             object.__setattr__(self, "total_weight", tw)
-        if self.price_reference is not None and not isinstance(self.price_reference, PriceReference):
+        if self.price_reference is not None and not isinstance(
+            self.price_reference, PriceReference
+        ):
             raise TypeError("Expected PriceReference.")
 
     @property
@@ -216,7 +278,12 @@ class PricingObservation:
         for name in ("observation_id", "fixing_id", "benchmark_id", "source_id"):
             text(getattr(self, name))
         object.__setattr__(self, "value", decimal(self.value))
-        for name in ("observation_timestamp", "published_at", "received_at", "recorded_at"):
+        for name in (
+            "observation_timestamp",
+            "published_at",
+            "received_at",
+            "recorded_at",
+        ):
             if getattr(self, name) is not None:
                 object.__setattr__(self, name, instant(getattr(self, name)))
         for name in ("is_preliminary", "is_corrected"):
@@ -225,7 +292,9 @@ class PricingObservation:
         if self.series_id is not None:
             text(self.series_id)
         if self.reference_date is not None and type(self.reference_date) is not date:
-            raise InvalidPricingPeriodError("PricingObservation.reference_date must be exact datetime.date or None.")
+            raise InvalidPricingPeriodError(
+                "PricingObservation.reference_date must be exact datetime.date or None."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,15 +356,23 @@ class PartialFixingSummary:
 
     @property
     def available_entries(self) -> tuple[PartialFixingEntry, ...]:
-        return tuple(e for e in self.entries if e.state == FixingAvailabilityState.AVAILABLE)
+        return tuple(
+            e for e in self.entries if e.state == FixingAvailabilityState.AVAILABLE
+        )
 
     @property
     def due_entries(self) -> tuple[PartialFixingEntry, ...]:
-        return tuple(e for e in self.entries if e.state == FixingAvailabilityState.DUE_AWAITING_DATA)
+        return tuple(
+            e
+            for e in self.entries
+            if e.state == FixingAvailabilityState.DUE_AWAITING_DATA
+        )
 
     @property
     def scheduled_entries(self) -> tuple[PartialFixingEntry, ...]:
-        return tuple(e for e in self.entries if e.state == FixingAvailabilityState.SCHEDULED)
+        return tuple(
+            e for e in self.entries if e.state == FixingAvailabilityState.SCHEDULED
+        )
 
     @property
     def available_fixings(self) -> tuple[ScheduledFixing, ...]:
@@ -337,7 +414,9 @@ class FixingScheduleResult:
         return summarise_fixing_schedule_result(self)
 
 
-def observation_availability(record: PricingObservation, *, availability: str = "later") -> UTCTimestamp | None:
+def observation_availability(
+    record: PricingObservation, *, availability: str = "later"
+) -> UTCTimestamp | None:
     if availability == "published":
         timestamp = record.published_at
     elif availability == "received":
@@ -347,8 +426,14 @@ def observation_availability(record: PricingObservation, *, availability: str = 
             return None
         timestamp = max(record.published_at, record.received_at)
     else:
-        raise InvalidPricingPeriodError("Availability basis must be published/received/later.")
-    return None if timestamp is None else max(timestamp, record.recorded_at, record.observation_timestamp)
+        raise InvalidPricingPeriodError(
+            "Availability basis must be published/received/later."
+        )
+    return (
+        None
+        if timestamp is None
+        else max(timestamp, record.recorded_at, record.observation_timestamp)
+    )
 
 
 class InMemoryPricingObservationProvider:
@@ -359,13 +444,26 @@ class InMemoryPricingObservationProvider:
         ids: dict[str, PricingObservation] = {}
         for record in records:
             if record.observation_id in ids and ids[record.observation_id] != record:
-                raise HistoricalPeriodCoverageError("Conflicting pricing observation ID.")
+                raise HistoricalPeriodCoverageError(
+                    "Conflicting pricing observation ID."
+                )
             ids[record.observation_id] = record
         self._records = tuple(ids.values())
 
-    def get_observations(self, benchmark_id: str, period: Any, as_of: Any, *, fallback_benchmark_id: str | None = None):
+    def get_observations(
+        self,
+        benchmark_id: str,
+        period: Any,
+        as_of: Any,
+        *,
+        fallback_benchmark_id: str | None = None,
+    ):
         cutoff = instant(as_of)
-        allowed = {benchmark_id} if fallback_benchmark_id is None else {benchmark_id, fallback_benchmark_id}
+        allowed = (
+            {benchmark_id}
+            if fallback_benchmark_id is None
+            else {benchmark_id, fallback_benchmark_id}
+        )
         start = period.start if hasattr(period, "start") else None
         end = period.end if hasattr(period, "end") else None
         return tuple(
@@ -388,11 +486,15 @@ class LegacyPricingObservationProviderAdapter:
     def __init__(self, provider: Any) -> None:
         self.provider = provider
 
-    def get_observations(self, benchmark_id, period, as_of, *, fallback_benchmark_id=None):
+    def get_observations(
+        self, benchmark_id, period, as_of, *, fallback_benchmark_id=None
+    ):
         primary = tuple(self.provider.get_observations(benchmark_id, period, as_of))
         if fallback_benchmark_id is None or fallback_benchmark_id == benchmark_id:
             return primary
-        return primary + tuple(self.provider.get_observations(fallback_benchmark_id, period, as_of))
+        return primary + tuple(
+            self.provider.get_observations(fallback_benchmark_id, period, as_of)
+        )
 
 
 def _calendar_as_of(calendar: Any, as_of: UTCTimestamp | None) -> UTCTimestamp | None:
@@ -403,11 +505,15 @@ def _calendar_as_of(calendar: Any, as_of: UTCTimestamp | None) -> UTCTimestamp |
     return as_of
 
 
-def _is_eligible_day(day: date, frequency: str, calendar: Any, as_of: UTCTimestamp | None) -> bool:
+def _is_eligible_day(
+    day: date, frequency: str, calendar: Any, as_of: UTCTimestamp | None
+) -> bool:
     eff_as_of = _calendar_as_of(calendar, as_of)
     if isinstance(calendar, AssessmentSeriesSpec):
         return calendar.is_publication_day(day, as_of=eff_as_of)
-    if frequency == "trading" or (frequency == "settlement" and type(calendar) is not bd.BusinessDayCalendar):
+    if frequency == "trading" or (
+        frequency == "settlement" and type(calendar) is not bd.BusinessDayCalendar
+    ):
         return bool(td.is_trading_day(day, calendar, as_of=eff_as_of))
     if calendar is not None:
         return bool(bd.is_business_day(day, calendar, as_of=eff_as_of))
@@ -426,9 +532,15 @@ def _adjust_observation_date(
         return label
     if treatment == HolidayTreatment.SKIP:
         return None
-    eff_cal = calendar.to_calendar() if isinstance(calendar, AssessmentSeriesSpec) else calendar
+    eff_cal = (
+        calendar.to_calendar()
+        if isinstance(calendar, AssessmentSeriesSpec)
+        else calendar
+    )
     if eff_cal is None:
-        raise MissingPeriodContextError("Rolling an ineligible fixing date requires an explicit calendar.")
+        raise MissingPeriodContextError(
+            "Rolling an ineligible fixing date requires an explicit calendar."
+        )
     eligibility = "trading" if frequency == "trading" else "business"
     res = adj.adjust_date(
         label,
@@ -440,7 +552,10 @@ def _adjust_observation_date(
     return res.value if hasattr(res, "value") else res
 
 
-def _resolve_price_ref(price_reference: PriceReference | AssessmentSeriesSpec | str | None, fallback_benchmark: str | None) -> tuple[PriceReference | None, AssessmentSeriesSpec | None]:
+def _resolve_price_ref(
+    price_reference: PriceReference | AssessmentSeriesSpec | str | None,
+    fallback_benchmark: str | None,
+) -> tuple[PriceReference | None, AssessmentSeriesSpec | None]:
     if price_reference is None:
         return None, None
     if isinstance(price_reference, PriceReference):
@@ -450,7 +565,9 @@ def _resolve_price_ref(price_reference: PriceReference | AssessmentSeriesSpec | 
     if isinstance(price_reference, str):
         spec = get_assessment_series(price_reference)
         return PriceReference.from_series(spec), spec
-    raise TypeError("price_reference must be PriceReference, AssessmentSeriesSpec, series_id string, or None.")
+    raise TypeError(
+        "price_reference must be PriceReference, AssessmentSeriesSpec, series_id string, or None."
+    )
 
 
 def _compute_weights(
@@ -480,31 +597,51 @@ def _compute_weights(
                     if local_d in weights:
                         raw_weights.append(decimal(weights[local_d]))
                     else:
-                        raise InvalidPeriodWeightError(f"Missing weight entry for fixing {f.fixing_id!r}.")
+                        raise InvalidPeriodWeightError(
+                            f"Missing weight entry for fixing {f.fixing_id!r}."
+                        )
         elif isinstance(weights, (tuple, list)):
             seq = list(weights)
             if seq and isinstance(seq[0], QuantityInterval):
                 raw_weights = []
                 for f in fixings:
-                    matched = [decimal(q.quantity) for q in seq if q.interval.contains(f.observation_timestamp)]
+                    matched = [
+                        decimal(q.quantity)
+                        for q in seq
+                        if q.interval.contains(f.observation_timestamp)
+                    ]
                     if not matched:
-                        raise InvalidPeriodWeightError(f"No physical/volume quantity interval covers fixing {f.fixing_id!r}.")
+                        raise InvalidPeriodWeightError(
+                            f"No physical/volume quantity interval covers fixing {f.fixing_id!r}."
+                        )
                     raw_weights.append(sum(matched, Decimal(0)))
             else:
                 if len(seq) != n:
-                    raise InvalidPeriodWeightError(f"Expected {n} explicit weights, got {len(seq)}.")
+                    raise InvalidPeriodWeightError(
+                        f"Expected {n} explicit weights, got {len(seq)}."
+                    )
                 raw_weights = [decimal(x) for x in seq]
         else:
-            raise TypeError("weights must be a sequence, date/id mapping, or QuantityInterval tuple.")
+            raise TypeError(
+                "weights must be a sequence, date/id mapping, or QuantityInterval tuple."
+            )
     elif basis == FixingWeightingBasis.DAY_COUNT:
         dates_seq = [
-            (f.adjusted_date or f.scheduled_date or f.observation_timestamp.to_local(tz).naive.date())
+            (
+                f.adjusted_date
+                or f.scheduled_date
+                or f.observation_timestamp.to_local(tz).naive.date()
+            )
             for f in fixings
         ]
         end_d = period.end.to_local(tz).naive.date()
         raw_weights = []
         for idx, d in enumerate(dates_seq):
-            nxt = dates_seq[idx + 1] if idx + 1 < len(dates_seq) else max(d + timedelta(days=1), end_d)
+            nxt = (
+                dates_seq[idx + 1]
+                if idx + 1 < len(dates_seq)
+                else max(d + timedelta(days=1), end_d)
+            )
             span = max(1, (nxt - d).days)
             raw_weights.append(Decimal(span))
     else:
@@ -516,13 +653,17 @@ def _compute_weights(
 
     total_frac = sum((Fraction(w) for w in raw_weights), Fraction(0))
     if total_frac == 0:
-        raise InvalidPeriodWeightError("Sum of contractual fixing weights must be positive.")
+        raise InvalidPeriodWeightError(
+            "Sum of contractual fixing weights must be positive."
+        )
 
     out: list[ScheduledFixing] = []
     with localcontext() as ctx:
         ctx.prec = 50
         for f, raw_w in zip(fixings, raw_weights):
-            norm = Decimal((Fraction(raw_w) / total_frac).numerator) / Decimal((Fraction(raw_w) / total_frac).denominator)
+            norm = Decimal((Fraction(raw_w) / total_frac).numerator) / Decimal(
+                (Fraction(raw_w) / total_frac).denominator
+            )
             out.append(replace(f, weight=raw_w, normalised_weight=norm))
     return out
 
@@ -573,9 +714,15 @@ def generate_fixing_schedule(
         if publication_lag == timedelta():
             publication_lag = p_ref.publication_lag
 
-    benchmark = benchmark_id or (p_ref.benchmark_id if p_ref is not None else None) or period.benchmark_id
+    benchmark = (
+        benchmark_id
+        or (p_ref.benchmark_id if p_ref is not None else None)
+        or period.benchmark_id
+    )
     if benchmark is None:
-        raise MissingPeriodContextError("Fixings require an explicit benchmark identity.")
+        raise MissingPeriodContextError(
+            "Fixings require an explicit benchmark identity."
+        )
     if not isinstance(publication_lag, timedelta) or publication_lag < timedelta():
         raise InvalidPricingPeriodError("Publication lag must be nonnegative.")
     if type(publication_lag_days) is not int or publication_lag_days < 0:
@@ -592,16 +739,30 @@ def generate_fixing_schedule(
     use_profile_clock = timezone is None or timezone == period.timezone
     timezone = timezone or period.timezone
     fixings: list[ScheduledFixing] = []
-    fixed_offset = None if period.profile is None or not use_profile_clock else period.profile.fixed_offset
+    fixed_offset = (
+        None
+        if period.profile is None or not use_profile_clock
+        else period.profile.fixed_offset
+    )
 
     if frequency != "explicit" and not local_times:
         raise MissingPeriodContextError(
             "Fixing clock times must be explicitly supplied by the contractual benchmark methodology."
         )
 
-    def _pub_ts(obs_ts: UTCTimestamp, ref_d: date | None, clock: time | None) -> UTCTimestamp:
-        if publication_lag_days > 0 and ref_d is not None and (publication_time or clock) is not None:
-            eff_cal = calendar.to_calendar() if isinstance(calendar, AssessmentSeriesSpec) else calendar
+    def _pub_ts(
+        obs_ts: UTCTimestamp, ref_d: date | None, clock: time | None
+    ) -> UTCTimestamp:
+        if (
+            publication_lag_days > 0
+            and ref_d is not None
+            and (publication_time or clock) is not None
+        ):
+            eff_cal = (
+                calendar.to_calendar()
+                if isinstance(calendar, AssessmentSeriesSpec)
+                else calendar
+            )
             return expected_publication_timestamp(
                 ref_d,
                 local_publication_time=publication_time or clock,
@@ -626,8 +787,11 @@ def generate_fixing_schedule(
     def _obs_ts(ref_d: date, clock: time) -> UTCTimestamp:
         if fixed_offset is not None:
             from .profiles import local_boundary
+
             return local_boundary(ref_d, clock, period.profile)
-        return LocalTimestamp.from_parts(ref_d, clock, timezone).to_utc(ambiguous="raise", nonexistent="raise")
+        return LocalTimestamp.from_parts(ref_d, clock, timezone).to_utc(
+            ambiguous="raise", nonexistent="raise"
+        )
 
     if frequency == "explicit":
         for index, value in enumerate(explicit):
@@ -639,7 +803,11 @@ def generate_fixing_schedule(
                         "Fixing clock times must be explicitly supplied for date-only explicit dates."
                     )
                 adj_d = _adjust_observation_date(
-                    value, frequency="business", calendar=calendar, treatment=treatment, as_of=period.as_of
+                    value,
+                    frequency="business",
+                    calendar=calendar,
+                    treatment=treatment,
+                    as_of=period.as_of,
                 )
                 if adj_d is None:
                     continue
@@ -657,8 +825,15 @@ def generate_fixing_schedule(
                         holiday_treatment=treatment,
                         rolled_from_dates=(value,),
                     )
-                    if fixing.benchmark_id != benchmark or not period.eligible_intervals.contains(fixing.observation_timestamp):
-                        raise InvalidPricingPeriodError("Explicit fixing lies outside its benchmark or eligible pricing period.")
+                    if (
+                        fixing.benchmark_id != benchmark
+                        or not period.eligible_intervals.contains(
+                            fixing.observation_timestamp
+                        )
+                    ):
+                        raise InvalidPricingPeriodError(
+                            "Explicit fixing lies outside its benchmark or eligible pricing period."
+                        )
                     fixings.append(fixing)
                 continue
             else:
@@ -673,15 +848,37 @@ def generate_fixing_schedule(
                     adjusted_date=d_loc,
                     price_reference=p_ref,
                 )
-            if fixing.benchmark_id != benchmark or not period.eligible_intervals.contains(fixing.observation_timestamp):
-                raise InvalidPricingPeriodError("Explicit fixing lies outside its benchmark or eligible pricing period.")
+            if (
+                fixing.benchmark_id != benchmark
+                or not period.eligible_intervals.contains(fixing.observation_timestamp)
+            ):
+                raise InvalidPricingPeriodError(
+                    "Explicit fixing lies outside its benchmark or eligible pricing period."
+                )
             fixings.append(fixing)
     else:
-        allowed_freqs = ("daily", "calendar", "business", "trading", "pricing", "settlement", "weekly", "monthly", "period_end")
+        allowed_freqs = (
+            "daily",
+            "calendar",
+            "business",
+            "trading",
+            "pricing",
+            "settlement",
+            "weekly",
+            "monthly",
+            "period_end",
+        )
         if frequency not in allowed_freqs:
-            raise UnsupportedPeriodTypeError("Use an explicit contractual schedule for irregular/event-linked fixings.")
-        if frequency in ("business", "trading", "pricing", "settlement") and calendar is None:
-            raise MissingPeriodContextError("Eligible fixing days require their explicit pricing calendar.")
+            raise UnsupportedPeriodTypeError(
+                "Use an explicit contractual schedule for irregular/event-linked fixings."
+            )
+        if (
+            frequency in ("business", "trading", "pricing", "settlement")
+            and calendar is None
+        ):
+            raise MissingPeriodContextError(
+                "Eligible fixing days require their explicit pricing calendar."
+            )
         if fixed_offset is not None:
             first = period.start.value.astimezone(timezone_fixed(fixed_offset)).date()
             last = period.end.value.astimezone(timezone_fixed(fixed_offset)).date()
@@ -689,24 +886,31 @@ def generate_fixing_schedule(
             first = period.start.to_local(timezone).naive.date()
             last = period.end.to_local(timezone).naive.date()
         if (last - first).days > 36600:
-            raise UnsupportedPeriodTypeError("Fixing generation exceeds its bounded daily horizon.")
+            raise UnsupportedPeriodTypeError(
+                "Fixing generation exceeds its bounded daily horizon."
+            )
 
         for ordinal in range(first.toordinal(), last.toordinal() + 1):
             label = date.fromordinal(ordinal)
             # Determine if `label` is a scheduled candidate date under frequency
             if frequency == "weekly":
                 if type(weekday) is not int or not 0 <= weekday <= 6:
-                    raise MissingPeriodContextError("Weekly fixings need an explicitly selected weekday.")
+                    raise MissingPeriodContextError(
+                        "Weekly fixings need an explicitly selected weekday."
+                    )
                 if label.weekday() != weekday:
                     continue
             elif frequency == "monthly":
                 if month_day == "end":
                     from calendar import monthrange
+
                     if label.day != monthrange(label.year, label.month)[1]:
                         continue
                 else:
                     if type(month_day) is not int or not 1 <= month_day <= 31:
-                        raise MissingPeriodContextError("Monthly fixings need an explicitly selected calendar day.")
+                        raise MissingPeriodContextError(
+                            "Monthly fixings need an explicitly selected calendar day."
+                        )
                     if label.day != month_day:
                         continue
 
@@ -716,7 +920,12 @@ def generate_fixing_schedule(
                 adj_freq = (
                     "business"
                     if frequency in ("daily", "weekly", "monthly", "period_end")
-                    else ("trading" if frequency == "settlement" and type(calendar) is not bd.BusinessDayCalendar else ("business" if frequency == "settlement" else frequency))
+                    else (
+                        "trading"
+                        if frequency == "settlement"
+                        and type(calendar) is not bd.BusinessDayCalendar
+                        else ("business" if frequency == "settlement" else frequency)
+                    )
                 )
                 adj_date = _adjust_observation_date(
                     label,
@@ -736,7 +945,10 @@ def generate_fixing_schedule(
                 in_period = (
                     period.eligible_intervals.contains(value)
                     if treatment == HolidayTreatment.SKIP
-                    else (period.eligible_intervals.contains(sched_ts) or period.eligible_intervals.contains(value))
+                    else (
+                        period.eligible_intervals.contains(sched_ts)
+                        or period.eligible_intervals.contains(value)
+                    )
                 )
                 if in_period:
                     fixings.append(
@@ -749,12 +961,16 @@ def generate_fixing_schedule(
                             scheduled_date=label,
                             adjusted_date=adj_date,
                             price_reference=p_ref,
-                            holiday_treatment=treatment if treatment != HolidayTreatment.SKIP else None,
+                            holiday_treatment=treatment
+                            if treatment != HolidayTreatment.SKIP
+                            else None,
                             rolled_from_dates=(label,) if adj_date != label else (),
                         )
                     )
                 if len(fixings) > max_fixings:
-                    raise InvalidPricingPeriodError("Fixing schedule exceeds its materialisation bound.")
+                    raise InvalidPricingPeriodError(
+                        "Fixing schedule exceeds its materialisation bound."
+                    )
 
         if frequency == "period_end":
             fixings = fixings[-1:]
@@ -765,13 +981,18 @@ def generate_fixing_schedule(
             key = (f.observation_timestamp, f.benchmark_id)
             grouped.setdefault(key, []).append(f)
         merged: list[ScheduledFixing] = []
-        for _, items in grouped.items():
+        for items in grouped.values():
             if len(items) == 1:
                 merged.append(items[0])
             else:
                 first_item = items[0]
                 all_sched = tuple(
-                    d for item in items for d in (item.rolled_from_dates or ((item.scheduled_date,) if item.scheduled_date else ()))
+                    d
+                    for item in items
+                    for d in (
+                        item.rolled_from_dates
+                        or ((item.scheduled_date,) if item.scheduled_date else ())
+                    )
                 )
                 combined_w = (
                     sum((decimal(item.weight) for item in items), Decimal(0))
@@ -789,7 +1010,13 @@ def generate_fixing_schedule(
 
     if len(fixings) > max_fixings:
         raise InvalidPricingPeriodError("Too many fixings.")
-    fixings.sort(key=lambda f: (f.observation_timestamp, f.scheduled_date or f.adjusted_date or date.min, f.fixing_id))
+    fixings.sort(
+        key=lambda f: (
+            f.observation_timestamp,
+            f.scheduled_date or f.adjusted_date or date.min,
+            f.fixing_id,
+        )
+    )
 
     if w_basis is not None or weights is not None:
         fixings = _compute_weights(
@@ -800,14 +1027,22 @@ def generate_fixing_schedule(
             tz=timezone,
         )
 
-    total_w = sum((decimal(f.weight) for f in fixings), Decimal(0)) if fixings else Decimal(0)
-    sources=period.provenance
+    total_w = (
+        sum((decimal(f.weight) for f in fixings), Decimal(0)) if fixings else Decimal(0)
+    )
+    sources = period.provenance
     if series_spec is not None:
         from ..types import CalendarProvenance
-        source=series_spec.provenance or CalendarProvenance(source_id=series_spec.series_id,
-            source_name='Commodex assessment model',verification_status=series_spec.verification_status,
-            notes=('Research model; provider-published schedule has not been independently verified.',))
-        sources=sources+(source,)
+
+        source = series_spec.provenance or CalendarProvenance(
+            source_id=series_spec.series_id,
+            source_name="Commodex assessment model",
+            verification_status=series_spec.verification_status,
+            notes=(
+                "Research model; provider-published schedule has not been independently verified.",
+            ),
+        )
+        sources = sources + (source,)
     return FixingSchedule(
         f"{period.period_id}:fixings",
         period.period_id,
@@ -815,7 +1050,8 @@ def generate_fixing_schedule(
         tuple(fixings),
         period.as_of,
         is_projected=period.is_projected,
-        calendar_versions=period.calendar_versions + (() if calendar_version is None else (calendar_version,)),
+        calendar_versions=period.calendar_versions
+        + (() if calendar_version is None else (calendar_version,)),
         provenance=sources,
         weighting_basis=w_basis,
         total_weight=total_w if (w_basis is not None or weights is not None) else None,
@@ -857,26 +1093,40 @@ def generate_monthly_fixing_schedule(
     if series_id is not None and price_reference is None:
         price_reference = get_assessment_series(series_id, provider_id=provider_id)
     p_ref, series_spec = _resolve_price_ref(price_reference, benchmark_id)
-    eff_tz = timezone or (series_spec.timezone if series_spec else (p_ref.timezone if p_ref else "UTC"))
+    eff_tz = timezone or (
+        series_spec.timezone if series_spec else (p_ref.timezone if p_ref else "UTC")
+    )
     eff_bm = benchmark_id or (p_ref.benchmark_id if p_ref else "BENCHMARK.DEFAULT")
     if isinstance(month_or_period, PricingPeriod):
         period = month_or_period
     else:
         if isinstance(month_or_period, YearMonth):
             dr = month_or_period.to_date_range()
-            label_id = month_or_period.code() if hasattr(month_or_period, "code") else str(month_or_period)
+            label_id = (
+                month_or_period.code()
+                if hasattr(month_or_period, "code")
+                else str(month_or_period)
+            )
         elif isinstance(month_or_period, DateRange):
             dr = month_or_period
             label_id = f"{dr.start.isoformat()}..{dr.end.isoformat()}"
         else:
-            raise InvalidPricingPeriodError("month_or_period must be PricingPeriod, YearMonth, or DateRange.")
-        s_utc = LocalTimestamp.from_parts(dr.start, time(0, 0), eff_tz).to_utc(ambiguous="earlier", nonexistent="shift_forward")
-        e_utc = LocalTimestamp.from_parts(dr.end, time(0, 0), eff_tz).to_utc(ambiguous="earlier", nonexistent="shift_forward")
+            raise InvalidPricingPeriodError(
+                "month_or_period must be PricingPeriod, YearMonth, or DateRange."
+            )
+        s_utc = LocalTimestamp.from_parts(dr.start, time(0, 0), eff_tz).to_utc(
+            ambiguous="earlier", nonexistent="shift_forward"
+        )
+        e_utc = LocalTimestamp.from_parts(dr.end, time(0, 0), eff_tz).to_utc(
+            ambiguous="earlier", nonexistent="shift_forward"
+        )
         cutoff = instant(as_of) if as_of is not None else s_utc
         period = PricingPeriod(
             period_id=f"FIX:{label_id}:{eff_bm}",
             tenor=month_or_period if isinstance(month_or_period, YearMonth) else None,
-            period_type=PeriodType.MONTHLY if isinstance(month_or_period, YearMonth) else PeriodType.CUSTOM,
+            period_type=PeriodType.MONTHLY
+            if isinstance(month_or_period, YearMonth)
+            else PeriodType.CUSTOM,
             purpose=PeriodPurpose.FIXING,
             start=s_utc,
             end=e_utc,
@@ -921,7 +1171,9 @@ def generate_monthly_fixing_schedule(
     )
 
 
-def _rank_record(record: PricingObservation, availability: str) -> tuple[UTCTimestamp, UTCTimestamp]:
+def _rank_record(
+    record: PricingObservation, availability: str
+) -> tuple[UTCTimestamp, UTCTimestamp]:
     av = observation_availability(record, availability=availability)
     assert av is not None
     return (av, record.recorded_at)
@@ -946,18 +1198,30 @@ def get_period_observation_schedule_as_of(
     """Resolve supplied observations at ``as_of`` separating corrections, missing data, and future fixings."""
     cutoff = instant(as_of)
     if schedule.as_of > cutoff or (period is not None and period.as_of > cutoff):
-        raise HistoricalPeriodCoverageError("Schedule/period was unavailable at the requested cutoff.")
+        raise HistoricalPeriodCoverageError(
+            "Schedule/period was unavailable at the requested cutoff."
+        )
     if period is not None and schedule.period_id != period.period_id:
-        raise IncompatiblePeriodError("Fixing schedule belongs to another pricing period.")
+        raise IncompatiblePeriodError(
+            "Fixing schedule belongs to another pricing period."
+        )
 
     if period is not None:
         query_period: Any = period
     elif schedule.fixings:
-        span_start = UTCTimestamp(min(f.observation_timestamp for f in schedule.fixings).value - timedelta(days=1))
-        span_end = UTCTimestamp(max(f.observation_timestamp for f in schedule.fixings).value + timedelta(days=1))
+        span_start = UTCTimestamp(
+            min(f.observation_timestamp for f in schedule.fixings).value
+            - timedelta(days=1)
+        )
+        span_end = UTCTimestamp(
+            max(f.observation_timestamp for f in schedule.fixings).value
+            + timedelta(days=1)
+        )
         query_period = TimeInterval(span_start, span_end)
     else:
-        query_period = TimeInterval(cutoff, UTCTimestamp(cutoff.value + timedelta(seconds=1)))
+        query_period = TimeInterval(
+            cutoff, UTCTimestamp(cutoff.value + timedelta(seconds=1))
+        )
 
     if provider is None:
         records: tuple[PricingObservation, ...] = ()
@@ -965,13 +1229,18 @@ def get_period_observation_schedule_as_of(
         records = tuple(
             o
             for o in provider
-            if o.recorded_at <= cutoff and query_period.start <= o.observation_timestamp < query_period.end
+            if o.recorded_at <= cutoff
+            and query_period.start <= o.observation_timestamp < query_period.end
         )
     else:
-        records = tuple(provider.get_observations(
-            schedule.benchmark_id, query_period, cutoff,
-            fallback_benchmark_id=fallback_benchmark_id,
-        ))
+        records = tuple(
+            provider.get_observations(
+                schedule.benchmark_id,
+                query_period,
+                cutoff,
+                fallback_benchmark_id=fallback_benchmark_id,
+            )
+        )
 
     expected = {f.fixing_id: f for f in schedule.fixings}
     by_obs_ts: dict[UTCTimestamp, list[ScheduledFixing]] = {}
@@ -991,14 +1260,25 @@ def get_period_observation_schedule_as_of(
             continue
 
         is_fallback = fallback_benchmark_id is not None and (
-            record.benchmark_id == fallback_benchmark_id or record.series_id == fallback_benchmark_id
+            record.benchmark_id == fallback_benchmark_id
+            or record.series_id == fallback_benchmark_id
         )
         if is_fallback:
-            fb_key = (fallback_benchmark_id, record.observation_timestamp, record.source_id)
+            fb_key = (
+                fallback_benchmark_id,
+                record.observation_timestamp,
+                record.source_id,
+            )
             old_fb = fallback_revisions.get(fb_key)
             r_new = _rank_record(record, availability)
-            if old_fb is not None and _rank_record(old_fb, availability) == r_new and old_fb != record:
-                raise HistoricalPeriodCoverageError("Ambiguous observation correction precedence.")
+            if (
+                old_fb is not None
+                and _rank_record(old_fb, availability) == r_new
+                and old_fb != record
+            ):
+                raise HistoricalPeriodCoverageError(
+                    "Ambiguous observation correction precedence."
+                )
             if old_fb is None or r_new > _rank_record(old_fb, availability):
                 fallback_revisions[fb_key] = record
             continue
@@ -1006,21 +1286,42 @@ def get_period_observation_schedule_as_of(
         target_fixing_ids: list[str]
         if record.fixing_id in expected:
             if record.benchmark_id != schedule.benchmark_id:
-                raise IncompatiblePeriodError("Observation provider returned an unrelated benchmark/fixing.")
-            if record.observation_timestamp != expected[record.fixing_id].observation_timestamp:
-                raise InvalidPricingPeriodError("Observation timestamp does not match its scheduled fixing.")
+                raise IncompatiblePeriodError(
+                    "Observation provider returned an unrelated benchmark/fixing."
+                )
+            if (
+                record.observation_timestamp
+                != expected[record.fixing_id].observation_timestamp
+            ):
+                raise InvalidPricingPeriodError(
+                    "Observation timestamp does not match its scheduled fixing."
+                )
             target_fixing_ids = [record.fixing_id]
-        elif allow_series_matching and record.benchmark_id == schedule.benchmark_id and record.observation_timestamp in by_obs_ts:
-            target_fixing_ids = [f.fixing_id for f in by_obs_ts[record.observation_timestamp]]
+        elif (
+            allow_series_matching
+            and record.benchmark_id == schedule.benchmark_id
+            and record.observation_timestamp in by_obs_ts
+        ):
+            target_fixing_ids = [
+                f.fixing_id for f in by_obs_ts[record.observation_timestamp]
+            ]
         else:
-            raise IncompatiblePeriodError("Observation provider returned an unrelated benchmark/fixing.")
+            raise IncompatiblePeriodError(
+                "Observation provider returned an unrelated benchmark/fixing."
+            )
 
         for fid in target_fixing_ids:
             key = (fid, record.source_id)
             old = revisions.get(key)
             r_new = _rank_record(record, availability)
-            if old is not None and _rank_record(old, availability) == r_new and old != record:
-                raise HistoricalPeriodCoverageError("Ambiguous observation correction precedence.")
+            if (
+                old is not None
+                and _rank_record(old, availability) == r_new
+                and old != record
+            ):
+                raise HistoricalPeriodCoverageError(
+                    "Ambiguous observation correction precedence."
+                )
             if old is None or r_new > _rank_record(old, availability):
                 revisions[key] = record
 
@@ -1031,7 +1332,9 @@ def get_period_observation_schedule_as_of(
     fallback_grouped: dict[UTCTimestamp, list[PricingObservation]] = {}
     for (_benchmark, obs_ts, _source), record in fallback_revisions.items():
         fallback_grouped.setdefault(obs_ts, []).append(record)
-    priorities = {source: index for index, source in reversed(tuple(enumerate(source_priority)))}
+    priorities = {
+        source: index for index, source in reversed(tuple(enumerate(source_priority)))
+    }
 
     def select_source(candidates: list[PricingObservation]) -> PricingObservation:
         ranked = [o for o in candidates if o.source_id in priorities]
@@ -1039,7 +1342,9 @@ def get_period_observation_schedule_as_of(
             return min(ranked, key=lambda o: priorities[o.source_id])
         if len({o.value for o in candidates}) == 1:
             return min(candidates, key=lambda o: (o.source_id, o.observation_id))
-        raise HistoricalPeriodCoverageError("Conflicting pricing sources require explicit precedence.")
+        raise HistoricalPeriodCoverageError(
+            "Conflicting pricing sources require explicit precedence."
+        )
 
     selected = {fid: select_source(candidates) for fid, candidates in grouped.items()}
 
@@ -1056,8 +1361,14 @@ def get_period_observation_schedule_as_of(
     }
     if missing_policy not in valid_policies:
         raise InvalidPricingPeriodError("Unknown missing fixing policy.")
-    if missing_policy in ("exclude_and_renormalise", "previous_available", "following_available") and not authorised_substitution:
-        raise MissingPeriodContextError("Changing contractual observations requires explicit methodology authorisation.")
+    if (
+        missing_policy
+        in ("exclude_and_renormalise", "previous_available", "following_available")
+        and not authorised_substitution
+    ):
+        raise MissingPeriodContextError(
+            "Changing contractual observations requires explicit methodology authorisation."
+        )
 
     results: list[ResolvedFixing] = []
     excluded: list[str] = []
@@ -1067,45 +1378,98 @@ def get_period_observation_schedule_as_of(
         record = selected.get(fixing.fixing_id)
         if record is not None:
             results.append(
-                ResolvedFixing(fixing, FixingStatus.CORRECTED if record.is_corrected else FixingStatus.PUBLISHED, record)
+                ResolvedFixing(
+                    fixing,
+                    FixingStatus.CORRECTED
+                    if record.is_corrected
+                    else FixingStatus.PUBLISHED,
+                    record,
+                )
             )
             continue
 
         # Classify due/scheduled based on expected publication time when present, otherwise observation time:
-        due_gate = fixing.expected_publication_timestamp if fixing.expected_publication_timestamp is not None else fixing.observation_timestamp
+        due_gate = (
+            fixing.expected_publication_timestamp
+            if fixing.expected_publication_timestamp is not None
+            else fixing.observation_timestamp
+        )
         if fixing.observation_timestamp > cutoff:
             status = FixingStatus.SCHEDULED
-        elif fixing.expected_publication_timestamp is not None and fixing.expected_publication_timestamp > cutoff:
+        elif (
+            fixing.expected_publication_timestamp is not None
+            and fixing.expected_publication_timestamp > cutoff
+        ):
             status = FixingStatus.ELAPSED
         else:
             if missing_policy == "raise":
-                raise MissingHistoricalWeightError("A required published fixing is unavailable.")
+                raise MissingHistoricalWeightError(
+                    "A required published fixing is unavailable."
+                )
             if missing_policy == "fallback_assessment":
                 if fallback_benchmark_id is None:
-                    raise MissingPeriodContextError("fallback_assessment policy requires fallback_benchmark_id.")
+                    raise MissingPeriodContextError(
+                        "fallback_assessment policy requires fallback_benchmark_id."
+                    )
                 fb_cands = fallback_grouped.get(fixing.observation_timestamp, [])
                 if fb_cands:
                     chosen_fb = select_source(fb_cands)
-                    results.append(ResolvedFixing(fixing, FixingStatus.SUBSTITUTED, chosen_fb, fallback_benchmark_id))
+                    results.append(
+                        ResolvedFixing(
+                            fixing,
+                            FixingStatus.SUBSTITUTED,
+                            chosen_fb,
+                            fallback_benchmark_id,
+                        )
+                    )
                     continue
-            status = FixingStatus.PENDING if missing_policy == "pending" else FixingStatus.UNAVAILABLE
+            status = (
+                FixingStatus.PENDING
+                if missing_policy == "pending"
+                else FixingStatus.UNAVAILABLE
+            )
             if missing_policy == "exclude_and_renormalise":
                 excluded.append(fixing.fixing_id)
-                warnings.append("Contractually authorised exclusion; preserve the original scheduled fixing record.")
+                warnings.append(
+                    "Contractually authorised exclusion; preserve the original scheduled fixing record."
+                )
             elif missing_policy in ("previous_available", "following_available"):
-                if max_substitution_age is None or not isinstance(max_substitution_age, timedelta) or max_substitution_age < timedelta():
-                    raise MissingPeriodContextError("Fixing substitution requires its explicit maximum time displacement.")
+                if (
+                    max_substitution_age is None
+                    or not isinstance(max_substitution_age, timedelta)
+                    or max_substitution_age < timedelta()
+                ):
+                    raise MissingPeriodContextError(
+                        "Fixing substitution requires its explicit maximum time displacement."
+                    )
                 earlier = missing_policy == "previous_available"
                 sub_cands = [
                     o
                     for o in selected.values()
-                    if (o.observation_timestamp < fixing.observation_timestamp if earlier else o.observation_timestamp > fixing.observation_timestamp)
-                    and abs(o.observation_timestamp - fixing.observation_timestamp) <= max_substitution_age
+                    if (
+                        o.observation_timestamp < fixing.observation_timestamp
+                        if earlier
+                        else o.observation_timestamp > fixing.observation_timestamp
+                    )
+                    and abs(o.observation_timestamp - fixing.observation_timestamp)
+                    <= max_substitution_age
                 ]
                 if not sub_cands:
-                    raise MissingHistoricalWeightError("No authorised available replacement fixing is within the displacement bound.")
-                chosen = min(sub_cands, key=lambda o: (abs(o.observation_timestamp - fixing.observation_timestamp), o.observation_id))
-                results.append(ResolvedFixing(fixing, FixingStatus.SUBSTITUTED, chosen, chosen.fixing_id))
+                    raise MissingHistoricalWeightError(
+                        "No authorised available replacement fixing is within the displacement bound."
+                    )
+                chosen = min(
+                    sub_cands,
+                    key=lambda o: (
+                        abs(o.observation_timestamp - fixing.observation_timestamp),
+                        o.observation_id,
+                    ),
+                )
+                results.append(
+                    ResolvedFixing(
+                        fixing, FixingStatus.SUBSTITUTED, chosen, chosen.fixing_id
+                    )
+                )
                 continue
         # Ensure we didn't misclassify expected publication gate if expected_publication <= cutoff vs observation > cutoff
         _ = due_gate
@@ -1120,7 +1484,9 @@ def get_period_observation_schedule_as_of(
     )
 
 
-def summarise_fixing_schedule_result(result: FixingScheduleResult) -> PartialFixingSummary:
+def summarise_fixing_schedule_result(
+    result: FixingScheduleResult,
+) -> PartialFixingSummary:
     """Summarize any :class:`FixingScheduleResult` into Available / Due / Scheduled with contractual denominator."""
     schedule = result.schedule
     cutoff = result.as_of
@@ -1138,7 +1504,9 @@ def summarise_fixing_schedule_result(result: FixingScheduleResult) -> PartialFix
         ctx.prec = 50
         for resolved, raw_w in zip(result.results, raw_weights):
             f = resolved.fixing
-            share_frac = (Fraction(raw_w) / total_frac) if total_frac > 0 else Fraction(0)
+            share_frac = (
+                (Fraction(raw_w) / total_frac) if total_frac > 0 else Fraction(0)
+            )
             share_dec = (
                 Decimal(share_frac.numerator) / Decimal(share_frac.denominator)
                 if f.normalised_weight is None
@@ -1149,9 +1517,15 @@ def summarise_fixing_schedule_result(result: FixingScheduleResult) -> PartialFix
                 avail_count += 1
                 avail_frac += Fraction(raw_w)
                 avail_dec += raw_w
-                weighted_price_frac += Fraction(raw_w) * Fraction(resolved.observation.value)
+                weighted_price_frac += Fraction(raw_w) * Fraction(
+                    resolved.observation.value
+                )
             else:
-                gate = f.expected_publication_timestamp if f.expected_publication_timestamp is not None else f.observation_timestamp
+                gate = (
+                    f.expected_publication_timestamp
+                    if f.expected_publication_timestamp is not None
+                    else f.observation_timestamp
+                )
                 if gate > cutoff:
                     state = FixingAvailabilityState.SCHEDULED
                     sched_count += 1
@@ -1183,8 +1557,14 @@ def summarise_fixing_schedule_result(result: FixingScheduleResult) -> PartialFix
         due_share = _dec_ratio(due_frac, total_frac)
         sched_share = _dec_ratio(sched_frac, total_frac)
         out_share = _dec_ratio(due_frac + sched_frac, total_frac)
-        fixed_contrib = _dec_ratio(weighted_price_frac, total_frac) if avail_count > 0 else Decimal(0)
-        interim_avg = _dec_ratio(weighted_price_frac, avail_frac) if avail_frac > 0 else None
+        fixed_contrib = (
+            _dec_ratio(weighted_price_frac, total_frac)
+            if avail_count > 0
+            else Decimal(0)
+        )
+        interim_avg = (
+            _dec_ratio(weighted_price_frac, avail_frac) if avail_frac > 0 else None
+        )
 
     return PartialFixingSummary(
         schedule_id=schedule.schedule_id,
@@ -1275,7 +1655,9 @@ def generate_arithmetic_average_schedule(
 ) -> FixingSchedule:
     """Build an equally weighted arithmetic average schedule preserving contractual weights."""
     options.setdefault("weighting_basis", FixingWeightingBasis.EQUAL)
-    return generate_monthly_fixing_schedule(month_or_period, frequency=frequency, **options)
+    return generate_monthly_fixing_schedule(
+        month_or_period, frequency=frequency, **options
+    )
 
 
 def generate_weighted_average_schedule(
@@ -1307,12 +1689,24 @@ def get_historical_fixing_dates(
 ) -> tuple[date, ...]:
     """Identify historical fixing dates without retrieving market prices."""
     if isinstance(schedule_or_result, PartialFixingSummary):
-        return tuple(_fixing_date(e.fixing) for e in schedule_or_result.entries if e.state != FixingAvailabilityState.SCHEDULED)
+        return tuple(
+            _fixing_date(e.fixing)
+            for e in schedule_or_result.entries
+            if e.state != FixingAvailabilityState.SCHEDULED
+        )
     if isinstance(schedule_or_result, FixingScheduleResult):
         cutoff = instant(as_of) if as_of is not None else schedule_or_result.as_of
-        return tuple(_fixing_date(r.fixing) for r in schedule_or_result.results if r.observation is not None or r.fixing.observation_timestamp <= cutoff)
+        return tuple(
+            _fixing_date(r.fixing)
+            for r in schedule_or_result.results
+            if r.observation is not None or r.fixing.observation_timestamp <= cutoff
+        )
     cutoff = instant(as_of) if as_of is not None else schedule_or_result.as_of
-    return tuple(_fixing_date(f) for f in schedule_or_result.fixings if f.observation_timestamp <= cutoff)
+    return tuple(
+        _fixing_date(f)
+        for f in schedule_or_result.fixings
+        if f.observation_timestamp <= cutoff
+    )
 
 
 def get_remaining_unfixed_fixings(
@@ -1322,11 +1716,19 @@ def get_remaining_unfixed_fixings(
 ) -> tuple[ScheduledFixing, ...]:
     """Identify remaining unfixed observations without requiring price retrieval."""
     if isinstance(schedule_or_result, PartialFixingSummary):
-        return tuple(e.fixing for e in schedule_or_result.entries if e.state != FixingAvailabilityState.AVAILABLE)
+        return tuple(
+            e.fixing
+            for e in schedule_or_result.entries
+            if e.state != FixingAvailabilityState.AVAILABLE
+        )
     if isinstance(schedule_or_result, FixingScheduleResult):
-        return tuple(r.fixing for r in schedule_or_result.results if r.observation is None)
+        return tuple(
+            r.fixing for r in schedule_or_result.results if r.observation is None
+        )
     cutoff = instant(as_of) if as_of is not None else schedule_or_result.as_of
-    return tuple(f for f in schedule_or_result.fixings if f.observation_timestamp > cutoff)
+    return tuple(
+        f for f in schedule_or_result.fixings if f.observation_timestamp > cutoff
+    )
 
 
 def get_remaining_fixing_dates(
@@ -1335,20 +1737,29 @@ def get_remaining_fixing_dates(
     as_of: Any = None,
 ) -> tuple[date, ...]:
     """Identify remaining unfixed fixing dates (e.g. remaining 7 of 22 on an Asian option)."""
-    return tuple(_fixing_date(f) for f in get_remaining_unfixed_fixings(schedule_or_result, as_of=as_of))
+    return tuple(
+        _fixing_date(f)
+        for f in get_remaining_unfixed_fixings(schedule_or_result, as_of=as_of)
+    )
 
 
-def get_elapsed_pricing_observations(schedule: FixingSchedule, reference: Any) -> tuple[ScheduledFixing, ...]:
+def get_elapsed_pricing_observations(
+    schedule: FixingSchedule, reference: Any
+) -> tuple[ScheduledFixing, ...]:
     ref = instant(reference)
     return tuple(f for f in schedule.fixings if f.observation_timestamp < ref)
 
 
-def get_remaining_pricing_observations(schedule: FixingSchedule, reference: Any) -> tuple[ScheduledFixing, ...]:
+def get_remaining_pricing_observations(
+    schedule: FixingSchedule, reference: Any
+) -> tuple[ScheduledFixing, ...]:
     ref = instant(reference)
     return tuple(f for f in schedule.fixings if f.observation_timestamp >= ref)
 
 
-def get_known_pricing_observations(result: FixingScheduleResult) -> tuple[ResolvedFixing, ...]:
+def get_known_pricing_observations(
+    result: FixingScheduleResult,
+) -> tuple[ResolvedFixing, ...]:
     return tuple(r for r in result.results if r.observation is not None)
 
 

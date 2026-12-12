@@ -1,9 +1,11 @@
 """Unit tests for fundamental immutable temporal data structures in commodex.core.calendar.types."""
+
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, is_dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+
 import pytest
 
 import commodex.core.calendar.types as ct
@@ -28,8 +30,8 @@ def test_calendar_identifiers_weekmask_and_provenance():
         version_id="2026.1",
         effective_from=date(2026, 1, 1),
         effective_to=None,
-        published_at=datetime(2025, 11, 15, 12, 0, tzinfo=timezone.utc),
-        recorded_at=datetime(2025, 11, 16, 8, 0, tzinfo=timezone.utc),
+        published_at=datetime(2025, 11, 15, 12, 0, tzinfo=UTC),
+        recorded_at=datetime(2025, 11, 16, 8, 0, tzinfo=UTC),
         superseded_at=None,
         status="confirmed",
         content_hash="a" * 64,
@@ -47,7 +49,9 @@ def test_calendar_identifiers_weekmask_and_provenance():
     assert ct.WeekMask.from_spec("1111001") == ct.WeekMask.SUN_THU
     assert ct.WeekMask.from_spec([1, 1, 1, 1, 1, 1, 0]) == ct.WeekMask.MON_SAT
     assert ct.WeekMask.MON_FRI.working_weekdays == (0, 1, 2, 3, 4)
-    assert ct.WeekMask.MON_FRI.is_working_weekday(0) and not ct.WeekMask.MON_FRI.is_working_weekday(5)
+    assert ct.WeekMask.MON_FRI.is_working_weekday(
+        0
+    ) and not ct.WeekMask.MON_FRI.is_working_weekday(5)
 
     with pytest.raises(ValueError):
         ct.WeekMask.from_spec("FooDay")
@@ -223,7 +227,9 @@ def test_year_month_quarter_season_and_contract_tenors():
     assert summer.to_date_range().is_adjacent(winter.to_date_range())
 
     tenor = ct.ContractTenor.from_year_month("2026-06")
-    ev = ct.ContractEvent("last_trade", date(2026, 4, 30), tenor=tenor, calendar_id="ICE_IFEU")
+    ev = ct.ContractEvent(
+        "last_trade", date(2026, 4, 30), tenor=tenor, calendar_id="ICE_IFEU"
+    )
     assert ev.tenor == tenor and tenor.to_date_range().calendar_days() == 30
 
 
@@ -236,7 +242,9 @@ def test_overnight_sessions_pricing_periods_offsets_and_date_rules():
         open_day_offset=-1,
         close_day_offset=0,
     )
-    td = ct.TradeDate(date(2026, 1, 5), calendar_id="CME_NYMEX", session_name="CME_Globex")
+    td = ct.TradeDate(
+        date(2026, 1, 5), calendar_id="CME_NYMEX", session_name="CME_Globex"
+    )
     seg = tmpl.instantiate_interval(td, "America/Chicago")
     session = ct.TradingSession(td, "CME_NYMEX", (seg,))
     assert session.open_time == ct.UTCTimestamp.from_iso("2026-01-05T00:00:00Z")
@@ -251,7 +259,9 @@ def test_overnight_sessions_pricing_periods_offsets_and_date_rules():
     assert len(pp.fixing_dates) == 2
 
     b_off = ct.BusinessDayOffset(3, roll_convention="following", calendar_id="ICE_IFEU")
-    assert (-b_off) == ct.BusinessDayOffset(-3, roll_convention="preceding", calendar_id="ICE_IFEU")
+    assert (-b_off) == ct.BusinessDayOffset(
+        -3, roll_convention="preceding", calendar_id="ICE_IFEU"
+    )
 
     wti_rule = ct.DateRule(
         name="NYMEX_WTI_Expiry",
@@ -265,10 +275,18 @@ def test_overnight_sessions_pricing_periods_offsets_and_date_rules():
 
 
 def test_calendar_definition_holiday_rules_point_in_time_snapshots_and_queries():
-    good_friday = ct.HolidayRule(name="Good Friday", easter_offset_days=-2, holiday_type="religious")
-    easter_monday = ct.HolidayRule(name="Easter Monday", easter_offset_days=1, holiday_type="national")
-    new_year = ct.HolidayRule(name="New Year's Day", month=1, day=1, observance="next_weekday")
-    memorial_day = ct.HolidayRule(name="Memorial Day", month=5, weekday=0, occurrence=-1)
+    good_friday = ct.HolidayRule(
+        name="Good Friday", easter_offset_days=-2, holiday_type="religious"
+    )
+    easter_monday = ct.HolidayRule(
+        name="Easter Monday", easter_offset_days=1, holiday_type="national"
+    )
+    new_year = ct.HolidayRule(
+        name="New Year's Day", month=1, day=1, observance="next_weekday"
+    )
+    memorial_day = ct.HolidayRule(
+        name="Memorial Day", month=5, weekday=0, occurrence=-1
+    )
 
     # Late emergency closure published on 2026-09-01 for 2026-09-14
     emergency_override = ct.CalendarOverride(

@@ -1,4 +1,5 @@
 """Optional external calendar library adapters (never required at runtime)."""
+
 from .calendar_import import import_calendar_definition, import_holidays_calendar
 from .exchange_calendars import ExchangeCalendarImportResult, import_exchange_calendar
 from .official_schedules import CalendarDiscrepancyReport, cross_check_calendars

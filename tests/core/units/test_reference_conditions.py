@@ -115,7 +115,7 @@ class GasReferenceConditionTests(unittest.TestCase):
 
     def test_public_exports_and_display_format_do_not_change_state_parsing(self):
         self.assertIs(units.GasReferenceConditions, _domain_reference_conditions.GasReferenceConditions)
-        from commodex.units import advanced
+        from commodex.core.units import advanced
         self.assertIs(advanced.convert_gas_reference_volume, _domain_conversions.convert_gas_reference_volume)
         previous = units.ureg.formatter.default_format
         try:

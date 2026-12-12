@@ -5,14 +5,14 @@ quantities (such as elapsed hours per calendar day, days per year/month, trading
 per year, weekend day sets, gas-day start times, or power peakload windows) so fixed
 elapsed-duration arithmetic and calendar-relative arithmetic remain strictly distinct.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Final
 from zoneinfo import ZoneInfo
-
 
 # ---------------------------------------------------------------------------
 # 1. Gregorian Calendar Structure
@@ -31,35 +31,39 @@ MAX_CIVIL_DATE: Final[date] = date.max
 
 MONTH_NUMBERS: Final[tuple[int, ...]] = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
 
-MONTH_NAMES: Final[Mapping[int, str]] = MappingProxyType({
-    1: "January",
-    2: "February",
-    3: "March",
-    4: "April",
-    5: "May",
-    6: "June",
-    7: "July",
-    8: "August",
-    9: "September",
-    10: "October",
-    11: "November",
-    12: "December",
-})
+MONTH_NAMES: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "January",
+        2: "February",
+        3: "March",
+        4: "April",
+        5: "May",
+        6: "June",
+        7: "July",
+        8: "August",
+        9: "September",
+        10: "October",
+        11: "November",
+        12: "December",
+    }
+)
 
-MONTH_ABBREVIATIONS: Final[Mapping[int, str]] = MappingProxyType({
-    1: "Jan",
-    2: "Feb",
-    3: "Mar",
-    4: "Apr",
-    5: "May",
-    6: "Jun",
-    7: "Jul",
-    8: "Aug",
-    9: "Sep",
-    10: "Oct",
-    11: "Nov",
-    12: "Dec",
-})
+MONTH_ABBREVIATIONS: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "Jan",
+        2: "Feb",
+        3: "Mar",
+        4: "Apr",
+        5: "May",
+        6: "Jun",
+        7: "Jul",
+        8: "Aug",
+        9: "Sep",
+        10: "Oct",
+        11: "Nov",
+        12: "Dec",
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -90,27 +94,40 @@ ONE_ELAPSED_HOUR: Final[timedelta] = timedelta(hours=1)
 # ---------------------------------------------------------------------------
 
 FUTURES_MONTH_CODES: Final[tuple[str, ...]] = (
-    "F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z",
+    "F",
+    "G",
+    "H",
+    "J",
+    "K",
+    "M",
+    "N",
+    "Q",
+    "U",
+    "V",
+    "X",
+    "Z",
 )
 
-FUTURES_MONTH_TO_CODE: Final[Mapping[int, str]] = MappingProxyType({
-    1: "F",
-    2: "G",
-    3: "H",
-    4: "J",
-    5: "K",
-    6: "M",
-    7: "N",
-    8: "Q",
-    9: "U",
-    10: "V",
-    11: "X",
-    12: "Z",
-})
+FUTURES_MONTH_TO_CODE: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "F",
+        2: "G",
+        3: "H",
+        4: "J",
+        5: "K",
+        6: "M",
+        7: "N",
+        8: "Q",
+        9: "U",
+        10: "V",
+        11: "X",
+        12: "Z",
+    }
+)
 
-FUTURES_CODE_TO_MONTH: Final[Mapping[str, int]] = MappingProxyType({
-    code: month for month, code in FUTURES_MONTH_TO_CODE.items()
-})
+FUTURES_CODE_TO_MONTH: Final[Mapping[str, int]] = MappingProxyType(
+    {code: month for month, code in FUTURES_MONTH_TO_CODE.items()}
+)
 
 
 # ---------------------------------------------------------------------------
@@ -119,18 +136,22 @@ FUTURES_CODE_TO_MONTH: Final[Mapping[str, int]] = MappingProxyType({
 
 QUARTER_NUMBERS: Final[tuple[int, int, int, int]] = (1, 2, 3, 4)
 
-QUARTER_TO_MONTHS: Final[Mapping[int, tuple[int, int, int]]] = MappingProxyType({
-    1: (1, 2, 3),
-    2: (4, 5, 6),
-    3: (7, 8, 9),
-    4: (10, 11, 12),
-})
+QUARTER_TO_MONTHS: Final[Mapping[int, tuple[int, int, int]]] = MappingProxyType(
+    {
+        1: (1, 2, 3),
+        2: (4, 5, 6),
+        3: (7, 8, 9),
+        4: (10, 11, 12),
+    }
+)
 
-MONTH_TO_QUARTER: Final[Mapping[int, int]] = MappingProxyType({
-    month: quarter
-    for quarter, months in QUARTER_TO_MONTHS.items()
-    for month in months
-})
+MONTH_TO_QUARTER: Final[Mapping[int, int]] = MappingProxyType(
+    {
+        month: quarter
+        for quarter, months in QUARTER_TO_MONTHS.items()
+        for month in months
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -153,43 +174,75 @@ ISO_FRIDAY: Final[int] = 5
 ISO_SATURDAY: Final[int] = 6
 ISO_SUNDAY: Final[int] = 7
 
-PYTHON_WEEKDAY_TO_ISO: Final[Mapping[int, int]] = MappingProxyType({
-    0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7,
-})
+PYTHON_WEEKDAY_TO_ISO: Final[Mapping[int, int]] = MappingProxyType(
+    {
+        0: 1,
+        1: 2,
+        2: 3,
+        3: 4,
+        4: 5,
+        5: 6,
+        6: 7,
+    }
+)
 
-ISO_WEEKDAY_TO_PYTHON: Final[Mapping[int, int]] = MappingProxyType({
-    1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6,
-})
+ISO_WEEKDAY_TO_PYTHON: Final[Mapping[int, int]] = MappingProxyType(
+    {
+        1: 0,
+        2: 1,
+        3: 2,
+        4: 3,
+        5: 4,
+        6: 5,
+        7: 6,
+    }
+)
 
-ISO_WEEKDAY_NAMES: Final[Mapping[int, str]] = MappingProxyType({
-    1: "Monday",
-    2: "Tuesday",
-    3: "Wednesday",
-    4: "Thursday",
-    5: "Friday",
-    6: "Saturday",
-    7: "Sunday",
-})
+ISO_WEEKDAY_NAMES: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "Monday",
+        2: "Tuesday",
+        3: "Wednesday",
+        4: "Thursday",
+        5: "Friday",
+        6: "Saturday",
+        7: "Sunday",
+    }
+)
 
-ISO_WEEKDAY_ABBREVIATIONS: Final[Mapping[int, str]] = MappingProxyType({
-    1: "Mon",
-    2: "Tue",
-    3: "Wed",
-    4: "Thu",
-    5: "Fri",
-    6: "Sat",
-    7: "Sun",
-})
+ISO_WEEKDAY_ABBREVIATIONS: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "Mon",
+        2: "Tue",
+        3: "Wed",
+        4: "Thu",
+        5: "Fri",
+        6: "Sat",
+        7: "Sun",
+    }
+)
 
-WEEKDAY_TOKEN_TO_PYTHON: Final[Mapping[str, int]] = MappingProxyType({
-    "mon": 0, "monday": 0,
-    "tue": 1, "tues": 1, "tuesday": 1,
-    "wed": 2, "wednesday": 2,
-    "thu": 3, "thur": 3, "thurs": 3, "thursday": 3,
-    "fri": 4, "friday": 4,
-    "sat": 5, "saturday": 5,
-    "sun": 6, "sunday": 6,
-})
+WEEKDAY_TOKEN_TO_PYTHON: Final[Mapping[str, int]] = MappingProxyType(
+    {
+        "mon": 0,
+        "monday": 0,
+        "tue": 1,
+        "tues": 1,
+        "tuesday": 1,
+        "wed": 2,
+        "wednesday": 2,
+        "thu": 3,
+        "thur": 3,
+        "thurs": 3,
+        "thursday": 3,
+        "fri": 4,
+        "friday": 4,
+        "sat": 5,
+        "saturday": 5,
+        "sun": 6,
+        "sunday": 6,
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -197,19 +250,21 @@ WEEKDAY_TOKEN_TO_PYTHON: Final[Mapping[str, int]] = MappingProxyType({
 # ---------------------------------------------------------------------------
 
 CANONICAL_UTC_NAME: Final[str] = "UTC"
-UTC_TZ: Final[timezone] = timezone.utc
+UTC_TZ: Final[timezone] = UTC
 UTC_ZONEINFO: Final[ZoneInfo] = ZoneInfo("UTC")
-UTC_ALIASES: Final[frozenset[str]] = frozenset({
-    "UTC",
-    "Z",
-    "ETC/UTC",
-    "ETC/ZULU",
-    "UTC+00:00",
-    "+00:00",
-})
+UTC_ALIASES: Final[frozenset[str]] = frozenset(
+    {
+        "UTC",
+        "Z",
+        "ETC/UTC",
+        "ETC/ZULU",
+        "UTC+00:00",
+        "+00:00",
+    }
+)
 
 UNIX_EPOCH_DATE: Final[date] = date(1970, 1, 1)
-UNIX_EPOCH_UTC: Final[datetime] = datetime(1970, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+UNIX_EPOCH_UTC: Final[datetime] = datetime(1970, 1, 1, 0, 0, 0, tzinfo=UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -246,10 +301,22 @@ SUPPORTED_ISO8601_FORMATS: Final[tuple[str, ...]] = (
 # ---------------------------------------------------------------------------
 
 WEEKMASK_MONDAY_FRIDAY: Final[tuple[bool, bool, bool, bool, bool, bool, bool]] = (
-    True, True, True, True, True, False, False,
+    True,
+    True,
+    True,
+    True,
+    True,
+    False,
+    False,
 )
 WEEKMASK_ALL_DAYS: Final[tuple[bool, bool, bool, bool, bool, bool, bool]] = (
-    True, True, True, True, True, True, True,
+    True,
+    True,
+    True,
+    True,
+    True,
+    True,
+    True,
 )
 WEEKMASK_MONDAY_FRIDAY_BITSTRING: Final[str] = "1111100"
 WEEKMASK_ALL_DAYS_BITSTRING: Final[str] = "1111111"
@@ -268,10 +335,23 @@ MIN_SUPPORTED_DATE: Final[date] = date(MIN_SUPPORTED_YEAR, 1, 1)
 MAX_SUPPORTED_DATE: Final[date] = date(MAX_SUPPORTED_YEAR, 12, 31)
 
 MIN_SUPPORTED_UTC_DATETIME: Final[datetime] = datetime(
-    MIN_SUPPORTED_YEAR, 1, 1, 0, 0, 0, tzinfo=timezone.utc,
+    MIN_SUPPORTED_YEAR,
+    1,
+    1,
+    0,
+    0,
+    0,
+    tzinfo=UTC,
 )
 MAX_SUPPORTED_UTC_DATETIME: Final[datetime] = datetime(
-    MAX_SUPPORTED_YEAR, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc,
+    MAX_SUPPORTED_YEAR,
+    12,
+    31,
+    23,
+    59,
+    59,
+    999999,
+    tzinfo=UTC,
 )
 
 MAX_CALENDAR_OFFSET_DAYS: Final[int] = 365_250
@@ -300,19 +380,21 @@ SYSTEM_CALENDAR_MON_FRI: Final[str] = "SYSTEM:MON_FRI"
 SYSTEM_CALENDAR_UTC_CONTINUOUS: Final[str] = "SYSTEM:UTC_CONTINUOUS"
 SYSTEM_CALENDAR_UNADJUSTED: Final[str] = "SYSTEM:UNADJUSTED"
 
-RESERVED_SYSTEM_CALENDAR_IDS: Final[frozenset[str]] = frozenset({
-    SYSTEM_CALENDAR_ALL_DAYS,
-    SYSTEM_CALENDAR_MON_FRI,
-    SYSTEM_CALENDAR_UTC_CONTINUOUS,
-    SYSTEM_CALENDAR_UNADJUSTED,
-})
+RESERVED_SYSTEM_CALENDAR_IDS: Final[frozenset[str]] = frozenset(
+    {
+        SYSTEM_CALENDAR_ALL_DAYS,
+        SYSTEM_CALENDAR_MON_FRI,
+        SYSTEM_CALENDAR_UTC_CONTINUOUS,
+        SYSTEM_CALENDAR_UNADJUSTED,
+    }
+)
 
 
 __all__ = (
-    "CIVIL_CALENDAR_SYSTEM", "MIN_CIVIL_YEAR", "MAX_CIVIL_YEAR", "MIN_CIVIL_DATE", "MAX_CIVIL_DATE",
     "CALENDAR_HASH_ALGORITHM",
     "CALENDAR_SCHEMA_VERSION",
     "CANONICAL_UTC_NAME",
+    "CIVIL_CALENDAR_SYSTEM",
     "DAYS_PER_WEEK",
     "FRIDAY",
     "FUTURES_CODE_TO_MONTH",
@@ -341,6 +423,8 @@ __all__ = (
     "ISO_YEAR_MONTH_FORMAT",
     "MAX_BUSINESS_DAY_SEARCH_DAYS",
     "MAX_CALENDAR_OFFSET_DAYS",
+    "MAX_CIVIL_DATE",
+    "MAX_CIVIL_YEAR",
     "MAX_SUPPORTED_DATE",
     "MAX_SUPPORTED_UTC_DATETIME",
     "MAX_SUPPORTED_YEAR",
@@ -349,6 +433,8 @@ __all__ = (
     "MICROSECONDS_PER_SECOND",
     "MILLISECONDS_PER_SECOND",
     "MINUTES_PER_HOUR",
+    "MIN_CIVIL_DATE",
+    "MIN_CIVIL_YEAR",
     "MIN_SUPPORTED_DATE",
     "MIN_SUPPORTED_UTC_DATETIME",
     "MIN_SUPPORTED_YEAR",

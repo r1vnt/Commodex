@@ -1,9 +1,11 @@
 """Unit tests for universal calendar validation functions in commodex.core.calendar.validation."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
 import hashlib
 import json
+from datetime import UTC, date, datetime, time, timedelta
+
 import pytest
 
 import commodex.core.calendar.enums as ce
@@ -78,12 +80,22 @@ def test_distinguishes_invalid_date_from_out_of_range_and_insufficient_calendar_
     # 5. Unconfirmed / projected calendar rejected under STRICT when require_confirmed=True, allowed under RESEARCH
     provisional_cal = _sample_exchange_calendar(status=ce.CalendarStatus.PROVISIONAL)
     with pytest.raises(cx.UnconfirmedCalendarError):
-        cv.validate_date(date(2027, 3, 1), calendar=provisional_cal, policy="strict", require_confirmed=True)
-    assert cv.validate_date(date(2027, 3, 1), calendar=provisional_cal, policy="research", require_confirmed=True) == date(2027, 3, 1)
+        cv.validate_date(
+            date(2027, 3, 1),
+            calendar=provisional_cal,
+            policy="strict",
+            require_confirmed=True,
+        )
+    assert cv.validate_date(
+        date(2027, 3, 1),
+        calendar=provisional_cal,
+        policy="research",
+        require_confirmed=True,
+    ) == date(2027, 3, 1)
 
 
 def test_validate_datetime_timezone_weekmask_ranges_intervals_and_durations():
-    aware = datetime(2026, 5, 1, 12, 0, tzinfo=timezone.utc)
+    aware = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
     assert cv.validate_datetime(aware) == aware
     assert cv.validate_datetime("2026-05-01T12:00:00Z", allow_iso=True) == aware
 
@@ -103,7 +115,9 @@ def test_validate_datetime_timezone_weekmask_ranges_intervals_and_durations():
     with pytest.raises(cx.NoBusinessDayError):
         cv.validate_weekmask("0000000")
 
-    dr = cv.validate_date_range(start=date(2026, 1, 1), end=date(2026, 2, 1), allow_empty=False)
+    dr = cv.validate_date_range(
+        start=date(2026, 1, 1), end=date(2026, 2, 1), allow_empty=False
+    )
     assert dr.calendar_days() == 31
     with pytest.raises(cx.InvalidDateRangeError):
         cv.validate_date_range((date(2026, 1, 1), date(2026, 1, 1)), allow_empty=False)
@@ -113,7 +127,9 @@ def test_validate_datetime_timezone_weekmask_ranges_intervals_and_durations():
     with pytest.raises(cx.InvalidIntervalError):
         cv.validate_interval((aware, aware), allow_empty=False)
 
-    assert cv.validate_duration(timedelta(hours=1), allow_zero=False) == timedelta(hours=1)
+    assert cv.validate_duration(timedelta(hours=1), allow_zero=False) == timedelta(
+        hours=1
+    )
     with pytest.raises(cx.InvalidDurationError):
         cv.validate_duration(timedelta(seconds=-1))
     with pytest.raises(cx.InvalidDurationError):
@@ -130,9 +146,15 @@ def test_validate_sessions_holidays_offsets_and_tenors():
         trade_date=ct.TradeDate(date(2026, 6, 1), calendar_id="SHFE"),
         exchange_id="SHFE",
         intervals=(
-            ct.SessionInterval(s0, s1, state=ce.SessionState.TRADING, segment="morning"),
-            ct.SessionInterval(s1, s2, state=ce.SessionState.BREAK, segment="lunch_break"),
-            ct.SessionInterval(s2, s3, state=ce.SessionState.TRADING, segment="afternoon"),
+            ct.SessionInterval(
+                s0, s1, state=ce.SessionState.TRADING, segment="morning"
+            ),
+            ct.SessionInterval(
+                s1, s2, state=ce.SessionState.BREAK, segment="lunch_break"
+            ),
+            ct.SessionInterval(
+                s2, s3, state=ce.SessionState.TRADING, segment="afternoon"
+            ),
         ),
         settlement_window=ct.TimeInterval(s2, s3),
     )
@@ -159,18 +181,36 @@ def test_validate_sessions_holidays_offsets_and_tenors():
         cv.validate_session(mismatch_td)
 
     # Holiday & HolidayRule validation (including impossible Feb 30 / Apr 31)
-    hol = ct.Holiday(date(2026, 11, 27), "Black Friday Early Close", is_half_day=True, early_close=time(13, 30))
+    hol = ct.Holiday(
+        date(2026, 11, 27),
+        "Black Friday Early Close",
+        is_half_day=True,
+        early_close=time(13, 30),
+    )
     assert cv.validate_holiday(hol) is hol
     with pytest.raises(cx.InvalidHolidayRuleError):
-        cv.validate_holiday(ct.Holiday(date(2026, 11, 27), "Missing HalfDay Flag", is_half_day=False, early_close=time(13, 30)))
+        cv.validate_holiday(
+            ct.Holiday(
+                date(2026, 11, 27),
+                "Missing HalfDay Flag",
+                is_half_day=False,
+                early_close=time(13, 30),
+            )
+        )
 
-    with pytest.raises(cx.InvalidHolidayRuleError, match="Impossible fixed calendar date"):
+    with pytest.raises(
+        cx.InvalidHolidayRuleError, match="Impossible fixed calendar date"
+    ):
         cv.validate_holiday_rule(ct.HolidayRule(name="Feb 30", month=2, day=30))
-    with pytest.raises(cx.InvalidHolidayRuleError, match="Impossible fixed calendar date"):
+    with pytest.raises(
+        cx.InvalidHolidayRuleError, match="Impossible fixed calendar date"
+    ):
         cv.validate_holiday_rule(ct.HolidayRule(name="Apr 31", month=4, day=31))
 
     # Offset & Tenor validation
-    assert cv.validate_offset(ct.BusinessDayOffset(-3), offset_type="business_days") == ct.BusinessDayOffset(-3)
+    assert cv.validate_offset(
+        ct.BusinessDayOffset(-3), offset_type="business_days"
+    ) == ct.BusinessDayOffset(-3)
     with pytest.raises(cx.DateOverflowError):
         cv.validate_offset(10_000_000)
     with pytest.raises(cx.InvalidOffsetError):
@@ -178,7 +218,11 @@ def test_validate_sessions_holidays_offsets_and_tenors():
 
     assert cv.validate_tenor(ct.YearMonth(2026, 9)).tenor_type is ce.TenorType.MONTHLY
     with pytest.raises(cx.InvalidTenorError):
-        cv.validate_tenor(ct.ContractTenor(period=ct.YearMonth(2026, 9), tenor_type=ce.TenorType.QUARTERLY))
+        cv.validate_tenor(
+            ct.ContractTenor(
+                period=ct.YearMonth(2026, 9), tenor_type=ce.TenorType.QUARTERLY
+            )
+        )
 
 
 def test_validate_calendar_definition_version_overrides_and_rule_graphs():
@@ -187,7 +231,9 @@ def test_validate_calendar_definition_version_overrides_and_rule_graphs():
     with pytest.raises(cx.InvalidCalendarError, match="reserved"):
         cv.validate_calendar_definition(reserved)
     with pytest.raises(cx.DuplicateCalendarError):
-        cv.validate_calendar_definition(_sample_exchange_calendar(), existing_ids={"ICE_IFEU"})
+        cv.validate_calendar_definition(
+            _sample_exchange_calendar(), existing_ids={"ICE_IFEU"}
+        )
 
     # Same-year holiday collision detection
     colliding = _sample_exchange_calendar(
@@ -210,21 +256,35 @@ def test_validate_calendar_definition_version_overrides_and_rule_graphs():
         cv.validate_calendar_definition(overlapping_tmpls)
 
     # Contradictory overrides on the same effective date & revision
-    ov_close = ct.CalendarOverride(date(2026, 9, 14), "Emergency Close", override_type=ce.OverrideType.CLOSURE, amendment_version="v2")
-    ov_open = ct.CalendarOverride(date(2026, 9, 14), "Reopen", override_type=ce.OverrideType.REOPENING, amendment_version="v2")
+    ov_close = ct.CalendarOverride(
+        date(2026, 9, 14),
+        "Emergency Close",
+        override_type=ce.OverrideType.CLOSURE,
+        amendment_version="v2",
+    )
+    ov_open = ct.CalendarOverride(
+        date(2026, 9, 14),
+        "Reopen",
+        override_type=ce.OverrideType.REOPENING,
+        amendment_version="v2",
+    )
     with pytest.raises(cx.ConflictingOverrideError):
         cv.validate_override(ov_open, existing_overrides=[ov_close])
 
     # Version mismatch
     with pytest.raises(cx.CalendarVersionMismatchError):
-        cv.validate_calendar_version("2026.1", expected_version="2026.2", calendar_id="ICE_IFEU")
+        cv.validate_calendar_version(
+            "2026.1", expected_version="2026.2", calendar_id="ICE_IFEU"
+        )
 
     # Rule graph topological sort, unresolved dependency, and cycle path reporting
-    order = cv.validate_rule_graph({
-        "last_trade": ("first_delivery",),
-        "option_expiry": ("last_trade",),
-        "first_delivery": (),
-    })
+    order = cv.validate_rule_graph(
+        {
+            "last_trade": ("first_delivery",),
+            "option_expiry": ("last_trade",),
+            "first_delivery": (),
+        }
+    )
     assert order == ("first_delivery", "last_trade", "option_expiry")
 
     with pytest.raises(cx.InvalidDateRuleError, match="unresolved"):
@@ -243,17 +303,21 @@ def test_validate_config_reference_data_and_batch_inputs():
     with pytest.raises(cx.ConfigurationSchemaError, match="Unknown"):
         cv.validate_config({"policy": "strict", "unexpected_field": 123})
 
-    valid_cfg = cv.validate_config({
-        "default_timezone": "Europe/London",
-        "policy": "strict",
-        "missing_data_policy": "raise",
-        "calendars": [{"calendar_id": "ICE_IFEU"}],
-    })
+    valid_cfg = cv.validate_config(
+        {
+            "default_timezone": "Europe/London",
+            "policy": "strict",
+            "missing_data_policy": "raise",
+            "calendars": [{"calendar_id": "ICE_IFEU"}],
+        }
+    )
     assert valid_cfg["default_timezone"] == "Europe/London"
 
     # Reference data SHA-256 checksum & coverage validation
     records = [{"date": "2026-01-01", "name": "New Year's Day"}]
-    digest = hashlib.sha256(json.dumps(records, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(
+        json.dumps(records, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     ref_payload = {
         "schema_version": "1.0",
         "valid_from": "2020-01-01",
@@ -261,10 +325,13 @@ def test_validate_config_reference_data_and_batch_inputs():
         "checksum": digest,
         "records": records,
     }
-    assert cv.validate_reference_data(
-        ref_payload,
-        required_coverage=ct.DateRange(date(2026, 1, 1), date(2027, 1, 1)),
-    )["checksum"] == digest
+    assert (
+        cv.validate_reference_data(
+            ref_payload,
+            required_coverage=ct.DateRange(date(2026, 1, 1), date(2027, 1, 1)),
+        )["checksum"]
+        == digest
+    )
 
     with pytest.raises(cx.ReferenceDataIntegrityError, match="checksum mismatch"):
         cv.validate_reference_data({**ref_payload, "checksum": "0" * 64})
@@ -276,7 +343,10 @@ def test_validate_config_reference_data_and_batch_inputs():
         )
 
     # Batch input validation: 1-D homogeneity, missing-data policy, and dimensionality guards
-    assert cv.validate_batch_input([date(2026, 1, 1), date(2026, 1, 2)]) == (date(2026, 1, 1), date(2026, 1, 2))
+    assert cv.validate_batch_input([date(2026, 1, 1), date(2026, 1, 2)]) == (
+        date(2026, 1, 1),
+        date(2026, 1, 2),
+    )
     assert cv.validate_batch_input(
         [date(2026, 1, 1), None],
         missing_policy=ce.MissingDataPolicy.MASK,
@@ -286,7 +356,9 @@ def test_validate_config_reference_data_and_batch_inputs():
         cv.validate_batch_input([date(2026, 1, 1), None], missing_policy="raise")
 
     with pytest.raises(cx.BatchInputError, match="Mixed temporal element types"):
-        cv.validate_batch_input([date(2026, 1, 1), datetime(2026, 1, 2, 0, 0, tzinfo=timezone.utc)])
+        cv.validate_batch_input(
+            [date(2026, 1, 1), datetime(2026, 1, 2, 0, 0, tzinfo=UTC)]
+        )
 
     with pytest.raises(cx.BatchInputError):
         cv.validate_batch_input("2026-01-01")

@@ -5,18 +5,18 @@ distinctions: absolute vs. relative tenors, contractual delivery periods vs.
 prompt dates vs. listing eligibility, and fixed elapsed durations vs.
 calendar-relative index arithmetic.
 """
+
 from __future__ import annotations
 
-from calendar import isleap, monthrange
-from collections.abc import Iterable, Sequence
+import itertools
+from calendar import monthrange
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from .constants import MAX_CIVIL_DATE, MIN_CIVIL_DATE, UTC_TZ
 from .enums import TenorType
 from .exceptions import (
-    ContractStripError,
     DuplicateTenorError,
     IncompatibleStripComponentsError,
     IncompatibleTenorError,
@@ -53,13 +53,17 @@ from .types import (
 
 def _exact_date(value: Any, label: str = "date") -> date:
     if type(value) is not date:
-        raise InvalidTenorError(f"{label} must be an exact datetime.date, got {type(value).__name__}.")
+        raise InvalidTenorError(
+            f"{label} must be an exact datetime.date, got {type(value).__name__}."
+        )
     return value
 
 
 def _exact_int(value: Any, label: str = "value") -> int:
     if type(value) is not int:
-        raise InvalidTenorError(f"{label} must be an exact int, got {type(value).__name__}.")
+        raise InvalidTenorError(
+            f"{label} must be an exact int, got {type(value).__name__}."
+        )
     return value
 
 
@@ -104,16 +108,24 @@ class SeasonDefinition:
     provenance: CalendarProvenance | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "season_id", _nonempty_str(self.season_id, "season_id").upper())
+        object.__setattr__(
+            self, "season_id", _nonempty_str(self.season_id, "season_id").upper()
+        )
         object.__setattr__(self, "name", _nonempty_str(self.name, "name"))
         sm = _exact_int(self.start_month, "start_month")
         sd = _exact_int(self.start_day, "start_day")
         em = _exact_int(self.end_month, "end_month")
         ed = _exact_int(self.end_day, "end_day")
         if not (1 <= sm <= 12) or not (1 <= em <= 12):
-            raise InvalidSeasonError("Season start_month and end_month must lie in 1..12.")
-        if not (1 <= sd <= monthrange(2024, sm)[1]) or not (1 <= ed <= monthrange(2024, em)[1]):
-            raise InvalidSeasonError("Season start_day/end_day invalid for the specified month.")
+            raise InvalidSeasonError(
+                "Season start_month and end_month must lie in 1..12."
+            )
+        if not (1 <= sd <= monthrange(2024, sm)[1]) or not (
+            1 <= ed <= monthrange(2024, em)[1]
+        ):
+            raise InvalidSeasonError(
+                "Season start_day/end_day invalid for the specified month."
+            )
         if type(self.crosses_year_boundary) is not bool:
             raise InvalidSeasonError("crosses_year_boundary must be a bool.")
         implied_cross = (em, ed) < (sm, sd)
@@ -122,18 +134,30 @@ class SeasonDefinition:
                 f"crosses_year_boundary={self.crosses_year_boundary} disagrees with dates "
                 f"{sm:02d}-{sd:02d}..{em:02d}-{ed:02d}."
             )
-        object.__setattr__(self, "year_label_policy", YearLabelPolicy.from_wire(self.year_label_policy))
+        object.__setattr__(
+            self, "year_label_policy", YearLabelPolicy.from_wire(self.year_label_policy)
+        )
         if self.calendar_id is not None:
-            object.__setattr__(self, "calendar_id", _nonempty_str(self.calendar_id, "calendar_id"))
+            object.__setattr__(
+                self, "calendar_id", _nonempty_str(self.calendar_id, "calendar_id")
+            )
         if self.commodity_id is not None:
-            object.__setattr__(self, "commodity_id", _nonempty_str(self.commodity_id, "commodity_id"))
+            object.__setattr__(
+                self, "commodity_id", _nonempty_str(self.commodity_id, "commodity_id")
+            )
         _exact_date(self.effective_from, "effective_from")
         if self.effective_to is not None:
             _exact_date(self.effective_to, "effective_to")
             if self.effective_to <= self.effective_from:
-                raise InvalidSeasonError("SeasonDefinition effective_to must follow effective_from.")
-        if self.provenance is not None and not isinstance(self.provenance, CalendarProvenance):
-            raise InvalidSeasonError("SeasonDefinition.provenance must be CalendarProvenance or None.")
+                raise InvalidSeasonError(
+                    "SeasonDefinition effective_to must follow effective_from."
+                )
+        if self.provenance is not None and not isinstance(
+            self.provenance, CalendarProvenance
+        ):
+            raise InvalidSeasonError(
+                "SeasonDefinition.provenance must be CalendarProvenance or None."
+            )
 
     def contains_month(self, month: int) -> bool:
         """Return ``True`` if calendar month (1..12) lies inside this season definition."""
@@ -324,7 +348,11 @@ class MultiYear:
         return tuple(CalendarYear(y) for y in range(self.start_year, self.end_year + 1))
 
     def to_date_range(self) -> DateRange:
-        end_exclusive = date(9999, 12, 31) if self.end_year == 9999 else date(self.end_year + 1, 1, 1)
+        end_exclusive = (
+            date(9999, 12, 31)
+            if self.end_year == 9999
+            else date(self.end_year + 1, 1, 1)
+        )
         return DateRange(date(self.start_year, 1, 1), end_exclusive)
 
     def __str__(self) -> str:
@@ -371,7 +399,9 @@ class FourMonthlyTenor:
         _check_year(self.year, "FourMonthlyTenor.year")
         p = _exact_int(self.period, "FourMonthlyTenor.period")
         if not 1 <= p <= 3:
-            raise InvalidTenorError(f"FourMonthlyTenor.period must lie in 1..3, got {p}.")
+            raise InvalidTenorError(
+                f"FourMonthlyTenor.period must lie in 1..3, got {p}."
+            )
 
     @property
     def months(self) -> tuple[YearMonth, ...]:
@@ -401,7 +431,9 @@ class ISOWeek:
         w = _exact_int(self.week, "ISOWeek.week")
         max_w = _iso_weeks_in_year(y)
         if not (1 <= w <= max_w):
-            raise InvalidWeekError(f"ISO week {w} is invalid for year {y} (max {max_w}).")
+            raise InvalidWeekError(
+                f"ISO week {w} is invalid for year {y} (max {max_w})."
+            )
 
     @property
     def start_date(self) -> date:
@@ -423,7 +455,9 @@ class ISOWeek:
         delta = _exact_int(weeks, "weeks")
         ordinal = self.start_date.toordinal() + 7 * delta
         if not (date.min.toordinal() <= ordinal <= date.max.toordinal()):
-            raise TenorOverflowError(f"ISOWeek offset {weeks} overflows Gregorian bounds.")
+            raise TenorOverflowError(
+                f"ISOWeek offset {weeks} overflows Gregorian bounds."
+            )
         return ISOWeek.from_date(date.fromordinal(ordinal))
 
     def to_date_range(self) -> DateRange:
@@ -454,7 +488,9 @@ class Season:
             object.__setattr__(self, "season", defn.name.upper())
         else:
             if not isinstance(self.definition, SeasonDefinition):
-                raise InvalidSeasonError("Season.definition must be a SeasonDefinition.")
+                raise InvalidSeasonError(
+                    "Season.definition must be a SeasonDefinition."
+                )
             object.__setattr__(self, "season", key)
 
     @classmethod
@@ -485,14 +521,24 @@ class Season:
 
     def offset(self, seasons: int) -> Season:
         delta = _exact_int(seasons, "seasons")
-        return Season(year=_check_year(self.year + delta), season=self.season, definition=self.definition)
+        return Season(
+            year=_check_year(self.year + delta),
+            season=self.season,
+            definition=self.definition,
+        )
 
     def to_date_range(self) -> DateRange:
         assert self.definition is not None
         return self.definition.bounds_for_label_year(self.year)
 
     def __str__(self) -> str:
-        prefix = "SUM" if "SUMMER" in self.season else "WIN" if "WINTER" in self.season else self.season[:3]
+        prefix = (
+            "SUM"
+            if "SUMMER" in self.season
+            else "WIN"
+            if "WINTER" in self.season
+            else self.season[:3]
+        )
         return f"{prefix}{self.year:04d}"
 
 
@@ -516,14 +562,24 @@ class _AnnualPeriodBase:
         em = _exact_int(self.end_month, "end_month")
         ed = _exact_int(self.end_day, "end_day")
         if not (1 <= sm <= 12) or not (1 <= em <= 12):
-            raise InvalidTenorError("Annual start_month and end_month must lie in 1..12.")
-        if not (1 <= sd <= monthrange(2024, sm)[1]) or not (1 <= ed <= monthrange(2024, em)[1]):
-            raise InvalidTenorError("Annual start_day/end_day invalid for the specified month.")
-        object.__setattr__(self, "year_label_policy", YearLabelPolicy.from_wire(self.year_label_policy))
+            raise InvalidTenorError(
+                "Annual start_month and end_month must lie in 1..12."
+            )
+        if not (1 <= sd <= monthrange(2024, sm)[1]) or not (
+            1 <= ed <= monthrange(2024, em)[1]
+        ):
+            raise InvalidTenorError(
+                "Annual start_day/end_day invalid for the specified month."
+            )
+        object.__setattr__(
+            self, "year_label_policy", YearLabelPolicy.from_wire(self.year_label_policy)
+        )
         if self.scheme is not None:
             object.__setattr__(self, "scheme", _nonempty_str(self.scheme, "scheme"))
         if self.commodity_id is not None:
-            object.__setattr__(self, "commodity_id", _nonempty_str(self.commodity_id, "commodity_id"))
+            object.__setattr__(
+                self, "commodity_id", _nonempty_str(self.commodity_id, "commodity_id")
+            )
 
     def to_date_range(self) -> DateRange:
         crosses = (self.end_month, self.end_day) < (self.start_month, self.start_day)
@@ -534,9 +590,17 @@ class _AnnualPeriodBase:
         else:
             sy, ey = self.year, self.year + 1
         if not (1 <= sy <= 9999 and 1 <= ey <= 9999):
-            raise TenorOverflowError("Annual period exceeds Gregorian year bounds 1..9999.")
-        start_d = date(sy, self.start_month, min(self.start_day, monthrange(sy, self.start_month)[1]))
-        end_d = date(ey, self.end_month, min(self.end_day, monthrange(ey, self.end_month)[1]))
+            raise TenorOverflowError(
+                "Annual period exceeds Gregorian year bounds 1..9999."
+            )
+        start_d = date(
+            sy,
+            self.start_month,
+            min(self.start_day, monthrange(sy, self.start_month)[1]),
+        )
+        end_d = date(
+            ey, self.end_month, min(self.end_day, monthrange(ey, self.end_month)[1])
+        )
         if end_d == date.max:
             raise TenorOverflowError("Annual period overflows date.max.")
         return DateRange(start_d, end_d + timedelta(days=1))
@@ -620,11 +684,15 @@ class VintageYear:
 
     def __post_init__(self) -> None:
         if type(self.year) is not int or not (1900 <= self.year <= 9999):
-            raise InvalidVintageError(f"Vintage year must lie in 1900..9999, got {self.year!r}.")
+            raise InvalidVintageError(
+                f"Vintage year must lie in 1900..9999, got {self.year!r}."
+            )
         if self.scheme is not None:
             object.__setattr__(self, "scheme", _nonempty_str(self.scheme, "scheme"))
         if self.product_id is not None:
-            object.__setattr__(self, "product_id", _nonempty_str(self.product_id, "product_id"))
+            object.__setattr__(
+                self, "product_id", _nonempty_str(self.product_id, "product_id")
+            )
 
     def offset(self, years: int) -> VintageYear:
         delta = _exact_int(years, "years")
@@ -648,7 +716,9 @@ class DailyTenor:
     def __post_init__(self) -> None:
         _exact_date(self.value, "DailyTenor.value")
         if self.label is not None:
-            object.__setattr__(self, "label", _nonempty_str(self.label, "DailyTenor.label"))
+            object.__setattr__(
+                self, "label", _nonempty_str(self.label, "DailyTenor.label")
+            )
 
     def offset(self, days: int) -> DailyTenor:
         delta = _exact_int(days, "days")
@@ -659,7 +729,9 @@ class DailyTenor:
 
     def to_date_range(self) -> DateRange:
         if self.value == date.max:
-            raise TenorOverflowError("DailyTenor on date.max cannot form half-open DateRange.")
+            raise TenorOverflowError(
+                "DailyTenor on date.max cannot form half-open DateRange."
+            )
         return DateRange(self.value, self.value + timedelta(days=1))
 
     def __str__(self) -> str:
@@ -678,11 +750,15 @@ class WeekendTenor:
         if self.end_date_exclusive is None:
             if self.start_date.toordinal() + 2 > date.max.toordinal():
                 raise TenorOverflowError("WeekendTenor overflows date.max.")
-            object.__setattr__(self, "end_date_exclusive", self.start_date + timedelta(days=2))
+            object.__setattr__(
+                self, "end_date_exclusive", self.start_date + timedelta(days=2)
+            )
         else:
             _exact_date(self.end_date_exclusive, "WeekendTenor.end_date_exclusive")
             if self.end_date_exclusive <= self.start_date:
-                raise InvalidTenorError("WeekendTenor end_date_exclusive must follow start_date.")
+                raise InvalidTenorError(
+                    "WeekendTenor end_date_exclusive must follow start_date."
+                )
 
     def to_date_range(self) -> DateRange:
         assert self.end_date_exclusive is not None
@@ -722,7 +798,11 @@ class IntradayTenor:
     timezone: str = "UTC"
 
     def __post_init__(self) -> None:
-        s = self.start if isinstance(self.start, UTCTimestamp) else UTCTimestamp(self.start)
+        s = (
+            self.start
+            if isinstance(self.start, UTCTimestamp)
+            else UTCTimestamp(self.start)
+        )
         e = self.end if isinstance(self.end, UTCTimestamp) else UTCTimestamp(self.end)
         if s >= e:
             raise InvalidTenorError("IntradayTenor requires start < end.")
@@ -735,9 +815,13 @@ class IntradayTenor:
             TenorClassification.HALF_HOURLY,
             TenorClassification.QUARTER_HOURLY,
         }:
-            raise InvalidTenorError(f"Unsupported IntradayTenor classification {kind!r}.")
+            raise InvalidTenorError(
+                f"Unsupported IntradayTenor classification {kind!r}."
+            )
         object.__setattr__(self, "classification", kind)
-        if self.block_index is not None and (_exact_int(self.block_index, "block_index") < 1):
+        if self.block_index is not None and (
+            _exact_int(self.block_index, "block_index") < 1
+        ):
             raise InvalidTenorError("block_index must be >= 1.")
         get_timezone(_nonempty_str(self.timezone, "timezone"))
 
@@ -748,10 +832,22 @@ class IntradayTenor:
         if not (1 <= h <= 24):
             raise InvalidTenorError(f"Power hour block must lie in 1..24, got {h}.")
         start_local = datetime.combine(d, time(h - 1, 0))
-        end_local = datetime.combine(d + timedelta(days=1), time(0, 0)) if h == 24 else datetime.combine(d, time(h, 0))
-        s_utc = localise(start_local, tz, ambiguous="earlier", nonexistent="shift_forward")
+        end_local = (
+            datetime.combine(d + timedelta(days=1), time(0, 0))
+            if h == 24
+            else datetime.combine(d, time(h, 0))
+        )
+        s_utc = localise(
+            start_local, tz, ambiguous="earlier", nonexistent="shift_forward"
+        )
         e_utc = localise(end_local, tz, ambiguous="later", nonexistent="shift_forward")
-        return cls(s_utc, e_utc, classification=TenorClassification.HOURLY, block_index=h, timezone=tz)
+        return cls(
+            s_utc,
+            e_utc,
+            classification=TenorClassification.HOURLY,
+            block_index=h,
+            timezone=tz,
+        )
 
     def to_time_interval(self) -> TimeInterval:
         return TimeInterval(self.start, self.end)
@@ -775,12 +871,21 @@ class DeliveryTenor:
     def __post_init__(self) -> None:
         if isinstance(self.period, DeliveryPeriod):
             return
-        if not isinstance(self.period, (DateRange, TimeInterval)) or self.period.is_empty():
-            raise InvalidTenorError("DeliveryTenor requires a non-empty DeliveryPeriod, DateRange, or TimeInterval.")
+        if (
+            not isinstance(self.period, (DateRange, TimeInterval))
+            or self.period.is_empty()
+        ):
+            raise InvalidTenorError(
+                "DeliveryTenor requires a non-empty DeliveryPeriod, DateRange, or TimeInterval."
+            )
         get_timezone(_nonempty_str(self.timezone, "timezone"))
 
     def to_date_range(self) -> DateRange:
-        iv = self.period.interval if isinstance(self.period, DeliveryPeriod) else self.period
+        iv = (
+            self.period.interval
+            if isinstance(self.period, DeliveryPeriod)
+            else self.period
+        )
         if isinstance(iv, DateRange):
             return iv
         zone = get_timezone(self.timezone)
@@ -805,13 +910,17 @@ class PromptDateTenor:
 
     def __post_init__(self) -> None:
         _exact_date(self.prompt_date, "PromptDateTenor.prompt_date")
-        object.__setattr__(self, "prompt_type", LMEPromptType.from_wire(self.prompt_type))
+        object.__setattr__(
+            self, "prompt_type", LMEPromptType.from_wire(self.prompt_type)
+        )
         if type(self.is_rolling) is not bool:
             raise InvalidTenorError("is_rolling must be bool.")
         if self.reference_date is not None:
             _exact_date(self.reference_date, "reference_date")
         if self.is_rolling and self.reference_date is None:
-            raise InvalidTenorError("Resolved rolling prompt tenors must preserve reference_date.")
+            raise InvalidTenorError(
+                "Resolved rolling prompt tenors must preserve reference_date."
+            )
         if self.as_of is not None and not isinstance(self.as_of, UTCTimestamp):
             object.__setattr__(self, "as_of", UTCTimestamp(self.as_of))
 
@@ -850,9 +959,13 @@ class CustomTenor:
         s = _exact_date(self.start, "CustomTenor.start")
         e = _exact_date(self.end, "CustomTenor.end")
         if s >= e:
-            raise InvalidTenorError(f"CustomTenor requires start < end, got [{s}, {e}).")
+            raise InvalidTenorError(
+                f"CustomTenor requires start < end, got [{s}, {e})."
+            )
         if self.label is not None:
-            object.__setattr__(self, "label", _nonempty_str(self.label, "CustomTenor.label"))
+            object.__setattr__(
+                self, "label", _nonempty_str(self.label, "CustomTenor.label")
+            )
 
     def to_date_range(self) -> DateRange:
         return DateRange(self.start, self.end)
@@ -872,7 +985,9 @@ class EventLinkedTenor:
         object.__setattr__(self, "event_id", _nonempty_str(self.event_id, "event_id"))
         if self.event_date is not None:
             _exact_date(self.event_date, "event_date")
-        if self.delivery_window is not None and not isinstance(self.delivery_window, DateRange):
+        if self.delivery_window is not None and not isinstance(
+            self.delivery_window, DateRange
+        ):
             raise InvalidTenorError("delivery_window must be a DateRange or None.")
 
     def to_date_range(self) -> DateRange:
@@ -914,18 +1029,30 @@ class RelativeTenor:
             except ValueError:
                 tt = TenorClassification.from_wire(tt)
         else:
-            raise InvalidTenorError(f"Expected TenorType or TenorClassification, got {type(tt).__name__}.")
+            raise InvalidTenorError(
+                f"Expected TenorType or TenorClassification, got {type(tt).__name__}."
+            )
         object.__setattr__(self, "tenor_type", tt)
         _exact_int(self.offset, "RelativeTenor.offset")
         object.__setattr__(self, "anchor_type", AnchorType.from_wire(self.anchor_type))
         if self.calendar_id is not None:
-            object.__setattr__(self, "calendar_id", _nonempty_str(self.calendar_id, "calendar_id"))
+            object.__setattr__(
+                self, "calendar_id", _nonempty_str(self.calendar_id, "calendar_id")
+            )
         if self.product_id is not None:
-            object.__setattr__(self, "product_id", _nonempty_str(self.product_id, "product_id"))
+            object.__setattr__(
+                self, "product_id", _nonempty_str(self.product_id, "product_id")
+            )
         if self.notation_profile is not None:
-            object.__setattr__(self, "notation_profile", _nonempty_str(self.notation_profile, "notation_profile"))
+            object.__setattr__(
+                self,
+                "notation_profile",
+                _nonempty_str(self.notation_profile, "notation_profile"),
+            )
         if self.symbol is not None:
-            object.__setattr__(self, "symbol", _nonempty_str(self.symbol, "symbol").upper())
+            object.__setattr__(
+                self, "symbol", _nonempty_str(self.symbol, "symbol").upper()
+            )
 
     def to_date_range(self) -> DateRange:
         raise UnresolvedRelativeTenorError(
@@ -965,7 +1092,9 @@ ABSOLUTE_TENOR_TYPES = (
 
 def is_relative_tenor(tenor: Any) -> bool:
     """Return ``True`` when ``tenor`` is an unresolved :class:`RelativeTenor`."""
-    return isinstance(tenor, RelativeTenor) or bool(getattr(tenor, "is_relative", False))
+    return isinstance(tenor, RelativeTenor) or bool(
+        getattr(tenor, "is_relative", False)
+    )
 
 
 def _ensure_resolved(tenor: Any) -> Any:
@@ -1072,38 +1201,65 @@ class ContractStrip:
 
     def __post_init__(self) -> None:
         if self.strip_id is not None:
-            object.__setattr__(self, "strip_id", _nonempty_str(self.strip_id, "strip_id"))
+            object.__setattr__(
+                self, "strip_id", _nonempty_str(self.strip_id, "strip_id")
+            )
         comps = tuple(self.component_tenors)
         if not comps:
-            raise InvalidStripError("ContractStrip requires at least one component tenor.")
+            raise InvalidStripError(
+                "ContractStrip requires at least one component tenor."
+            )
         if any(is_relative_tenor(item) for item in comps):
-            raise UnresolvedRelativeTenorError("ContractStrip components must be absolute resolved tenors.")
+            raise UnresolvedRelativeTenorError(
+                "ContractStrip components must be absolute resolved tenors."
+            )
         ranges = [tenor_to_date_range(item) for item in comps]
         if len(set(ranges)) != len(ranges):
-            raise DuplicateTenorError("ContractStrip contains duplicate component periods.")
+            raise DuplicateTenorError(
+                "ContractStrip contains duplicate component periods."
+            )
         paired = sorted(zip(comps, ranges), key=lambda p: (p[1].start, p[1].end))
         ordered_comps = tuple(c for c, _ in paired)
         ordered_ranges = [r for _, r in paired]
-        for prev, curr in zip(ordered_ranges, ordered_ranges[1:]):
+        for prev, curr in itertools.pairwise(ordered_ranges):
             if prev.end > curr.start:
-                raise InvalidStripError("ContractStrip component tenors cannot overlap.")
-        computed_contiguous = all(a.end == b.start for a, b in zip(ordered_ranges, ordered_ranges[1:]))
+                raise InvalidStripError(
+                    "ContractStrip component tenors cannot overlap."
+                )
+        computed_contiguous = all(
+            a.end == b.start for a, b in itertools.pairwise(ordered_ranges)
+        )
         object.__setattr__(self, "component_tenors", ordered_comps)
         _exact_date(self.start, "ContractStrip.start")
         _exact_date(self.end, "ContractStrip.end")
         if self.start != ordered_ranges[0].start or self.end != ordered_ranges[-1].end:
-            raise InvalidStripError("ContractStrip [start, end) must match component envelope bounds.")
+            raise InvalidStripError(
+                "ContractStrip [start, end) must match component envelope bounds."
+            )
         if type(self.is_contiguous) is not bool:
             raise InvalidStripError("is_contiguous must be bool.")
         if self.is_contiguous and not computed_contiguous:
-            raise NonContiguousStripError("ContractStrip marked contiguous contains gaps between components.")
+            raise NonContiguousStripError(
+                "ContractStrip marked contiguous contains gaps between components."
+            )
         object.__setattr__(self, "is_contiguous", computed_contiguous)
-        if type(self.is_standardised) is not bool or type(self.is_independently_listed) is not bool:
-            raise InvalidStripError("is_standardised and is_independently_listed must be bool.")
+        if (
+            type(self.is_standardised) is not bool
+            or type(self.is_independently_listed) is not bool
+        ):
+            raise InvalidStripError(
+                "is_standardised and is_independently_listed must be bool."
+            )
         if self.product_id is not None:
-            object.__setattr__(self, "product_id", _nonempty_str(self.product_id, "product_id"))
-        if self.provenance is not None and not isinstance(self.provenance, CalendarProvenance):
-            raise InvalidStripError("ContractStrip.provenance must be CalendarProvenance or None.")
+            object.__setattr__(
+                self, "product_id", _nonempty_str(self.product_id, "product_id")
+            )
+        if self.provenance is not None and not isinstance(
+            self.provenance, CalendarProvenance
+        ):
+            raise InvalidStripError(
+                "ContractStrip.provenance must be CalendarProvenance or None."
+            )
 
     def to_date_range(self) -> DateRange:
         return DateRange(self.start, self.end)
@@ -1127,16 +1283,20 @@ def validate_strip_components(
     if not items:
         raise InvalidStripError("Strip components must not be empty.")
     if any(is_relative_tenor(item) for item in items):
-        raise UnresolvedRelativeTenorError("All strip components must be absolute tenors.")
+        raise UnresolvedRelativeTenorError(
+            "All strip components must be absolute tenors."
+        )
     if require_homogeneous:
         kinds = {tenor_classification(item) for item in items}
         if len(kinds) > 1:
-            raise IncompatibleStripComponentsError(f"Mixed tenor types in strip: {sorted(k.value for k in kinds)}.")
+            raise IncompatibleStripComponentsError(
+                f"Mixed tenor types in strip: {sorted(k.value for k in kinds)}."
+            )
     ranges = [tenor_to_date_range(item) for item in items]
     if len(set(ranges)) != len(ranges):
         raise DuplicateTenorError("Strip contains duplicate periods.")
     ordered = sorted(zip(items, ranges), key=lambda pair: (pair[1].start, pair[1].end))
-    for (_, ra), (_, rb) in zip(ordered, ordered[1:]):
+    for (_, ra), (_, rb) in itertools.pairwise(ordered):
         if ra.end > rb.start:
             raise InvalidStripError("Strip component periods overlap.")
         if require_contiguous and ra.end != rb.start:
@@ -1169,7 +1329,7 @@ def generate_contract_strip(
     first = tenor_to_date_range(ordered[0]).start
     last = tenor_to_date_range(ordered[-1]).end
     ranges = [tenor_to_date_range(c) for c in ordered]
-    contiguous = all(a.end == b.start for a, b in zip(ranges, ranges[1:]))
+    contiguous = all(a.end == b.start for a, b in itertools.pairwise(ranges))
     return ContractStrip(
         strip_id=strip_id,
         component_tenors=ordered,
@@ -1184,14 +1344,29 @@ def generate_contract_strip(
 
 
 def expand_strip(
-    strip: ContractStrip | CalendarYear | YearQuarter | YearHalf | Season | YearSeason | MultiYear | BimonthlyTenor | FourMonthlyTenor,
+    strip: ContractStrip
+    | CalendarYear
+    | YearQuarter
+    | YearHalf
+    | Season
+    | YearSeason
+    | MultiYear
+    | BimonthlyTenor
+    | FourMonthlyTenor,
     *,
     granularity: str | TenorClassification = "monthly",
 ) -> tuple[Any, ...]:
     """Expand a strip or composite period into underlying component tenors at ``granularity``."""
-    target = TenorClassification.from_wire(granularity) if isinstance(granularity, (str, TenorClassification)) else granularity
+    target = (
+        TenorClassification.from_wire(granularity)
+        if isinstance(granularity, (str, TenorClassification))
+        else granularity
+    )
     if isinstance(strip, ContractStrip):
-        if target in {TenorClassification.CONTRACT_STRIP, tenor_classification(strip.component_tenors[0])}:
+        if target in {
+            TenorClassification.CONTRACT_STRIP,
+            tenor_classification(strip.component_tenors[0]),
+        }:
             return strip.component_tenors
         expanded = []
         for comp in strip.component_tenors:
@@ -1219,10 +1394,21 @@ def expand_strip(
             return strip.quarters
         if target == TenorClassification.MONTHLY:
             return strip.months
-    if isinstance(strip, YearQuarter):
-        if target == TenorClassification.MONTHLY:
-            return strip.months
-    if isinstance(strip, (Season, YearSeason, GasYear, CropYear, MarketingYear, FinancialYear, ComplianceYear, WaterYear)):
+    if isinstance(strip, YearQuarter) and target == TenorClassification.MONTHLY:
+        return strip.months
+    if isinstance(
+        strip,
+        (
+            Season,
+            YearSeason,
+            GasYear,
+            CropYear,
+            MarketingYear,
+            FinancialYear,
+            ComplianceYear,
+            WaterYear,
+        ),
+    ):
         span = strip.to_date_range()
         if target == TenorClassification.MONTHLY:
             out = []
@@ -1240,20 +1426,29 @@ def expand_strip(
                 out.append(cur_q)
                 cur_q = cur_q.offset(1)
             return tuple(out)
-    if isinstance(strip, (BimonthlyTenor, FourMonthlyTenor)) and target == TenorClassification.MONTHLY:
+    if (
+        isinstance(strip, (BimonthlyTenor, FourMonthlyTenor))
+        and target == TenorClassification.MONTHLY
+    ):
         return strip.months
     if target == TenorClassification.DAILY:
         dr = tenor_to_date_range(strip)
         return tuple(DailyTenor(d) for d in dr.iter_dates())
-    raise IncompatibleStripComponentsError(f"Cannot expand {type(strip).__name__} to {target.value}.")
+    raise IncompatibleStripComponentsError(
+        f"Cannot expand {type(strip).__name__} to {target.value}."
+    )
 
 
-def decompose_strip(strip: Any, *, granularity: str | TenorClassification = "monthly") -> tuple[Any, ...]:
+def decompose_strip(
+    strip: Any, *, granularity: str | TenorClassification = "monthly"
+) -> tuple[Any, ...]:
     """Alias for :func:`expand_strip` decomposition of composite periods."""
     return expand_strip(strip, granularity=granularity)
 
 
-def expand_tenor(tenor: Any, *, granularity: str | TenorClassification = "monthly") -> tuple[Any, ...]:
+def expand_tenor(
+    tenor: Any, *, granularity: str | TenorClassification = "monthly"
+) -> tuple[Any, ...]:
     """Expand any compound tenor or strip into component periods."""
     return expand_strip(tenor, granularity=granularity)
 
@@ -1269,7 +1464,9 @@ def combine_strips(
     seen = set()
     product_ids = {s.product_id for s in strips if s.product_id is not None}
     if len(product_ids) > 1:
-        raise IncompatibleStripComponentsError("Cannot combine strips belonging to different products.")
+        raise IncompatibleStripComponentsError(
+            "Cannot combine strips belonging to different products."
+        )
     for s in strips:
         for c in s.component_tenors:
             key = tenor_to_date_range(c)
@@ -1286,8 +1483,14 @@ def combine_strips(
 
 def strip_contains(strip: ContractStrip, item: Any) -> bool:
     if is_relative_tenor(item):
-        raise UnresolvedRelativeTenorError("Relative tenors cannot test strip containment.")
-    return strip.to_date_range().contains(tenor_to_date_range(item)) if strip.is_contiguous else strip.to_interval_set().contains(tenor_to_date_range(item))
+        raise UnresolvedRelativeTenorError(
+            "Relative tenors cannot test strip containment."
+        )
+    return (
+        strip.to_date_range().contains(tenor_to_date_range(item))
+        if strip.is_contiguous
+        else strip.to_interval_set().contains(tenor_to_date_range(item))
+    )
 
 
 def strip_overlaps(lhs: ContractStrip, rhs: ContractStrip) -> bool:
@@ -1316,7 +1519,9 @@ def get_strip_component_count(strip: ContractStrip) -> int:
 def validate_tenor(tenor: Any) -> bool:
     """Validate that ``tenor`` is a valid Commodex tenor instance."""
     if not isinstance(tenor, (*ABSOLUTE_TENOR_TYPES, RelativeTenor, ContractStrip)):
-        raise InvalidTenorError(f"Invalid or unsupported tenor object {type(tenor).__name__}.")
+        raise InvalidTenorError(
+            f"Invalid or unsupported tenor object {type(tenor).__name__}."
+        )
     return True
 
 
@@ -1332,7 +1537,10 @@ def date_to_year_tenor(value: date) -> CalendarYear:
     return CalendarYear(_exact_date(value).year)
 
 
-def offset_months(tenor: YearMonth | YearQuarter | YearHalf | CalendarYear | DailyTenor | date, months: int) -> Any:
+def offset_months(
+    tenor: YearMonth | YearQuarter | YearHalf | CalendarYear | DailyTenor | date,
+    months: int,
+) -> Any:
     """Shift using exact integer month-index ``I(y,m) = 12(y-1) + (m-1)`` on monthly tenors."""
     delta = _exact_int(months, "months")
     _ensure_resolved(tenor)
@@ -1340,9 +1548,11 @@ def offset_months(tenor: YearMonth | YearQuarter | YearHalf | CalendarYear | Dai
         return tenor.offset(delta)
     if isinstance(tenor, DailyTenor):
         from .calendar_days import add_months
+
         return DailyTenor(add_months(tenor.value, delta))
     if type(tenor) is date:
         from .calendar_days import add_months
+
         return DailyTenor(add_months(tenor, delta))
     if isinstance(tenor, YearQuarter):
         if delta % 3 == 0:
@@ -1356,10 +1566,14 @@ def offset_months(tenor: YearMonth | YearQuarter | YearHalf | CalendarYear | Dai
         if delta % 12 == 0:
             return tenor.offset(delta // 12)
         return YearMonth(tenor.year, 1).offset(delta)
-    raise IncompatibleTenorError(f"offset_months does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_months does not support {type(tenor).__name__}."
+    )
 
 
-def offset_quarters(tenor: YearQuarter | YearMonth | YearHalf | CalendarYear, quarters: int) -> Any:
+def offset_quarters(
+    tenor: YearQuarter | YearMonth | YearHalf | CalendarYear, quarters: int
+) -> Any:
     delta = _exact_int(quarters, "quarters")
     _ensure_resolved(tenor)
     if isinstance(tenor, YearQuarter):
@@ -1370,10 +1584,14 @@ def offset_quarters(tenor: YearQuarter | YearMonth | YearHalf | CalendarYear, qu
         return YearQuarter(tenor.year, 1 if tenor.half == 1 else 3).offset(delta)
     if isinstance(tenor, CalendarYear):
         return YearQuarter(tenor.year, 1).offset(delta)
-    raise IncompatibleTenorError(f"offset_quarters does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_quarters does not support {type(tenor).__name__}."
+    )
 
 
-def offset_half_years(tenor: YearHalf | CalendarYear | YearQuarter | YearMonth, half_years: int) -> Any:
+def offset_half_years(
+    tenor: YearHalf | CalendarYear | YearQuarter | YearMonth, half_years: int
+) -> Any:
     delta = _exact_int(half_years, "half_years")
     _ensure_resolved(tenor)
     if isinstance(tenor, YearHalf):
@@ -1384,7 +1602,9 @@ def offset_half_years(tenor: YearHalf | CalendarYear | YearQuarter | YearMonth, 
         return tenor.offset(delta * 6)
     if isinstance(tenor, CalendarYear):
         return YearHalf(tenor.year, 1).offset(delta)
-    raise IncompatibleTenorError(f"offset_half_years does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_half_years does not support {type(tenor).__name__}."
+    )
 
 
 def offset_years(tenor: Any, years: int) -> Any:
@@ -1407,9 +1627,12 @@ def offset_years(tenor: Any, years: int) -> Any:
         return tenor.offset(delta * 2)
     if isinstance(tenor, (DailyTenor, date)):
         from .calendar_days import add_years
+
         d = tenor.value if isinstance(tenor, DailyTenor) else tenor
         return DailyTenor(add_years(d, delta, leap_day_policy="clamp"))
-    raise IncompatibleTenorError(f"offset_years does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_years does not support {type(tenor).__name__}."
+    )
 
 
 def offset_weeks(tenor: ISOWeek | DailyTenor | WeekendTenor | date, weeks: int) -> Any:
@@ -1423,7 +1646,9 @@ def offset_weeks(tenor: ISOWeek | DailyTenor | WeekendTenor | date, weeks: int) 
         return WeekendTenor(DailyTenor(tenor.start_date).offset(7 * delta).value)
     if type(tenor) is date:
         return DailyTenor(tenor).offset(7 * delta)
-    raise IncompatibleTenorError(f"offset_weeks does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_weeks does not support {type(tenor).__name__}."
+    )
 
 
 def offset_days(tenor: DailyTenor | PromptDateTenor | date, days: int) -> Any:
@@ -1436,7 +1661,9 @@ def offset_days(tenor: DailyTenor | PromptDateTenor | date, days: int) -> Any:
         return replace(tenor, prompt_date=new_d, is_rolling=False, rolling_code=None)
     if type(tenor) is date:
         return DailyTenor(tenor).offset(delta)
-    raise IncompatibleTenorError(f"offset_days does not support {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_days does not support {type(tenor).__name__}."
+    )
 
 
 def offset_tenor(tenor: Any, steps: int) -> Any:
@@ -1449,7 +1676,20 @@ def offset_tenor(tenor: Any, steps: int) -> Any:
         return tenor.offset(n)
     if isinstance(tenor, YearHalf):
         return tenor.offset(n)
-    if isinstance(tenor, (CalendarYear, Season, _AnnualPeriodBase, VintageYear, ISOWeek, BimonthlyTenor, FourMonthlyTenor, DailyTenor, FortnightlyTenor)):
+    if isinstance(
+        tenor,
+        (
+            CalendarYear,
+            Season,
+            _AnnualPeriodBase,
+            VintageYear,
+            ISOWeek,
+            BimonthlyTenor,
+            FourMonthlyTenor,
+            DailyTenor,
+            FortnightlyTenor,
+        ),
+    ):
         return tenor.offset(n)
     if isinstance(tenor, YearSeason):
         return offset_years(tenor, n)
@@ -1457,7 +1697,9 @@ def offset_tenor(tenor: Any, steps: int) -> Any:
         return offset_weeks(tenor, n)
     if type(tenor) is date:
         return DailyTenor(tenor).offset(n)
-    raise IncompatibleTenorError(f"offset_tenor is undefined for {type(tenor).__name__}.")
+    raise IncompatibleTenorError(
+        f"offset_tenor is undefined for {type(tenor).__name__}."
+    )
 
 
 def next_tenor(tenor: Any, steps: int = 1) -> Any:
@@ -1482,25 +1724,33 @@ def tenor_distance(start: Any, end: Any) -> int:
     _ensure_resolved(start)
     _ensure_resolved(end)
     if type(start) is not type(end):
-        raise IncompatibleTenorError(f"Cannot measure distance between {type(start).__name__} and {type(end).__name__}.")
+        raise IncompatibleTenorError(
+            f"Cannot measure distance between {type(start).__name__} and {type(end).__name__}."
+        )
     if isinstance(start, YearMonth):
         return end.month_index - start.month_index
     if isinstance(start, YearQuarter):
-        return ((end.year - 1) * 4 + end.quarter) - ((start.year - 1) * 4 + start.quarter)
+        return ((end.year - 1) * 4 + end.quarter) - (
+            (start.year - 1) * 4 + start.quarter
+        )
     if isinstance(start, YearHalf):
         return ((end.year - 1) * 2 + end.half) - ((start.year - 1) * 2 + start.half)
     if isinstance(start, (CalendarYear, VintageYear)):
         return end.year - start.year
     if isinstance(start, (Season, _AnnualPeriodBase)):
         if isinstance(start, Season) and start.definition != end.definition:
-            raise IncompatibleTenorError("Cannot measure distance across different SeasonDefinitions.")
+            raise IncompatibleTenorError(
+                "Cannot measure distance across different SeasonDefinitions."
+            )
         return end.year - start.year
     if isinstance(start, DailyTenor):
         return end.value.toordinal() - start.value.toordinal()
     if isinstance(start, ISOWeek):
         days = end.start_date.toordinal() - start.start_date.toordinal()
         return days // 7
-    raise IncompatibleTenorError(f"tenor_distance is not defined for {type(start).__name__}.")
+    raise IncompatibleTenorError(
+        f"tenor_distance is not defined for {type(start).__name__}."
+    )
 
 
 def compare_tenors(lhs: Any, rhs: Any) -> int:
@@ -1529,7 +1779,9 @@ def tenor_intersection(lhs: Any, rhs: Any) -> DateRange:
     return tenor_to_date_range(lhs).intersection(tenor_to_date_range(rhs))
 
 
-def normalise_tenor(value: Any, *, profile: str | None = None, context: Any = None) -> Any:
+def normalise_tenor(
+    value: Any, *, profile: str | None = None, context: Any = None
+) -> Any:
     """Convert raw dates, pairs, YearSeason, or strings to canonical tenor objects."""
     if isinstance(value, str):
         return parse_tenor(value, profile=profile, context=context)
@@ -1537,7 +1789,11 @@ def normalise_tenor(value: Any, *, profile: str | None = None, context: Any = No
         return DailyTenor(value)
     if isinstance(value, YearSeason):
         return Season.from_year_season(value)
-    if isinstance(value, tuple) and len(value) == 2 and all(type(x) is int for x in value):
+    if (
+        isinstance(value, tuple)
+        and len(value) == 2
+        and all(type(x) is int for x in value)
+    ):
         return YearMonth(value[0], value[1])
     validate_tenor(value)
     return value
@@ -1554,6 +1810,7 @@ def parse_tenor(
 ) -> Any:
     """Parse any tenor string using :mod:`commodex.core.calendar.prompt_codes`."""
     from .prompt_codes import parse_prompt_code
+
     res = parse_prompt_code(
         text,
         profile=profile,
@@ -1566,22 +1823,39 @@ def parse_tenor(
     return res.tenor
 
 
-def format_tenor(tenor: Any, *, profile: str | None = None, style: str | None = None) -> str:
+def format_tenor(
+    tenor: Any, *, profile: str | None = None, style: str | None = None
+) -> str:
     """Format a canonical tenor object using :mod:`commodex.core.calendar.prompt_codes`."""
     from .prompt_codes import format_prompt_code
+
     return format_prompt_code(tenor, profile=profile, style=style)
 
 
-def resolve_tenor(tenor: Any, *, context: Any = None, reference_date: date | None = None, as_of: datetime | UTCTimestamp | None = None) -> Any:
+def resolve_tenor(
+    tenor: Any,
+    *,
+    context: Any = None,
+    reference_date: date | None = None,
+    as_of: datetime | UTCTimestamp | None = None,
+) -> Any:
     """Resolve a :class:`RelativeTenor` or return an already absolute tenor unchanged."""
     if not is_relative_tenor(tenor):
         return tenor
     from .prompt_codes import resolve_prompt_code
-    return resolve_prompt_code(tenor, context=context, reference_date=reference_date, as_of=as_of)
+
+    return resolve_prompt_code(
+        tenor, context=context, reference_date=reference_date, as_of=as_of
+    )
 
 
 __all__ = (
     "ABSOLUTE_TENOR_TYPES",
+    "DEFAULT_SEASON_DEFINITIONS",
+    "EUROPEAN_GAS_SUMMER",
+    "EUROPEAN_GAS_WINTER",
+    "NORTH_AMERICAN_INJECTION",
+    "NORTH_AMERICAN_WITHDRAWAL",
     "AnchorType",
     "BimonthlyTenor",
     "CalendarYear",
@@ -1589,11 +1863,8 @@ __all__ = (
     "ContractStrip",
     "CropYear",
     "CustomTenor",
-    "DEFAULT_SEASON_DEFINITIONS",
     "DailyTenor",
     "DeliveryTenor",
-    "EUROPEAN_GAS_SUMMER",
-    "EUROPEAN_GAS_WINTER",
     "EventLinkedTenor",
     "FinancialYear",
     "FortnightlyTenor",
@@ -1605,8 +1876,6 @@ __all__ = (
     "LMEPromptType",
     "MarketingYear",
     "MultiYear",
-    "NORTH_AMERICAN_INJECTION",
-    "NORTH_AMERICAN_WITHDRAWAL",
     "PromptDateTenor",
     "RelativeTenor",
     "Season",

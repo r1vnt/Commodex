@@ -1,7 +1,10 @@
 """Independent PRA assessment series calendars keyed by (provider_id, series_id)."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
+from dataclasses import field as field
+from dataclasses import replace as replace
 from datetime import date, time, timedelta
 from threading import RLock
 from typing import Any
@@ -12,7 +15,6 @@ from ...exchanges.registry import MissingMarketCalendarError
 from ...timezones import get_timezone
 from ...types import CalendarProvenance, UTCTimestamp
 from ..publication_schedules import expected_publication_timestamp
-
 
 _SUPPORTED_DEFAULT_PROVIDERS = ("PLATTS", "ARGUS", "ICIS", "FASTMARKETS")
 
@@ -43,31 +45,50 @@ class AssessmentSeriesSpec:
         for attr in ("provider_id", "series_id", "benchmark_id"):
             val = getattr(self, attr)
             if type(val) is not str or not val.strip():
-                raise ValueError(f"AssessmentSeriesSpec.{attr} must be a non-empty string.")
+                raise ValueError(
+                    f"AssessmentSeriesSpec.{attr} must be a non-empty string."
+                )
         object.__setattr__(self, "provider_id", self.provider_id.strip().upper())
         object.__setattr__(self, "series_id", self.series_id.strip().upper())
         get_timezone(self.timezone)
-        if type(self.local_publication_time) is not time or self.local_publication_time.tzinfo is not None:
-            raise TypeError("local_publication_time must be a timezone-naive datetime.time.")
+        if (
+            type(self.local_publication_time) is not time
+            or self.local_publication_time.tzinfo is not None
+        ):
+            raise TypeError(
+                "local_publication_time must be a timezone-naive datetime.time."
+            )
         wds = tuple(sorted(set(self.publication_weekdays)))
         if not wds or any(type(d) is not int or not 0 <= d <= 6 for d in wds):
             raise ValueError("publication_weekdays must contain integers in 0..6.")
         object.__setattr__(self, "publication_weekdays", wds)
         if type(self.publication_lag_days) is not int or self.publication_lag_days < 0:
             raise ValueError("publication_lag_days must be non-negative int.")
-        if not isinstance(self.publication_lag, timedelta) or self.publication_lag < timedelta():
+        if (
+            not isinstance(self.publication_lag, timedelta)
+            or self.publication_lag < timedelta()
+        ):
             raise ValueError("publication_lag must be non-negative timedelta.")
         hols = frozenset(self.holidays)
         if any(type(d) is not date for d in hols):
             raise TypeError("holidays must contain exact datetime.date items.")
         object.__setattr__(self, "holidays", hols)
-        object.__setattr__(self, "verification_status", VerificationStatus.from_wire(self.verification_status))
+        object.__setattr__(
+            self,
+            "verification_status",
+            VerificationStatus.from_wire(self.verification_status),
+        )
         if type(self.effective_from) is not date:
             raise TypeError("effective_from must be exact datetime.date.")
-        if self.effective_to is not None and (type(self.effective_to) is not date or self.effective_to <= self.effective_from):
+        if self.effective_to is not None and (
+            type(self.effective_to) is not date
+            or self.effective_to <= self.effective_from
+        ):
             raise ValueError("effective_to must follow effective_from.")
 
-    def to_calendar(self, *, additional_holidays: frozenset[date] = frozenset()) -> BusinessDayCalendar:
+    def to_calendar(
+        self, *, additional_holidays: frozenset[date] = frozenset()
+    ) -> BusinessDayCalendar:
         """Build a concrete :class:`BusinessDayCalendar` honoring series weekdays and holidays."""
         mask = tuple(d in self.publication_weekdays for d in range(7))
         return BusinessDayCalendar(
@@ -75,10 +96,14 @@ class AssessmentSeriesSpec:
             holidays=self.holidays | frozenset(additional_holidays),
         )
 
-    def is_publication_day(self, day: date, *, calendar: Any = None, as_of: UTCTimestamp | None = None) -> bool:
+    def is_publication_day(
+        self, day: date, *, calendar: Any = None, as_of: UTCTimestamp | None = None
+    ) -> bool:
         if calendar is not None:
             return bool(is_business_day(day, calendar, as_of=as_of))
-        return (day.weekday() in self.publication_weekdays) and (day not in self.holidays)
+        return (day.weekday() in self.publication_weekdays) and (
+            day not in self.holidays
+        )
 
     def expected_publication_timestamp(
         self,
@@ -182,7 +207,9 @@ class AssessmentSeriesRegistry:
             for item in _default_pra_series():
                 self.register(item, overwrite=True)
 
-    def register(self, spec: AssessmentSeriesSpec, *, overwrite: bool = False) -> AssessmentSeriesSpec:
+    def register(
+        self, spec: AssessmentSeriesSpec, *, overwrite: bool = False
+    ) -> AssessmentSeriesSpec:
         if not isinstance(spec, AssessmentSeriesSpec):
             raise TypeError("Expected AssessmentSeriesSpec.")
         with self._lock:
@@ -193,7 +220,13 @@ class AssessmentSeriesRegistry:
             self._by_id_only[spec.series_id] = spec
             return spec
 
-    def get(self, series_id: str, *, provider_id: str | None = None, on_date: date | None = None) -> AssessmentSeriesSpec:
+    def get(
+        self,
+        series_id: str,
+        *,
+        provider_id: str | None = None,
+        on_date: date | None = None,
+    ) -> AssessmentSeriesSpec:
         if type(series_id) is not str or not series_id.strip():
             raise MissingMarketCalendarError("series_id must be a non-empty string.")
         sid = series_id.strip().upper()
@@ -204,15 +237,28 @@ class AssessmentSeriesRegistry:
             else:
                 spec = self._by_id_only.get(sid)
             if spec is None:
-                raise MissingMarketCalendarError(f"Unknown PRA assessment series {series_id!r} (provider={provider_id!r}).")
-            if on_date is not None and not (spec.effective_from <= on_date and (spec.effective_to is None or on_date < spec.effective_to)):
-                raise MissingMarketCalendarError(f"Assessment series {series_id!r} is not effective on {on_date.isoformat()}.")
+                raise MissingMarketCalendarError(
+                    f"Unknown PRA assessment series {series_id!r} (provider={provider_id!r})."
+                )
+            if on_date is not None and not (
+                spec.effective_from <= on_date
+                and (spec.effective_to is None or on_date < spec.effective_to)
+            ):
+                raise MissingMarketCalendarError(
+                    f"Assessment series {series_id!r} is not effective on {on_date.isoformat()}."
+                )
             return spec
 
-    def list_provider_series(self, provider_id: str) -> tuple[AssessmentSeriesSpec, ...]:
+    def list_provider_series(
+        self, provider_id: str
+    ) -> tuple[AssessmentSeriesSpec, ...]:
         pid = provider_id.strip().upper()
         with self._lock:
-            return tuple(spec for (prov, _), spec in sorted(self._by_series.items()) if prov == pid)
+            return tuple(
+                spec
+                for (prov, _), spec in sorted(self._by_series.items())
+                if prov == pid
+            )
 
     def list_all(self) -> tuple[AssessmentSeriesSpec, ...]:
         with self._lock:
@@ -231,22 +277,37 @@ def default_assessment_series_registry() -> AssessmentSeriesRegistry:
         return _DEFAULT_ASSESSMENT_REGISTRY
 
 
-def register_assessment_series(spec: AssessmentSeriesSpec, *, registry: AssessmentSeriesRegistry | None = None, overwrite: bool = False) -> AssessmentSeriesSpec:
+def register_assessment_series(
+    spec: AssessmentSeriesSpec,
+    *,
+    registry: AssessmentSeriesRegistry | None = None,
+    overwrite: bool = False,
+) -> AssessmentSeriesSpec:
     reg = default_assessment_series_registry() if registry is None else registry
     return reg.register(spec, overwrite=overwrite)
 
 
-def get_assessment_series(series_id: str, *, provider_id: str | None = None, on_date: date | None = None, registry: AssessmentSeriesRegistry | None = None) -> AssessmentSeriesSpec:
+def get_assessment_series(
+    series_id: str,
+    *,
+    provider_id: str | None = None,
+    on_date: date | None = None,
+    registry: AssessmentSeriesRegistry | None = None,
+) -> AssessmentSeriesSpec:
     reg = default_assessment_series_registry() if registry is None else registry
     return reg.get(series_id, provider_id=provider_id, on_date=on_date)
 
 
-def list_provider_series(provider_id: str, *, registry: AssessmentSeriesRegistry | None = None) -> tuple[AssessmentSeriesSpec, ...]:
+def list_provider_series(
+    provider_id: str, *, registry: AssessmentSeriesRegistry | None = None
+) -> tuple[AssessmentSeriesSpec, ...]:
     reg = default_assessment_series_registry() if registry is None else registry
     return reg.list_provider_series(provider_id)
 
 
-def list_assessment_series(*, registry: AssessmentSeriesRegistry | None = None) -> tuple[AssessmentSeriesSpec, ...]:
+def list_assessment_series(
+    *, registry: AssessmentSeriesRegistry | None = None
+) -> tuple[AssessmentSeriesSpec, ...]:
     reg = default_assessment_series_registry() if registry is None else registry
     return reg.list_all()
 

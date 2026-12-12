@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ROOT_MODULES = (
-    "__init__ advanced experimental requests registry config exceptions types dimensions "
+    "__init__ __main__ advanced experimental requests registry config exceptions types dimensions "
     "context validation precision conversions agricultural_specs heat_content quote_parser "
     "currencies reference_conditions analytical_basis composition blending processing "
     "thermodynamics logistics_units provenance standards uncertainty serialisation batch "
@@ -31,7 +31,7 @@ def check(root=ROOT):
     package = src_pkg / "core/units"
     assert (src_pkg / "__init__.py").is_file()
     assert (src_pkg / "core/__init__.py").is_file()
-    assert {p.name for p in (src_pkg / "units").glob("*.py")} == {"__init__.py", "__main__.py", "advanced.py", "experimental.py"}
+    assert not (src_pkg / "units").exists()
     actual = {path.relative_to(package).as_posix() for path in package.rglob("*.py")}
     assert actual == expected_files(), {"missing": expected_files() - actual, "unexpected": actual - expected_files()}
     assert {path.name for path in (package / "reference_data").iterdir() if path.is_dir() and path.name != "__pycache__"} == REFERENCE_CATEGORIES

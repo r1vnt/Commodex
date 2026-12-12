@@ -3,15 +3,18 @@
 All date intervals and timestamp intervals follow the half-open convention ``[start, end)``
 so consecutive delivery, pricing, and session periods compose without boundary double-counting.
 """
+
 from __future__ import annotations
 
+import hashlib
+import itertools
+import json
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, timezone
-import hashlib
-import json
+from datetime import UTC, date, datetime, time, timedelta
+from datetime import date as _Date
 from types import MappingProxyType
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, cast, overload
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from commodex.core.calendar.constants import (
@@ -55,6 +58,9 @@ from commodex.core.calendar.exceptions import (
     UnknownTimezoneError,
 )
 
+if TYPE_CHECKING:
+    from .prompts.enums import FuturesMonthCode
+
 
 # ---------------------------------------------------------------------------
 # Internal strict validation helpers
@@ -64,14 +70,18 @@ from commodex.core.calendar.exceptions import (
 def _require_exact_date(value: Any, label: str = "date") -> date:
     """Require an exact ``datetime.date`` instance (rejecting ``datetime`` subclasses)."""
     if type(value) is not date:
-        raise TypeError(f"{label} must be an exact datetime.date (not {type(value).__name__}).")
+        raise TypeError(
+            f"{label} must be an exact datetime.date (not {type(value).__name__})."
+        )
     return value
 
 
 def _require_exact_time(value: Any, label: str = "time") -> time:
     """Require a naive wall-clock ``datetime.time`` without ``tzinfo``."""
     if type(value) is not time:
-        raise TypeError(f"{label} must be an exact datetime.time, got {type(value).__name__}.")
+        raise TypeError(
+            f"{label} must be an exact datetime.time, got {type(value).__name__}."
+        )
     if value.tzinfo is not None:
         raise ValueError(f"{label} must be a naive wall-clock time without tzinfo.")
     return value
@@ -92,7 +102,7 @@ def _require_optional_str(value: Any, label: str) -> str | None:
     return _require_non_empty_str(value, label)
 
 
-def _require_int(value: Any, label: str) -> int:
+def _require_int(value: object, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise TypeError(f"{label} must be an int, got {type(value).__name__}.")
     return value
@@ -148,14 +158,18 @@ def _nth_weekday_of_month(year: int, month: int, weekday: int, occurrence: int) 
         delta = (weekday - first.weekday()) % 7
         day_num = 1 + delta + 7 * (occurrence - 1)
         if day_num > _days_in_month(year, month):
-            raise ValueError(f"No {occurrence}th weekday={weekday} in {year:04d}-{month:02d}.")
+            raise ValueError(
+                f"No {occurrence}th weekday={weekday} in {year:04d}-{month:02d}."
+            )
         return date(year, month, day_num)
     last_day = _days_in_month(year, month)
     last = date(year, month, last_day)
     delta = (last.weekday() - weekday) % 7
     day_num = last_day - delta - 7 * (abs(occurrence) - 1)
     if day_num < 1:
-        raise ValueError(f"No {occurrence}th weekday={weekday} in {year:04d}-{month:02d}.")
+        raise ValueError(
+            f"No {occurrence}th weekday={weekday} in {year:04d}-{month:02d}."
+        )
     return date(year, month, day_num)
 
 
@@ -186,13 +200,15 @@ def _require_aware_utc_datetime(value: Any, label: str) -> datetime:
     if isinstance(value, UTCTimestamp):
         return value.value
     if type(value) is not datetime:
-        raise TypeError(f"{label} must be a timezone-aware datetime.datetime, got {type(value).__name__}.")
+        raise TypeError(
+            f"{label} must be a timezone-aware datetime.datetime, got {type(value).__name__}."
+        )
     if value.tzinfo is None or value.utcoffset() is None:
         raise NaiveDatetimeError(
             f"{label} must be timezone-aware.",
             requested_date=value,
         )
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,8 +232,16 @@ class CalendarVersion:
     content_hash: str
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "CalendarVersion.calendar_id"))
-        object.__setattr__(self, "version_id", _require_non_empty_str(self.version_id, "CalendarVersion.version_id"))
+        object.__setattr__(
+            self,
+            "calendar_id",
+            _require_non_empty_str(self.calendar_id, "CalendarVersion.calendar_id"),
+        )
+        object.__setattr__(
+            self,
+            "version_id",
+            _require_non_empty_str(self.version_id, "CalendarVersion.version_id"),
+        )
         _require_exact_date(self.effective_from, "CalendarVersion.effective_from")
         if self.effective_to is not None:
             _require_exact_date(self.effective_to, "CalendarVersion.effective_to")
@@ -227,9 +251,17 @@ class CalendarVersion:
                     calendar_id=self.calendar_id,
                     version=self.version_id,
                 )
-        pub_dt = _require_aware_utc_datetime(self.published_at, "published_at") if self.published_at is not None else None
+        pub_dt = (
+            _require_aware_utc_datetime(self.published_at, "published_at")
+            if self.published_at is not None
+            else None
+        )
         rec_dt = _require_aware_utc_datetime(self.recorded_at, "recorded_at")
-        sup_dt = _require_aware_utc_datetime(self.superseded_at, "superseded_at") if self.superseded_at is not None else None
+        sup_dt = (
+            _require_aware_utc_datetime(self.superseded_at, "superseded_at")
+            if self.superseded_at is not None
+            else None
+        )
         if sup_dt is not None and rec_dt > sup_dt:
             raise InvalidCalendarError(
                 f"CalendarVersion recorded_at ({rec_dt.isoformat()}) > superseded_at ({sup_dt.isoformat()}).",
@@ -240,7 +272,11 @@ class CalendarVersion:
         object.__setattr__(self, "recorded_at", rec_dt)
         object.__setattr__(self, "superseded_at", sup_dt)
         object.__setattr__(self, "status", CalendarStatus.from_wire(self.status))
-        object.__setattr__(self, "content_hash", _require_non_empty_str(self.content_hash, "CalendarVersion.content_hash"))
+        object.__setattr__(
+            self,
+            "content_hash",
+            _require_non_empty_str(self.content_hash, "CalendarVersion.content_hash"),
+        )
 
     @classmethod
     def from_definition(
@@ -262,10 +298,18 @@ class CalendarVersion:
             version_id=definition.version,
             effective_from=definition.valid_from,
             effective_to=definition.valid_to,
-            published_at=resolved_pub.value if isinstance(resolved_pub, UTCTimestamp) else resolved_pub,
-            recorded_at=recorded_at.value if isinstance(recorded_at, UTCTimestamp) else recorded_at,
-            superseded_at=superseded_at.value if isinstance(superseded_at, UTCTimestamp) else superseded_at,
-            status=CalendarStatus.from_wire(status) if status is not None else definition.provenance.status,
+            published_at=resolved_pub.value
+            if isinstance(resolved_pub, UTCTimestamp)
+            else resolved_pub,
+            recorded_at=recorded_at.value
+            if isinstance(recorded_at, UTCTimestamp)
+            else recorded_at,
+            superseded_at=superseded_at.value
+            if isinstance(superseded_at, UTCTimestamp)
+            else superseded_at,
+            status=CalendarStatus.from_wire(status)
+            if status is not None
+            else definition.provenance.status,
             content_hash=definition.definition_hash(),
         )
 
@@ -305,9 +349,13 @@ class WeekMask:
             active = {WEEKDAY_TOKEN_TO_PYTHON[tok] for tok in tokens}
             return cls(tuple(i in active for i in range(DAYS_PER_WEEK)))  # type: ignore[arg-type]
         items = list(spec)
-        if len(items) == DAYS_PER_WEEK and all(isinstance(x, (bool, int)) and x in (0, 1, False, True) for x in items):
+        if len(items) == DAYS_PER_WEEK and all(
+            isinstance(x, (bool, int)) and x in (0, 1, False, True) for x in items
+        ):
             return cls(tuple(bool(x) for x in items))  # type: ignore[arg-type]
-        raise ValueError("WeekMask iterable must have 7 boolean/0-1 entries (Mon..Sun).")
+        raise ValueError(
+            "WeekMask iterable must have 7 boolean/0-1 entries (Mon..Sun)."
+        )
 
     def is_working_weekday(self, weekday: int) -> bool:
         idx = _require_int(weekday, "weekday")
@@ -342,13 +390,15 @@ class UTCTimestamp:
 
     def __post_init__(self) -> None:
         if type(self.value) is not datetime:
-            raise TypeError(f"UTCTimestamp.value must be an exact datetime.datetime, got {type(self.value).__name__}.")
+            raise TypeError(
+                f"UTCTimestamp.value must be an exact datetime.datetime, got {type(self.value).__name__}."
+            )
         if self.value.tzinfo is None or self.value.utcoffset() is None:
             raise NaiveDatetimeError(
                 "UTCTimestamp requires a timezone-aware datetime; use LocalTimestamp for wall-clock times.",
                 requested_date=self.value,
             )
-        object.__setattr__(self, "value", self.value.astimezone(timezone.utc))
+        object.__setattr__(self, "value", self.value.astimezone(UTC))
 
     @classmethod
     def from_iso(cls, text: str) -> UTCTimestamp:
@@ -358,10 +408,10 @@ class UTCTimestamp:
         return cls(datetime.fromisoformat(cleaned))
 
     @classmethod
-    def from_epoch_seconds(cls, seconds: float | int) -> UTCTimestamp:
+    def from_epoch_seconds(cls, seconds: float) -> UTCTimestamp:
         if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
             raise TypeError("seconds must be an int or float.")
-        return cls(datetime.fromtimestamp(seconds, tz=timezone.utc))
+        return cls(datetime.fromtimestamp(seconds, tz=UTC))
 
     def epoch_seconds(self) -> float:
         return self.value.timestamp()
@@ -383,6 +433,12 @@ class UTCTimestamp:
             return NotImplemented
         return UTCTimestamp(self.value + delta)
 
+    @overload
+    def __sub__(self, other: UTCTimestamp) -> timedelta: ...
+
+    @overload
+    def __sub__(self, other: timedelta) -> UTCTimestamp: ...
+
     def __sub__(self, other: UTCTimestamp | timedelta) -> timedelta | UTCTimestamp:
         if isinstance(other, timedelta):
             return UTCTimestamp(self.value - other)
@@ -401,9 +457,13 @@ class LocalTimestamp:
 
     def __post_init__(self) -> None:
         if type(self.naive) is not datetime:
-            raise TypeError(f"LocalTimestamp.naive must be a datetime.datetime, got {type(self.naive).__name__}.")
+            raise TypeError(
+                f"LocalTimestamp.naive must be a datetime.datetime, got {type(self.naive).__name__}."
+            )
         if self.naive.tzinfo is not None:
-            raise ValueError("LocalTimestamp.naive must be timezone-naive; pass timezone name separately.")
+            raise ValueError(
+                "LocalTimestamp.naive must be timezone-naive; pass timezone name separately."
+            )
         tz_clean = _require_non_empty_str(self.timezone, "timezone")
         _validate_iana_timezone(tz_clean)
         fold_int = _require_int(self.fold, "fold")
@@ -429,7 +489,7 @@ class LocalTimestamp:
         """Return ``True`` if this local wall time falls inside a spring-forward DST gap."""
         zone = _validate_iana_timezone(self.timezone)
         dt0 = self.naive.replace(tzinfo=zone, fold=0)
-        roundtripped = dt0.astimezone(timezone.utc).astimezone(zone)
+        roundtripped = dt0.astimezone(UTC).astimezone(zone)
         return roundtripped.replace(tzinfo=None) != self.naive
 
     def is_ambiguous(self) -> bool:
@@ -477,7 +537,11 @@ class LocalTimestamp:
         ne_pol = (
             NonexistentTimePolicy.from_wire(nonexistent)
             if nonexistent is not None
-            else (NonexistentTimePolicy.RAISE if strict_dst else NonexistentTimePolicy.SHIFT_FORWARD)
+            else (
+                NonexistentTimePolicy.RAISE
+                if strict_dst
+                else NonexistentTimePolicy.SHIFT_FORWARD
+            )
         )
         amb_pol: AmbiguousTimePolicy | None = (
             AmbiguousTimePolicy.from_wire(ambiguous)
@@ -487,7 +551,11 @@ class LocalTimestamp:
         return UTCTimestamp(self.aware_datetime(nonexistent=ne_pol, ambiguous=amb_pol))
 
 
-_PROVENANCE_UNSET = object()
+class _ProvenanceUnset:
+    """Typed marker distinguishing an omitted provenance alias from explicit None."""
+
+
+_PROVENANCE_UNSET = _ProvenanceUnset()
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -514,55 +582,130 @@ class CalendarProvenance:
     effective_to: date | None = None
     content_hash: str | None = None
 
-    def __init__(self, source=None, source_version=_PROVENANCE_UNSET, published_at=None,
-                 effective_as_of=None, authority=None, status=CalendarStatus.CONFIRMED,
-                 verification_status=VerificationStatus.UNVERIFIED, checksum=None, notes=(), *,
-                 source_id=None, source_name=None, source_url=None, document_title=None,
-                 document_version=_PROVENANCE_UNSET, document_section=None, retrieved_at=None,
-                 effective_from=None, effective_to=None, content_hash=None):
+    def __init__(
+        self,
+        source: str | None = None,
+        source_version: str | None | _ProvenanceUnset = _PROVENANCE_UNSET,
+        published_at: UTCTimestamp | datetime | None = None,
+        effective_as_of: date | None = None,
+        authority: str | None = None,
+        status: CalendarStatus | str = CalendarStatus.CONFIRMED,
+        verification_status: VerificationStatus | str = VerificationStatus.UNVERIFIED,
+        checksum: str | None = None,
+        notes: Iterable[str] = (),
+        *,
+        source_id: str | None = None,
+        source_name: str | None = None,
+        source_url: str | None = None,
+        document_title: str | None = None,
+        document_version: str | None | _ProvenanceUnset = _PROVENANCE_UNSET,
+        document_section: str | None = None,
+        retrieved_at: datetime | UTCTimestamp | None = None,
+        effective_from: date | None = None,
+        effective_to: date | None = None,
+        content_hash: str | None = None,
+    ) -> None:
         # An omitted alias can inherit its counterpart. Explicit None remains
         # unknown, including during dataclasses.replace and JSON reconstruction.
-        version = (None if document_version is _PROVENANCE_UNSET else document_version) if source_version is _PROVENANCE_UNSET else source_version
+        version = (
+            (None if document_version is _PROVENANCE_UNSET else document_version)
+            if source_version is _PROVENANCE_UNSET
+            else source_version
+        )
         edition = version if document_version is _PROVENANCE_UNSET else document_version
-        values = dict(source=source, source_version=version, published_at=published_at,
-            effective_as_of=effective_as_of, authority=authority, status=status, verification_status=verification_status,
-            checksum=checksum, notes=notes, source_id=source_id, source_name=source_name, source_url=source_url,
-            document_title=document_title, document_version=edition, document_section=document_section,
-            retrieved_at=retrieved_at, effective_from=effective_from, effective_to=effective_to, content_hash=content_hash)
+        values = {
+            "source": source,
+            "source_version": version,
+            "published_at": published_at,
+            "effective_as_of": effective_as_of,
+            "authority": authority,
+            "status": status,
+            "verification_status": verification_status,
+            "checksum": checksum,
+            "notes": notes,
+            "source_id": source_id,
+            "source_name": source_name,
+            "source_url": source_url,
+            "document_title": document_title,
+            "document_version": edition,
+            "document_section": document_section,
+            "retrieved_at": retrieved_at,
+            "effective_from": effective_from,
+            "effective_to": effective_to,
+            "content_hash": content_hash,
+        }
         for attribute, value in values.items():
             object.__setattr__(self, attribute, value)
         self.__post_init__()
 
     def __post_init__(self) -> None:
-        label = self.source if self.source is not None else self.source_url or self.source_name
+        label = (
+            self.source
+            if self.source is not None
+            else self.source_url or self.source_name
+        )
         label = _require_non_empty_str(label, "CalendarProvenance.source/source_name")
         object.__setattr__(self, "source", label)
         name = label if self.source_name is None else self.source_name
-        object.__setattr__(self, "source_name", _require_non_empty_str(name, "source_name"))
-        identifier = "source:" + hashlib.sha256(label.encode("utf-8")).hexdigest()[:24] if self.source_id is None else self.source_id
-        object.__setattr__(self, "source_id", _require_non_empty_str(identifier, "source_id"))
+        object.__setattr__(
+            self, "source_name", _require_non_empty_str(name, "source_name")
+        )
+        identifier = (
+            "source:" + hashlib.sha256(label.encode("utf-8")).hexdigest()[:24]
+            if self.source_id is None
+            else self.source_id
+        )
+        object.__setattr__(
+            self, "source_id", _require_non_empty_str(identifier, "source_id")
+        )
         if self.source_url is None and label.startswith(("https://", "http://")):
             object.__setattr__(self, "source_url", label)
         for attribute in ("source_url", "document_title", "document_section"):
-            object.__setattr__(self, attribute, _require_optional_str(getattr(self, attribute), attribute))
+            object.__setattr__(
+                self,
+                attribute,
+                _require_optional_str(getattr(self, attribute), attribute),
+            )
         version = self.source_version
-        object.__setattr__(self, "source_version", _require_optional_str(version, "source_version"))
+        object.__setattr__(
+            self, "source_version", _require_optional_str(version, "source_version")
+        )
         document_version = self.document_version
-        object.__setattr__(self, "document_version", _require_optional_str(document_version, "document_version"))
+        object.__setattr__(
+            self,
+            "document_version",
+            _require_optional_str(document_version, "document_version"),
+        )
         if self.published_at is not None:
-            published = self.published_at if isinstance(self.published_at, UTCTimestamp) else UTCTimestamp(self.published_at)
+            published = (
+                self.published_at
+                if isinstance(self.published_at, UTCTimestamp)
+                else UTCTimestamp(self.published_at)
+            )
             object.__setattr__(self, "published_at", published)
         if self.retrieved_at is not None:
-            object.__setattr__(self, "retrieved_at", _require_aware_utc_datetime(self.retrieved_at, "retrieved_at"))
+            object.__setattr__(
+                self,
+                "retrieved_at",
+                _require_aware_utc_datetime(self.retrieved_at, "retrieved_at"),
+            )
         if self.effective_from is not None:
             _require_exact_date(self.effective_from, "effective_from")
         if self.effective_to is not None:
             _require_exact_date(self.effective_to, "effective_to")
-        if self.effective_from is not None and self.effective_to is not None and self.effective_from >= self.effective_to:
-            raise ValueError("Provenance effective range must be nonempty and half-open.")
+        if (
+            self.effective_from is not None
+            and self.effective_to is not None
+            and self.effective_from >= self.effective_to
+        ):
+            raise ValueError(
+                "Provenance effective range must be nonempty and half-open."
+            )
         if self.content_hash is not None:
             digest = _require_non_empty_str(self.content_hash, "content_hash")
-            if len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest):
+            if len(digest) != 64 or any(
+                character not in "0123456789abcdef" for character in digest
+            ):
                 raise ValueError("content_hash must be a lowercase SHA-256 digest.")
             if self.checksum is None:
                 object.__setattr__(self, "checksum", digest)
@@ -570,10 +713,18 @@ class CalendarProvenance:
                 raise ValueError("checksum and content_hash disagree.")
         if self.effective_as_of is not None:
             _require_exact_date(self.effective_as_of, "effective_as_of")
-        object.__setattr__(self, "authority", _require_optional_str(self.authority, "authority"))
+        object.__setattr__(
+            self, "authority", _require_optional_str(self.authority, "authority")
+        )
         object.__setattr__(self, "status", CalendarStatus.from_wire(self.status))
-        object.__setattr__(self, "verification_status", VerificationStatus.from_wire(self.verification_status))
-        object.__setattr__(self, "checksum", _require_optional_str(self.checksum, "checksum"))
+        object.__setattr__(
+            self,
+            "verification_status",
+            VerificationStatus.from_wire(self.verification_status),
+        )
+        object.__setattr__(
+            self, "checksum", _require_optional_str(self.checksum, "checksum")
+        )
         notes_tuple = tuple(_require_non_empty_str(n, "note") for n in self.notes)
         object.__setattr__(self, "notes", notes_tuple)
 
@@ -583,7 +734,9 @@ class CalendarProvenance:
 # ---------------------------------------------------------------------------
 
 
-def _compare_same_semantic_date(lhs: Any, rhs: Any) -> tuple[tuple[date, str], tuple[date, str]]:
+def _compare_same_semantic_date(
+    lhs: Any, rhs: Any
+) -> tuple[tuple[date, str], tuple[date, str]]:
     if type(lhs) is not type(rhs):
         raise TypeError(
             f"Cannot order distinct semantic date types {type(lhs).__name__} and {type(rhs).__name__}; "
@@ -654,7 +807,9 @@ class CalendarDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "CalendarDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -667,8 +822,14 @@ class TradeDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "TradeDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "session_name", _require_optional_str(self.session_name, "session_name"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self,
+            "session_name",
+            _require_optional_str(self.session_name, "session_name"),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -680,7 +841,11 @@ class BusinessDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "BusinessDate.value")
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "BusinessDate.calendar_id"))
+        object.__setattr__(
+            self,
+            "calendar_id",
+            _require_non_empty_str(self.calendar_id, "BusinessDate.calendar_id"),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -693,8 +858,12 @@ class DeliveryDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "DeliveryDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "location", _require_optional_str(self.location, "location"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "location", _require_optional_str(self.location, "location")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -707,8 +876,12 @@ class SettlementDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "SettlementDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "currency", _require_optional_str(self.currency, "currency"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "currency", _require_optional_str(self.currency, "currency")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -721,8 +894,12 @@ class FixingDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "FixingDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "benchmark", _require_optional_str(self.benchmark, "benchmark"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "benchmark", _require_optional_str(self.benchmark, "benchmark")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -735,7 +912,9 @@ class PublicationDate(_SemanticDateMixin):
 
     def __post_init__(self) -> None:
         _require_exact_date(self.value, "PublicationDate.value")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
         object.__setattr__(self, "agency", _require_optional_str(self.agency, "agency"))
 
 
@@ -751,7 +930,9 @@ class CalendarDayOffset:
     days: int
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "days", _require_int(self.days, "CalendarDayOffset.days"))
+        object.__setattr__(
+            self, "days", _require_int(self.days, "CalendarDayOffset.days")
+        )
 
     def as_timedelta(self) -> timedelta:
         return timedelta(days=self.days)
@@ -783,9 +964,17 @@ class BusinessDayOffset:
     calendar_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "days", _require_int(self.days, "BusinessDayOffset.days"))
-        object.__setattr__(self, "roll_convention", BusinessDayConvention.from_wire(self.roll_convention))
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
+        object.__setattr__(
+            self, "days", _require_int(self.days, "BusinessDayOffset.days")
+        )
+        object.__setattr__(
+            self,
+            "roll_convention",
+            BusinessDayConvention.from_wire(self.roll_convention),
+        )
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
 
     def __neg__(self) -> BusinessDayOffset:
         inverted = {
@@ -797,7 +986,9 @@ class BusinessDayOffset:
             BusinessDayConvention.NEAREST: BusinessDayConvention.NEAREST,
             BusinessDayConvention.UNADJUSTED: BusinessDayConvention.UNADJUSTED,
         }[self.roll_convention]
-        return BusinessDayOffset(-self.days, roll_convention=inverted, calendar_id=self.calendar_id)
+        return BusinessDayOffset(
+            -self.days, roll_convention=inverted, calendar_id=self.calendar_id
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -931,18 +1122,26 @@ class DateRange:
     def split(self, cut_points: date | Iterable[date]) -> tuple[DateRange, ...]:
         if type(cut_points) is date:
             cuts = [cut_points]
-        elif isinstance(cut_points, Iterable) and not isinstance(cut_points, (str, bytes)):
+        elif isinstance(cut_points, Iterable) and not isinstance(
+            cut_points, (str, bytes)
+        ):
             cuts = [_require_exact_date(c, "cut_point") for c in cut_points]
         else:
-            raise TypeError("cut_points must be a datetime.date or an iterable of datetime.date.")
+            raise TypeError(
+                "cut_points must be a datetime.date or an iterable of datetime.date."
+            )
         if self.is_empty():
             return ()
         interior = sorted({c for c in cuts if self.start < c < self.end})
         boundaries = [self.start, *interior, self.end]
-        return tuple(DateRange(a, b) for a, b in zip(boundaries, boundaries[1:]))
+        return tuple(DateRange(a, b) for a, b in itertools.pairwise(boundaries))
 
     def shift(self, days: int | CalendarDayOffset) -> DateRange:
-        delta_days = days.days if isinstance(days, CalendarDayOffset) else _require_int(days, "days")
+        delta_days = (
+            days.days
+            if isinstance(days, CalendarDayOffset)
+            else _require_int(days, "days")
+        )
         delta = timedelta(days=delta_days)
         return DateRange(self.start + delta, self.end + delta)
 
@@ -958,7 +1157,10 @@ class DateRange:
 
     def business_days(
         self,
-        calendar: CalendarDefinition | CalendarSnapshot | Callable[[date], bool] | None = None,
+        calendar: CalendarDefinition
+        | CalendarSnapshot
+        | Callable[[date], bool]
+        | None = None,
         *,
         weekmask: WeekMask | None = None,
         holidays: Collection[date] = (),
@@ -975,7 +1177,9 @@ def _coerce_utc_timestamp(value: UTCTimestamp | datetime, label: str) -> UTCTime
         return value
     if type(value) is datetime:
         return UTCTimestamp(value)
-    raise TypeError(f"{label} must be a UTCTimestamp or timezone-aware datetime, got {type(value).__name__}.")
+    raise TypeError(
+        f"{label} must be a UTCTimestamp or timezone-aware datetime, got {type(value).__name__}."
+    )
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -985,7 +1189,9 @@ class TimeInterval:
     start: UTCTimestamp
     end: UTCTimestamp
 
-    def __init__(self, start: UTCTimestamp | datetime, end: UTCTimestamp | datetime) -> None:
+    def __init__(
+        self, start: UTCTimestamp | datetime, end: UTCTimestamp | datetime
+    ) -> None:
         s = _coerce_utc_timestamp(start, "TimeInterval.start")
         e = _coerce_utc_timestamp(end, "TimeInterval.end")
         if s > e:
@@ -1049,7 +1255,9 @@ class TimeInterval:
         if other.is_empty():
             return self
         if not (self.overlaps(other) or self.is_adjacent(other)):
-            raise InvalidIntervalError("Cannot merge disjoint non-adjacent TimeIntervals; use IntervalSet.")
+            raise InvalidIntervalError(
+                "Cannot merge disjoint non-adjacent TimeIntervals; use IntervalSet."
+            )
         return TimeInterval(min(self.start, other.start), max(self.end, other.end))
 
     def difference(self, other: TimeInterval) -> tuple[TimeInterval, ...]:
@@ -1066,18 +1274,24 @@ class TimeInterval:
             pieces.append(TimeInterval(other.end, self.end))
         return tuple(pieces)
 
-    def split(self, cut_points: UTCTimestamp | datetime | Iterable[UTCTimestamp | datetime]) -> tuple[TimeInterval, ...]:
+    def split(
+        self, cut_points: UTCTimestamp | datetime | Iterable[UTCTimestamp | datetime]
+    ) -> tuple[TimeInterval, ...]:
         if isinstance(cut_points, (UTCTimestamp, datetime)):
             cuts = [_coerce_utc_timestamp(cut_points, "cut_point")]
-        elif isinstance(cut_points, Iterable) and not isinstance(cut_points, (str, bytes)):
+        elif isinstance(cut_points, Iterable) and not isinstance(
+            cut_points, (str, bytes)
+        ):
             cuts = [_coerce_utc_timestamp(c, "cut_point") for c in cut_points]
         else:
-            raise TypeError("cut_points must be a UTCTimestamp/datetime or iterable thereof.")
+            raise TypeError(
+                "cut_points must be a UTCTimestamp/datetime or iterable thereof."
+            )
         if self.is_empty():
             return ()
         interior = sorted({c for c in cuts if self.start < c < self.end})
         boundaries = [self.start, *interior, self.end]
-        return tuple(TimeInterval(a, b) for a, b in zip(boundaries, boundaries[1:]))
+        return tuple(TimeInterval(a, b) for a, b in itertools.pairwise(boundaries))
 
     def shift(self, delta: timedelta) -> TimeInterval:
         if not isinstance(delta, timedelta):
@@ -1090,11 +1304,15 @@ def _normalize_intervals(items: Iterable[DateRange | TimeInterval]) -> tuple[Any
     elem_type: type | None = None
     for item in items:
         if not isinstance(item, (DateRange, TimeInterval)):
-            raise TypeError(f"IntervalSet elements must be DateRange or TimeInterval, got {type(item).__name__}.")
+            raise TypeError(
+                f"IntervalSet elements must be DateRange or TimeInterval, got {type(item).__name__}."
+            )
         if elem_type is None:
             elem_type = type(item)
         elif type(item) is not elem_type:
-            raise IncompatibleIntervalError("IntervalSet cannot mix DateRange and TimeInterval elements.")
+            raise IncompatibleIntervalError(
+                "IntervalSet cannot mix DateRange and TimeInterval elements."
+            )
         if not item.is_empty():
             non_empty.append(item)
     if not non_empty:
@@ -1125,43 +1343,94 @@ class IntervalSet:
     def span(self) -> DateRange | TimeInterval | None:
         if not self.intervals:
             return None
-        first, last = self.intervals[0], self.intervals[-1]
-        return type(first)(first.start, last.end)
+        first = self.intervals[0]
+        if isinstance(first, DateRange):
+            return DateRange(first.start, self._date_intervals()[-1].end)
+        return TimeInterval(first.start, self._time_intervals()[-1].end)
 
     def contains(self, target: Any) -> bool:
         if isinstance(target, (DateRange, TimeInterval)) and target.is_empty():
             return True
         return any(iv.contains(target) for iv in self.intervals)
 
+    def _date_intervals(self) -> tuple[DateRange, ...]:
+        # _normalize_intervals enforces one element type for the entire tuple.
+        if self.intervals and not isinstance(self.intervals[0], DateRange):
+            raise TypeError(
+                f"Expected DateRange, got {type(self.intervals[0]).__name__}."
+            )
+        return cast(tuple[DateRange, ...], self.intervals)
+
+    def _time_intervals(self) -> tuple[TimeInterval, ...]:
+        if self.intervals and not isinstance(self.intervals[0], TimeInterval):
+            raise TypeError(
+                f"Expected TimeInterval, got {type(self.intervals[0]).__name__}."
+            )
+        return cast(tuple[TimeInterval, ...], self.intervals)
+
     def overlaps(self, other: IntervalSet | DateRange | TimeInterval) -> bool:
         rhs = other if isinstance(other, IntervalSet) else IntervalSet((other,))
-        return any(a.overlaps(b) for a in self.intervals for b in rhs.intervals)
+        if not self.intervals or not rhs.intervals:
+            return False
+        if isinstance(self.intervals[0], DateRange):
+            return any(
+                a.overlaps(b)
+                for a in self._date_intervals()
+                for b in rhs._date_intervals()
+            )
+        return any(
+            a.overlaps(b) for a in self._time_intervals() for b in rhs._time_intervals()
+        )
 
     def union(self, other: IntervalSet | DateRange | TimeInterval) -> IntervalSet:
         rhs = other if isinstance(other, IntervalSet) else IntervalSet((other,))
         return IntervalSet((*self.intervals, *rhs.intervals))
 
-    def intersection(self, other: IntervalSet | DateRange | TimeInterval) -> IntervalSet:
+    def intersection(
+        self, other: IntervalSet | DateRange | TimeInterval
+    ) -> IntervalSet:
         rhs = other if isinstance(other, IntervalSet) else IntervalSet((other,))
-        pieces = [
+        if not self.intervals or not rhs.intervals:
+            return IntervalSet()
+        if isinstance(self.intervals[0], DateRange):
+            return IntervalSet(
+                a.intersection(b)
+                for a in self._date_intervals()
+                for b in rhs._date_intervals()
+                if a.overlaps(b)
+            )
+        return IntervalSet(
             a.intersection(b)
-            for a in self.intervals
-            for b in rhs.intervals
+            for a in self._time_intervals()
+            for b in rhs._time_intervals()
             if a.overlaps(b)
-        ]
-        return IntervalSet(pieces)
+        )
 
     def difference(self, other: IntervalSet | DateRange | TimeInterval) -> IntervalSet:
         rhs = other if isinstance(other, IntervalSet) else IntervalSet((other,))
-        remaining = list(self.intervals)
-        for cut in rhs.intervals:
-            next_remaining: list[Any] = []
-            for seg in remaining:
-                next_remaining.extend(seg.difference(cut))
-            remaining = next_remaining
-        return IntervalSet(remaining)
+        if not self.intervals or not rhs.intervals:
+            return IntervalSet(self.intervals)
+        if isinstance(self.intervals[0], DateRange):
+            date_remaining = list(self._date_intervals())
+            for date_cut in rhs._date_intervals():
+                date_remaining = [
+                    part
+                    for segment in date_remaining
+                    for part in segment.difference(date_cut)
+                ]
+            return IntervalSet(date_remaining)
+        time_remaining = list(self._time_intervals())
+        for time_cut in rhs._time_intervals():
+            time_remaining = [
+                part
+                for segment in time_remaining
+                for part in segment.difference(time_cut)
+            ]
+        return IntervalSet(time_remaining)
 
-    def symmetric_difference(self, other: IntervalSet | DateRange | TimeInterval) -> IntervalSet:
+    def symmetric_difference(
+        self, other: IntervalSet | DateRange | TimeInterval
+    ) -> IntervalSet:
         rhs = other if isinstance(other, IntervalSet) else IntervalSet((other,))
         return self.difference(rhs).union(rhs.difference(self))
 
@@ -1169,15 +1438,19 @@ class IntervalSet:
         if not self.intervals:
             return 0
         if not isinstance(self.intervals[0], DateRange):
-            raise TypeError("calendar_days() is only defined for DateRange IntervalSets.")
-        return sum(iv.calendar_days() for iv in self.intervals)  # type: ignore[union-attr]
+            raise TypeError(
+                "calendar_days() is only defined for DateRange IntervalSets."
+            )
+        return sum(iv.calendar_days() for iv in self._date_intervals())
 
     def total_duration(self) -> timedelta:
         if not self.intervals:
             return timedelta(0)
         if not isinstance(self.intervals[0], TimeInterval):
-            raise TypeError("total_duration() is only defined for TimeInterval IntervalSets.")
-        return sum((iv.duration for iv in self.intervals), timedelta(0))  # type: ignore[union-attr]
+            raise TypeError(
+                "total_duration() is only defined for TimeInterval IntervalSets."
+            )
+        return sum((iv.duration for iv in self._time_intervals()), timedelta(0))
 
     def __len__(self) -> int:
         return len(self.intervals)
@@ -1256,9 +1529,10 @@ class YearMonth:
         return 12 * (self.year - 1) + (self.month - 1)
 
     @property
-    def month_code(self):
+    def month_code(self) -> FuturesMonthCode:
         """Standard futures delivery :class:`FuturesMonthCode` for this calendar month."""
         from .prompts.enums import FuturesMonthCode
+
         return FuturesMonthCode.from_month(self.month)
 
     def offset(self, months: int) -> YearMonth:
@@ -1272,6 +1546,7 @@ class YearMonth:
         new_year = new_year_zero + 1
         if not (1 <= new_year <= 9999):
             from .exceptions import TenorOverflowError
+
             raise TenorOverflowError(
                 f"YearMonth offset {months} overflows Gregorian bounds (1..9999), got year={new_year}.",
                 requested_date=self,
@@ -1315,7 +1590,12 @@ class YearQuarter:
     @classmethod
     def from_str(cls, text: str) -> YearQuarter:
         cleaned = _require_non_empty_str(text, "year_quarter").upper().replace("-", "")
-        if len(cleaned) == 6 and cleaned[:4].isdigit() and cleaned[4] == "Q" and cleaned[5].isdigit():
+        if (
+            len(cleaned) == 6
+            and cleaned[:4].isdigit()
+            and cleaned[4] == "Q"
+            and cleaned[5].isdigit()
+        ):
             return cls(int(cleaned[:4]), int(cleaned[5]))
         raise ValueError(f"Expected 'YYYY-Q#' or 'YYYYQ#', got {text!r}.")
 
@@ -1343,6 +1623,7 @@ class YearQuarter:
         new_year = new_year_zero + 1
         if not (1 <= new_year <= 9999):
             from .exceptions import TenorOverflowError
+
             raise TenorOverflowError(
                 f"YearQuarter offset {quarters} overflows Gregorian bounds (1..9999), got year={new_year}.",
                 requested_date=self,
@@ -1370,7 +1651,9 @@ class YearSeason:
             raise ValueError(f"YearSeason.year must be in 1..9998, got {y}.")
         if not (1 <= sm <= 12) or not (1 <= em <= 12):
             raise ValueError("start_month and end_month must lie in 1..12.")
-        object.__setattr__(self, "season", _require_non_empty_str(self.season, "YearSeason.season"))
+        object.__setattr__(
+            self, "season", _require_non_empty_str(self.season, "YearSeason.season")
+        )
 
     @classmethod
     def european_gas_summer(cls, year: int) -> YearSeason:
@@ -1389,7 +1672,9 @@ class YearSeason:
         return cls(year=year, season="WITHDRAWAL", start_month=11, end_month=3)
 
     @classmethod
-    def crop_marketing_year(cls, year: int, *, start_month: int = 9, name: str = "MARKETING_YEAR") -> YearSeason:
+    def crop_marketing_year(
+        cls, year: int, *, start_month: int = 9, name: str = "MARKETING_YEAR"
+    ) -> YearSeason:
         sm = _require_int(start_month, "start_month")
         end_m = 12 if sm == 1 else sm - 1
         return cls(year=year, season=name, start_month=sm, end_month=end_m)
@@ -1423,16 +1708,28 @@ class DeliveryPeriod:
 
     def __post_init__(self) -> None:
         if not isinstance(self.interval, (DateRange, TimeInterval)):
-            raise TypeError("DeliveryPeriod.interval must be a DateRange or TimeInterval.")
+            raise TypeError(
+                "DeliveryPeriod.interval must be a DateRange or TimeInterval."
+            )
         if self.interval.is_empty():
             raise ValueError("DeliveryPeriod.interval must be non-empty.")
         tz_clean = _require_non_empty_str(self.timezone, "timezone")
         _validate_iana_timezone(tz_clean)
         object.__setattr__(self, "timezone", tz_clean)
-        object.__setattr__(self, "commodity", _require_optional_str(self.commodity, "commodity"))
-        object.__setattr__(self, "delivery_location", _require_optional_str(self.delivery_location, "delivery_location"))
-        object.__setattr__(self, "profile", _require_optional_str(self.profile, "profile"))
-        object.__setattr__(self, "tenor_label", _require_optional_str(self.tenor_label, "tenor_label"))
+        object.__setattr__(
+            self, "commodity", _require_optional_str(self.commodity, "commodity")
+        )
+        object.__setattr__(
+            self,
+            "delivery_location",
+            _require_optional_str(self.delivery_location, "delivery_location"),
+        )
+        object.__setattr__(
+            self, "profile", _require_optional_str(self.profile, "profile")
+        )
+        object.__setattr__(
+            self, "tenor_label", _require_optional_str(self.tenor_label, "tenor_label")
+        )
 
     @property
     def start(self) -> date | UTCTimestamp:
@@ -1442,13 +1739,19 @@ class DeliveryPeriod:
     def end(self) -> date | UTCTimestamp:
         return self.interval.end
 
-    def to_utc_time_interval(self, *, day_start_time: time = time(0, 0)) -> TimeInterval:
+    def to_utc_time_interval(
+        self, *, day_start_time: time = time(0, 0)
+    ) -> TimeInterval:
         """Project a ``DateRange`` delivery period into a DST-aware ``TimeInterval`` in ``self.timezone``."""
         if isinstance(self.interval, TimeInterval):
             return self.interval
         _require_exact_time(day_start_time, "day_start_time")
-        start_utc = LocalTimestamp.from_parts(self.interval.start, day_start_time, self.timezone).to_utc()
-        end_utc = LocalTimestamp.from_parts(self.interval.end, day_start_time, self.timezone).to_utc()
+        start_utc = LocalTimestamp.from_parts(
+            self.interval.start, day_start_time, self.timezone
+        ).to_utc()
+        end_utc = LocalTimestamp.from_parts(
+            self.interval.end, day_start_time, self.timezone
+        ).to_utc()
         return TimeInterval(start_utc, end_utc)
 
 
@@ -1464,19 +1767,27 @@ class PricingPeriod:
     def __post_init__(self) -> None:
         if not isinstance(self.date_range, DateRange) or self.date_range.is_empty():
             raise ValueError("PricingPeriod.date_range must be a non-empty DateRange.")
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "convention", _require_non_empty_str(self.convention, "convention"))
+        object.__setattr__(
+            self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "convention", _require_non_empty_str(self.convention, "convention")
+        )
         fix_tuple = tuple(self.fixing_dates)
         for fd in fix_tuple:
             if not isinstance(fd, FixingDate):
-                raise TypeError("PricingPeriod.fixing_dates must contain FixingDate instances.")
+                raise TypeError(
+                    "PricingPeriod.fixing_dates must contain FixingDate instances."
+                )
             if not self.date_range.contains(fd.value):
                 raise ValueError(
                     f"FixingDate {fd.value.isoformat()} lies outside half-open PricingPeriod [{self.date_range.start}, {self.date_range.end})."
                 )
         raw_dates = [fd.value for fd in fix_tuple]
         if raw_dates != sorted(raw_dates) or len(raw_dates) != len(set(raw_dates)):
-            raise ValueError("PricingPeriod.fixing_dates must be strictly ascending without duplicates.")
+            raise ValueError(
+                "PricingPeriod.fixing_dates must be strictly ascending without duplicates."
+            )
         object.__setattr__(self, "fixing_dates", fix_tuple)
 
 
@@ -1496,21 +1807,39 @@ class SessionInterval:
     def __post_init__(self) -> None:
         for attribute in ("start", "end"):
             value = getattr(self, attribute)
-            object.__setattr__(self, attribute, value if isinstance(value, UTCTimestamp) else UTCTimestamp(value))
+            object.__setattr__(
+                self,
+                attribute,
+                value if isinstance(value, UTCTimestamp) else UTCTimestamp(value),
+            )
         if self.start >= self.end:
             raise InvalidSessionIntervalError(
                 "SessionInterval must satisfy start < end.",
                 requested_date=(self.start, self.end),
             )
         object.__setattr__(self, "state", SessionState.from_wire(self.state))
-        object.__setattr__(self, "segment", _require_non_empty_str(self.segment, "segment"))
+        object.__setattr__(
+            self, "segment", _require_non_empty_str(self.segment, "segment")
+        )
         if not isinstance(self.is_settlement_window, bool):
             raise TypeError("is_settlement_window must be a bool.")
-        for attribute in ("execution_allowed", "order_entry_allowed", "order_cancel_allowed"):
+        for attribute in (
+            "execution_allowed",
+            "order_entry_allowed",
+            "order_cancel_allowed",
+        ):
             value = getattr(self, attribute)
             if value is None:
-                value = (self.state == SessionState.TRADING if attribute == "execution_allowed" else
-                         self.state in {SessionState.PRE_OPEN, SessionState.AUCTION, SessionState.TRADING})
+                value = (
+                    self.state == SessionState.TRADING
+                    if attribute == "execution_allowed"
+                    else self.state
+                    in {
+                        SessionState.PRE_OPEN,
+                        SessionState.AUCTION,
+                        SessionState.TRADING,
+                    }
+                )
             if type(value) is not bool:
                 raise TypeError(f"{attribute} must be bool.")
             object.__setattr__(self, attribute, value)
@@ -1537,23 +1866,58 @@ class TradingSession:
     provenance: CalendarProvenance | None = None
     status: CalendarStatus = CalendarStatus.PROJECTED
 
-    def __init__(self, trade_date, exchange_id=None, intervals=(), settlement_window=None, is_half_day=False,
-                 *, calendar_id=None, settlement_windows=(), interruptions=(), provenance=None, status=None):
+    def __init__(
+        self,
+        trade_date: TradeDate | date,
+        exchange_id: str | None = None,
+        intervals: Iterable[SessionInterval] = (),
+        settlement_window: TimeInterval | None = None,
+        is_half_day: bool = False,
+        *,
+        calendar_id: str | None = None,
+        settlement_windows: Iterable[TimeInterval] = (),
+        interruptions: Iterable[TimeInterval] = (),
+        provenance: CalendarProvenance | None = None,
+        status: CalendarStatus | str | None = None,
+    ) -> None:
         identifier = calendar_id if exchange_id is None else exchange_id
-        if exchange_id is not None and calendar_id is not None and exchange_id != calendar_id:
+        if (
+            exchange_id is not None
+            and calendar_id is not None
+            and exchange_id != calendar_id
+        ):
             raise ValueError("exchange_id and calendar_id disagree.")
-        assigned = TradeDate(trade_date, identifier) if type(trade_date) is date else trade_date
+        assigned = (
+            TradeDate(trade_date, identifier)
+            if type(trade_date) is date
+            else trade_date
+        )
         windows = tuple(settlement_windows)
         if settlement_window is not None and settlement_window not in windows:
             windows = (settlement_window, *windows)
-        source = (CalendarProvenance("Unspecified session schedule", status=CalendarStatus.PROJECTED)
-                  if provenance is None else provenance)
+        source = (
+            CalendarProvenance(
+                "Unspecified session schedule", status=CalendarStatus.PROJECTED
+            )
+            if provenance is None
+            else provenance
+        )
         if not isinstance(source, CalendarProvenance):
             raise TypeError("provenance must be CalendarProvenance.")
-        values = dict(trade_date=assigned, exchange_id=identifier, calendar_id=identifier,
-            intervals=tuple(intervals), settlement_window=settlement_window, is_half_day=is_half_day,
-            settlement_windows=windows, interruptions=tuple(interruptions), provenance=source,
-            status=source.status if status is None else CalendarStatus.from_wire(status))
+        values = {
+            "trade_date": assigned,
+            "exchange_id": identifier,
+            "calendar_id": identifier,
+            "intervals": tuple(intervals),
+            "settlement_window": settlement_window,
+            "is_half_day": is_half_day,
+            "settlement_windows": windows,
+            "interruptions": tuple(interruptions),
+            "provenance": source,
+            "status": source.status
+            if status is None
+            else CalendarStatus.from_wire(status),
+        }
         for attribute, value in values.items():
             object.__setattr__(self, attribute, value)
         self.__post_init__()
@@ -1561,14 +1925,21 @@ class TradingSession:
     def __post_init__(self) -> None:
         if not isinstance(self.trade_date, TradeDate):
             raise TypeError("TradingSession.trade_date must be a TradeDate.")
-        object.__setattr__(self, "exchange_id", _require_non_empty_str(self.exchange_id, "exchange_id"))
+        object.__setattr__(
+            self, "exchange_id", _require_non_empty_str(self.exchange_id, "exchange_id")
+        )
         segs = tuple(self.intervals)
         if not segs:
-            raise InvalidSessionError("TradingSession requires at least one SessionInterval.", calendar_id=self.exchange_id)
+            raise InvalidSessionError(
+                "TradingSession requires at least one SessionInterval.",
+                calendar_id=self.exchange_id,
+            )
         for seg in segs:
             if not isinstance(seg, SessionInterval):
-                raise TypeError("TradingSession.intervals must contain SessionInterval instances.")
-        for prev, curr in zip(segs, segs[1:]):
+                raise TypeError(
+                    "TradingSession.intervals must contain SessionInterval instances."
+                )
+        for prev, curr in itertools.pairwise(segs):
             if prev.end > curr.start:
                 raise SessionOverlapError(
                     "TradingSession.intervals must be sorted and non-overlapping.",
@@ -1576,16 +1947,24 @@ class TradingSession:
                     requested_date=self.trade_date.value,
                 )
         object.__setattr__(self, "intervals", segs)
-        if self.settlement_window is not None:
-            if not isinstance(self.settlement_window, TimeInterval) or self.settlement_window.is_empty():
-                raise ValueError("settlement_window must be a non-empty TimeInterval when provided.")
+        if self.settlement_window is not None and (
+            not isinstance(self.settlement_window, TimeInterval)
+            or self.settlement_window.is_empty()
+        ):
+            raise ValueError(
+                "settlement_window must be a non-empty TimeInterval when provided."
+            )
         if not isinstance(self.is_half_day, bool):
             raise TypeError("is_half_day must be a bool.")
         for window in (*self.settlement_windows, *self.interruptions):
             if not isinstance(window, TimeInterval) or window.is_empty():
-                raise InvalidSessionError("Session windows must be nonempty TimeIntervals.")
+                raise InvalidSessionError(
+                    "Session windows must be nonempty TimeIntervals."
+                )
             if window.start < self.open_time or window.end > self.close_time:
-                raise InvalidSessionError("Session windows must lie within the session envelope.")
+                raise InvalidSessionError(
+                    "Session windows must lie within the session envelope."
+                )
 
     @property
     def open_time(self) -> UTCTimestamp:
@@ -1620,26 +1999,42 @@ class SessionTemplate:
     order_cancel_allowed: bool | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "name", _require_non_empty_str(self.name, "SessionTemplate.name"))
+        object.__setattr__(
+            self, "name", _require_non_empty_str(self.name, "SessionTemplate.name")
+        )
         _require_exact_time(self.open_local, "open_local")
         _require_exact_time(self.close_local, "close_local")
         o_off = _require_int(self.open_day_offset, "open_day_offset")
         c_off = _require_int(self.close_day_offset, "close_day_offset")
         if (c_off, self.close_local) <= (o_off, self.open_local):
-            raise ValueError("SessionTemplate close offset/time must strictly follow open offset/time.")
+            raise ValueError(
+                "SessionTemplate close offset/time must strictly follow open offset/time."
+            )
         object.__setattr__(self, "state", SessionState.from_wire(self.state))
-        object.__setattr__(self, "segment", _require_non_empty_str(self.segment, "segment"))
+        object.__setattr__(
+            self, "segment", _require_non_empty_str(self.segment, "segment")
+        )
         if not isinstance(self.applicable_weekdays, WeekMask):
             raise TypeError("applicable_weekdays must be a WeekMask.")
         if not isinstance(self.is_settlement_window, bool):
             raise TypeError("is_settlement_window must be a bool.")
-        for attribute in ("execution_allowed", "order_entry_allowed", "order_cancel_allowed"):
+        for attribute in (
+            "execution_allowed",
+            "order_entry_allowed",
+            "order_cancel_allowed",
+        ):
             value = getattr(self, attribute)
             if value is not None and type(value) is not bool:
                 raise TypeError(f"{attribute} must be bool or None.")
 
-    def instantiate_interval(self, trade_date: date | TradeDate, tz_name: str) -> SessionInterval:
-        d = trade_date.value if isinstance(trade_date, TradeDate) else _require_exact_date(trade_date, "trade_date")
+    def instantiate_interval(
+        self, trade_date: date | TradeDate, tz_name: str
+    ) -> SessionInterval:
+        d = (
+            trade_date.value
+            if isinstance(trade_date, TradeDate)
+            else _require_exact_date(trade_date, "trade_date")
+        )
         start_utc = LocalTimestamp.from_parts(
             d + timedelta(days=self.open_day_offset),
             self.open_local,
@@ -1676,16 +2071,16 @@ class Holiday:
     a CONFIRMED classification.
     """
 
-    date: date
+    date: _Date
     name: str
     calendar_id: str | None = None
     holiday_type: HolidayType = HolidayType.NATIONAL
     is_half_day: bool = False
     early_close: time | None = None
-    observed_for: date | None = None
+    observed_for: _Date | None = None
     holiday_id: str | None = None
-    nominal_date: date | None = None
-    observed_date: date | None = None
+    nominal_date: _Date | None = None
+    observed_date: _Date | None = None
     jurisdiction: str | None = None
     status: CalendarStatus = CalendarStatus.PROJECTED
     published_at: datetime | None = None
@@ -1693,50 +2088,111 @@ class Holiday:
     calendar_type: CalendarType | None = None
     is_working_day: bool = False
 
-    def __init__(self, date=None, name="", calendar_id=None, holiday_type=HolidayType.NATIONAL,
-                 is_half_day=False, early_close=None, observed_for=None, *, holiday_id=None,
-                 nominal_date=None, observed_date=None, jurisdiction=None, status=CalendarStatus.PROJECTED,
-                 published_at=None, provenance=None, calendar_type=None, is_working_day=False):
+    def __init__(
+        self,
+        date: _Date | None = None,
+        name: str = "",
+        calendar_id: str | None = None,
+        holiday_type: HolidayType | str = HolidayType.NATIONAL,
+        is_half_day: bool = False,
+        early_close: time | None = None,
+        observed_for: _Date | None = None,
+        *,
+        holiday_id: str | None = None,
+        nominal_date: _Date | None = None,
+        observed_date: _Date | None = None,
+        jurisdiction: str | None = None,
+        status: CalendarStatus | str = CalendarStatus.PROJECTED,
+        published_at: datetime | UTCTimestamp | None = None,
+        provenance: CalendarProvenance | None = None,
+        calendar_type: CalendarType | str | None = None,
+        is_working_day: bool = False,
+    ) -> None:
         observed = observed_date if date is None else date
         if date is not None and observed_date is not None and date != observed_date:
             raise ValueError("date and observed_date disagree.")
-        nominal = nominal_date if nominal_date is not None else observed_for if observed_for is not None else observed
+        nominal = (
+            nominal_date
+            if nominal_date is not None
+            else observed_for
+            if observed_for is not None
+            else observed
+        )
         if observed_for is not None and observed_for != nominal:
             raise ValueError("observed_for and nominal_date disagree.")
-        values = dict(date=observed, name=name, calendar_id=calendar_id, holiday_type=holiday_type,
-            is_half_day=is_half_day, early_close=early_close, observed_for=nominal if nominal != observed else None,
-            holiday_id=holiday_id, nominal_date=nominal, observed_date=observed, jurisdiction=jurisdiction,
-            status=status, published_at=published_at, provenance=provenance, calendar_type=calendar_type,
-            is_working_day=is_working_day)
+        values = {
+            "date": observed,
+            "name": name,
+            "calendar_id": calendar_id,
+            "holiday_type": holiday_type,
+            "is_half_day": is_half_day,
+            "early_close": early_close,
+            "observed_for": nominal if nominal != observed else None,
+            "holiday_id": holiday_id,
+            "nominal_date": nominal,
+            "observed_date": observed,
+            "jurisdiction": jurisdiction,
+            "status": status,
+            "published_at": published_at,
+            "provenance": provenance,
+            "calendar_type": calendar_type,
+            "is_working_day": is_working_day,
+        }
         for key, value in values.items():
             object.__setattr__(self, key, value)
         self.__post_init__()
 
     def __post_init__(self) -> None:
         _require_exact_date(self.date, "Holiday.date")
-        object.__setattr__(self, "name", _require_non_empty_str(self.name, "Holiday.name"))
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "holiday_type", HolidayType.from_wire(self.holiday_type))
+        object.__setattr__(
+            self, "name", _require_non_empty_str(self.name, "Holiday.name")
+        )
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "holiday_type", HolidayType.from_wire(self.holiday_type)
+        )
         if not isinstance(self.is_half_day, bool):
             raise TypeError("is_half_day must be a bool.")
         if self.early_close is not None:
             _require_exact_time(self.early_close, "early_close")
         if self.observed_for is not None:
             _require_exact_date(self.observed_for, "observed_for")
-        _require_exact_date(self.nominal_date, "nominal_date")
+        nominal_date = _require_exact_date(self.nominal_date, "nominal_date")
         _require_exact_date(self.observed_date, "observed_date")
-        identifier = (f"{self.calendar_id or 'unassigned'}:{self.name}:{self.nominal_date.isoformat()}"
-                      if self.holiday_id is None else self.holiday_id)
-        object.__setattr__(self, "holiday_id", _require_non_empty_str(identifier, "holiday_id"))
-        object.__setattr__(self, "jurisdiction", _require_optional_str(self.jurisdiction, "jurisdiction"))
+        identifier = (
+            f"{self.calendar_id or 'unassigned'}:{self.name}:{nominal_date.isoformat()}"
+            if self.holiday_id is None
+            else self.holiday_id
+        )
+        object.__setattr__(
+            self, "holiday_id", _require_non_empty_str(identifier, "holiday_id")
+        )
+        object.__setattr__(
+            self,
+            "jurisdiction",
+            _require_optional_str(self.jurisdiction, "jurisdiction"),
+        )
         object.__setattr__(self, "status", CalendarStatus.from_wire(self.status))
         if self.calendar_type is not None:
-            object.__setattr__(self, "calendar_type", CalendarType.from_wire(self.calendar_type))
+            object.__setattr__(
+                self, "calendar_type", CalendarType.from_wire(self.calendar_type)
+            )
         if self.published_at is not None:
-            published = self.published_at if isinstance(self.published_at, UTCTimestamp) else UTCTimestamp(self.published_at)
+            published = (
+                self.published_at
+                if isinstance(self.published_at, UTCTimestamp)
+                else UTCTimestamp(self.published_at)
+            )
             object.__setattr__(self, "published_at", published.value)
-        provenance = (CalendarProvenance("Unspecified holiday source", status=CalendarStatus.PROJECTED)
-                      if self.provenance is None else self.provenance)
+        provenance = (
+            CalendarProvenance(
+                "Unspecified holiday source", status=CalendarStatus.PROJECTED
+            )
+            if self.provenance is None
+            else self.provenance
+        )
         if not isinstance(provenance, CalendarProvenance):
             raise TypeError("provenance must be CalendarProvenance.")
         object.__setattr__(self, "provenance", provenance)
@@ -1762,10 +2218,30 @@ class HolidayRule:
     early_close: time | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "name", _require_non_empty_str(self.name, "HolidayRule.name"))
-        has_fixed = self.month is not None and self.day is not None and self.weekday is None and self.occurrence is None and self.easter_offset_days is None
-        has_nth = self.month is not None and self.day is None and self.weekday is not None and self.occurrence is not None and self.easter_offset_days is None
-        has_easter = self.easter_offset_days is not None and self.month is None and self.day is None and self.weekday is None and self.occurrence is None
+        object.__setattr__(
+            self, "name", _require_non_empty_str(self.name, "HolidayRule.name")
+        )
+        has_fixed = (
+            self.month is not None
+            and self.day is not None
+            and self.weekday is None
+            and self.occurrence is None
+            and self.easter_offset_days is None
+        )
+        has_nth = (
+            self.month is not None
+            and self.day is None
+            and self.weekday is not None
+            and self.occurrence is not None
+            and self.easter_offset_days is None
+        )
+        has_easter = (
+            self.easter_offset_days is not None
+            and self.month is None
+            and self.day is None
+            and self.weekday is None
+            and self.occurrence is None
+        )
         if (has_fixed + has_nth + has_easter) != 1:
             raise InvalidHolidayRuleError(
                 "HolidayRule must specify exactly one rule form: (month, day), (month, weekday, occurrence), or easter_offset_days.",
@@ -1789,18 +2265,28 @@ class HolidayRule:
                 raise ValueError(f"occurrence must be in 1..5 or -5..-1, got {occ}.")
         if self.easter_offset_days is not None:
             _require_int(self.easter_offset_days, "easter_offset_days")
-        object.__setattr__(self, "observance", ObservancePolicy.from_wire(self.observance))
-        object.__setattr__(self, "holiday_type", HolidayType.from_wire(self.holiday_type))
+        object.__setattr__(
+            self, "observance", ObservancePolicy.from_wire(self.observance)
+        )
+        object.__setattr__(
+            self, "holiday_type", HolidayType.from_wire(self.holiday_type)
+        )
         if self.start_year is not None:
             _require_int(self.start_year, "start_year")
         if self.end_year is not None:
             _require_int(self.end_year, "end_year")
-        if self.start_year is not None and self.end_year is not None and self.start_year > self.end_year:
+        if (
+            self.start_year is not None
+            and self.end_year is not None
+            and self.start_year > self.end_year
+        ):
             raise ValueError("HolidayRule start_year cannot exceed end_year.")
         if self.early_close is not None:
             _require_exact_time(self.early_close, "early_close")
 
-    def resolve_year(self, year: int, *, calendar_id: str | None = None) -> Holiday | None:
+    def resolve_year(
+        self, year: int, *, calendar_id: str | None = None
+    ) -> Holiday | None:
         y = _require_int(year, "year")
         if self.start_year is not None and y < self.start_year:
             return None
@@ -1815,7 +2301,11 @@ class HolidayRule:
             except ValueError:
                 return None
         else:
-            assert self.month is not None and self.weekday is not None and self.occurrence is not None
+            assert (
+                self.month is not None
+                and self.weekday is not None
+                and self.occurrence is not None
+            )
             raw_d = _nth_weekday_of_month(y, self.month, self.weekday, self.occurrence)
 
         obs_d = raw_d
@@ -1825,7 +2315,10 @@ class HolidayRule:
                 obs_d = raw_d - timedelta(days=1)
             elif wd == 6:
                 obs_d = raw_d + timedelta(days=1)
-        elif self.observance in (ObservancePolicy.NEXT_WEEKDAY, ObservancePolicy.SUBSTITUTE_DAY):
+        elif self.observance in (
+            ObservancePolicy.NEXT_WEEKDAY,
+            ObservancePolicy.SUBSTITUTE_DAY,
+        ):
             if wd == 5:
                 obs_d = raw_d + timedelta(days=2)
             elif wd == 6:
@@ -1862,15 +2355,21 @@ class HolidayOverride:
         _require_exact_date(self.date, "HolidayOverride.date")
         ot = OverrideType.from_wire(self.override_type)
         object.__setattr__(self, "override_type", ot)
-        object.__setattr__(self, "name", _require_non_empty_str(self.name, "HolidayOverride.name"))
+        object.__setattr__(
+            self, "name", _require_non_empty_str(self.name, "HolidayOverride.name")
+        )
         if self.early_close is not None:
             _require_exact_time(self.early_close, "early_close")
         if self.late_open is not None:
             _require_exact_time(self.late_open, "late_open")
         if ot == OverrideType.EARLY_CLOSE and self.early_close is None:
-            raise ValueError("HolidayOverride with override_type='early_close' requires early_close time.")
+            raise ValueError(
+                "HolidayOverride with override_type='early_close' requires early_close time."
+            )
         if ot == OverrideType.LATE_OPEN and self.late_open is None:
-            raise ValueError("HolidayOverride with override_type='late_open' requires late_open time.")
+            raise ValueError(
+                "HolidayOverride with override_type='late_open' requires late_open time."
+            )
         object.__setattr__(self, "reason", _require_optional_str(self.reason, "reason"))
 
 
@@ -1899,7 +2398,10 @@ class ContractTenor:
     label: str | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.period, (YearMonth, YearQuarter, YearSeason, DateRange)) and type(self.period) is not date:
+        if (
+            not isinstance(self.period, (YearMonth, YearQuarter, YearSeason, DateRange))
+            and type(self.period) is not date
+        ):
             raise TypeError(
                 f"ContractTenor.period must be YearMonth, YearQuarter, YearSeason, DateRange, or date, got {type(self.period).__name__}."
             )
@@ -1909,18 +2411,32 @@ class ContractTenor:
         object.__setattr__(self, "label", _require_optional_str(self.label, "label"))
 
     @classmethod
-    def from_year_month(cls, ym: YearMonth | str, *, label: str | None = None) -> ContractTenor:
+    def from_year_month(
+        cls, ym: YearMonth | str, *, label: str | None = None
+    ) -> ContractTenor:
         parsed = YearMonth.from_str(ym) if isinstance(ym, str) else ym
-        return cls(period=parsed, tenor_type=TenorType.MONTHLY, label=label or str(parsed))
+        return cls(
+            period=parsed, tenor_type=TenorType.MONTHLY, label=label or str(parsed)
+        )
 
     @classmethod
-    def from_year_quarter(cls, yq: YearQuarter | str, *, label: str | None = None) -> ContractTenor:
+    def from_year_quarter(
+        cls, yq: YearQuarter | str, *, label: str | None = None
+    ) -> ContractTenor:
         parsed = YearQuarter.from_str(yq) if isinstance(yq, str) else yq
-        return cls(period=parsed, tenor_type=TenorType.QUARTERLY, label=label or str(parsed))
+        return cls(
+            period=parsed, tenor_type=TenorType.QUARTERLY, label=label or str(parsed)
+        )
 
     @classmethod
-    def from_year_season(cls, ys: YearSeason, *, label: str | None = None) -> ContractTenor:
-        return cls(period=ys, tenor_type=TenorType.SEASONAL, label=label or f"{ys.season}-{ys.year}")
+    def from_year_season(
+        cls, ys: YearSeason, *, label: str | None = None
+    ) -> ContractTenor:
+        return cls(
+            period=ys,
+            tenor_type=TenorType.SEASONAL,
+            label=label or f"{ys.season}-{ys.year}",
+        )
 
     def to_date_range(self) -> DateRange:
         if isinstance(self.period, DateRange):
@@ -1942,14 +2458,20 @@ class ContractEvent:
     description: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "event_type", _require_non_empty_str(self.event_type, "event_type"))
+        object.__setattr__(
+            self, "event_type", _require_non_empty_str(self.event_type, "event_type")
+        )
         _require_exact_date(self.date, "ContractEvent.date")
         if self.timestamp is not None and not isinstance(self.timestamp, UTCTimestamp):
             raise TypeError("ContractEvent.timestamp must be a UTCTimestamp or None.")
         if self.tenor is not None and not isinstance(self.tenor, ContractTenor):
             raise TypeError("ContractEvent.tenor must be a ContractTenor or None.")
-        object.__setattr__(self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "description", _require_optional_str(self.description, "description"))
+        object.__setattr__(
+            self, "calendar_id", _require_optional_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self, "description", _require_optional_str(self.description, "description")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1968,7 +2490,9 @@ class DateRule:
     roll_convention: BusinessDayConvention = BusinessDayConvention.PRECEDING
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "name", _require_non_empty_str(self.name, "DateRule.name"))
+        object.__setattr__(
+            self, "name", _require_non_empty_str(self.name, "DateRule.name")
+        )
         anc = _require_non_empty_str(self.anchor, "anchor").lower()
         if anc not in _VALID_DATE_RULE_ANCHORS:
             raise InvalidDateRuleError(
@@ -1980,18 +2504,26 @@ class DateRule:
         _require_int(self.month_offset, "month_offset")
         _require_int(self.calendar_day_offset, "calendar_day_offset")
         _require_int(self.business_day_offset, "business_day_offset")
-        if anc == "day_of_month":
-            if self.day_of_month is None or not (1 <= _require_int(self.day_of_month, "day_of_month") <= 31):
-                raise ValueError("anchor='day_of_month' requires day_of_month in 1..31.")
+        if anc == "day_of_month" and (
+            self.day_of_month is None
+            or not (1 <= _require_int(self.day_of_month, "day_of_month") <= 31)
+        ):
+            raise ValueError("anchor='day_of_month' requires day_of_month in 1..31.")
         if anc == "nth_weekday":
             if self.weekday is None or self.nth_occurrence is None:
-                raise ValueError("anchor='nth_weekday' requires weekday and nth_occurrence.")
+                raise ValueError(
+                    "anchor='nth_weekday' requires weekday and nth_occurrence."
+                )
             if not (0 <= _require_int(self.weekday, "weekday") <= 6):
                 raise ValueError("weekday must lie in 0..6.")
             occ = _require_int(self.nth_occurrence, "nth_occurrence")
             if occ == 0 or abs(occ) > 5:
                 raise ValueError("nth_occurrence must lie in 1..5 or -5..-1.")
-        object.__setattr__(self, "roll_convention", BusinessDayConvention.from_wire(self.roll_convention))
+        object.__setattr__(
+            self,
+            "roll_convention",
+            BusinessDayConvention.from_wire(self.roll_convention),
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -2013,24 +2545,40 @@ class CalendarOverride:
 
     def __post_init__(self) -> None:
         _require_exact_date(self.effective_date, "CalendarOverride.effective_date")
-        object.__setattr__(self, "reason", _require_non_empty_str(self.reason, "CalendarOverride.reason"))
+        object.__setattr__(
+            self,
+            "reason",
+            _require_non_empty_str(self.reason, "CalendarOverride.reason"),
+        )
         ot = OverrideType.from_wire(self.override_type)
         object.__setattr__(self, "override_type", ot)
         if self.holiday_override is not None:
             if not isinstance(self.holiday_override, HolidayOverride):
                 raise TypeError("holiday_override must be a HolidayOverride or None.")
             if self.holiday_override.date != self.effective_date:
-                raise ValueError("holiday_override.date must match CalendarOverride.effective_date.")
+                raise ValueError(
+                    "holiday_override.date must match CalendarOverride.effective_date."
+                )
         if self.session_overrides is not None:
             sess = tuple(self.session_overrides)
             if not all(isinstance(t, SessionTemplate) for t in sess):
-                raise TypeError("session_overrides must contain SessionTemplate instances.")
+                raise TypeError(
+                    "session_overrides must contain SessionTemplate instances."
+                )
             object.__setattr__(self, "session_overrides", sess)
         if ot == OverrideType.SESSION_AMENDMENT and not self.session_overrides:
-            raise ValueError("CalendarOverride with override_type='session_amendment' requires session_overrides.")
-        if self.published_at is not None and not isinstance(self.published_at, UTCTimestamp):
+            raise ValueError(
+                "CalendarOverride with override_type='session_amendment' requires session_overrides."
+            )
+        if self.published_at is not None and not isinstance(
+            self.published_at, UTCTimestamp
+        ):
             raise TypeError("published_at must be a UTCTimestamp or None.")
-        object.__setattr__(self, "amendment_version", _require_optional_str(self.amendment_version, "amendment_version"))
+        object.__setattr__(
+            self,
+            "amendment_version",
+            _require_optional_str(self.amendment_version, "amendment_version"),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -2051,9 +2599,13 @@ class CalendarDefinition:
     provenance: CalendarProvenance
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id"))
+        object.__setattr__(
+            self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id")
+        )
         object.__setattr__(self, "name", _require_non_empty_str(self.name, "name"))
-        object.__setattr__(self, "calendar_type", CalendarType.from_wire(self.calendar_type))
+        object.__setattr__(
+            self, "calendar_type", CalendarType.from_wire(self.calendar_type)
+        )
         tz_clean = _require_non_empty_str(self.timezone, "timezone")
         _validate_iana_timezone(tz_clean)
         object.__setattr__(self, "timezone", tz_clean)
@@ -2080,15 +2632,21 @@ class CalendarDefinition:
                     calendar_id=self.calendar_id,
                     version=self.version,
                 )
-        object.__setattr__(self, "version", _require_non_empty_str(self.version, "version"))
+        object.__setattr__(
+            self, "version", _require_non_empty_str(self.version, "version")
+        )
         if not isinstance(self.provenance, CalendarProvenance):
             raise TypeError("provenance must be a CalendarProvenance.")
 
-    def _active_overrides(self, as_of: UTCTimestamp | None = None) -> tuple[CalendarOverride, ...]:
+    def _active_overrides(
+        self, as_of: UTCTimestamp | None = None
+    ) -> tuple[CalendarOverride, ...]:
         if as_of is None:
             return self.overrides
         return tuple(
-            ov for ov in self.overrides if ov.published_at is None or ov.published_at <= as_of
+            ov
+            for ov in self.overrides
+            if ov.published_at is None or ov.published_at <= as_of
         )
 
     def holidays_for_year(
@@ -2110,7 +2668,10 @@ class CalendarDefinition:
         for ov in self._active_overrides(as_of):
             if ov.effective_date.year != y:
                 continue
-            if ov.override_type in (OverrideType.CLOSURE, OverrideType.HOLIDAY_REPLACEMENT):
+            if ov.override_type in (
+                OverrideType.CLOSURE,
+                OverrideType.HOLIDAY_REPLACEMENT,
+            ):
                 resolved[ov.effective_date] = Holiday(
                     date=ov.effective_date,
                     name=ov.holiday_override.name if ov.holiday_override else ov.reason,
@@ -2126,11 +2687,16 @@ class CalendarDefinition:
                     calendar_id=self.calendar_id,
                     holiday_type=HolidayType.EXCHANGE,
                     is_half_day=True,
-                    early_close=ov.holiday_override.early_close if ov.holiday_override else None,
+                    early_close=ov.holiday_override.early_close
+                    if ov.holiday_override
+                    else None,
                 )
             elif ov.holiday_override is not None:
                 ho = ov.holiday_override
-                if ho.override_type in (OverrideType.CLOSURE, OverrideType.HOLIDAY_REPLACEMENT):
+                if ho.override_type in (
+                    OverrideType.CLOSURE,
+                    OverrideType.HOLIDAY_REPLACEMENT,
+                ):
                     resolved[ho.date] = Holiday(
                         date=ho.date,
                         name=ho.name,
@@ -2146,7 +2712,9 @@ class CalendarDefinition:
         hol = self.holidays_for_year(d.year, as_of=as_of).get(d)
         return hol is not None and not hol.is_half_day
 
-    def is_business_day(self, target: date, *, as_of: UTCTimestamp | None = None) -> bool:
+    def is_business_day(
+        self, target: date, *, as_of: UTCTimestamp | None = None
+    ) -> bool:
         d = _require_exact_date(target, "target")
         if d < self.valid_from or (self.valid_to is not None and d > self.valid_to):
             raise DateOutOfRangeError(
@@ -2217,8 +2785,12 @@ class CalendarDefinition:
                         {
                             "override_type": o.holiday_override.override_type.to_wire(),
                             "name": o.holiday_override.name,
-                            "early_close": o.holiday_override.early_close.isoformat() if o.holiday_override.early_close else None,
-                            "late_open": o.holiday_override.late_open.isoformat() if o.holiday_override.late_open else None,
+                            "early_close": o.holiday_override.early_close.isoformat()
+                            if o.holiday_override.early_close
+                            else None,
+                            "late_open": o.holiday_override.late_open.isoformat()
+                            if o.holiday_override.late_open
+                            else None,
                         }
                         if o.holiday_override
                         else None
@@ -2227,7 +2799,9 @@ class CalendarDefinition:
                 for o in self._active_overrides(as_of)
             ],
         }
-        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
+            "utf-8"
+        )
         return hashlib.sha256(canonical).hexdigest()
 
     def snapshot(self, as_of: UTCTimestamp) -> CalendarSnapshot:
@@ -2258,9 +2832,15 @@ class CalendarSnapshot:
             raise TypeError("as_of must be a UTCTimestamp.")
         ov_tuple = tuple(self.effective_overrides)
         if not all(isinstance(o, CalendarOverride) for o in ov_tuple):
-            raise TypeError("effective_overrides must contain CalendarOverride instances.")
+            raise TypeError(
+                "effective_overrides must contain CalendarOverride instances."
+            )
         object.__setattr__(self, "effective_overrides", ov_tuple)
-        object.__setattr__(self, "snapshot_hash", _require_non_empty_str(self.snapshot_hash, "snapshot_hash"))
+        object.__setattr__(
+            self,
+            "snapshot_hash",
+            _require_non_empty_str(self.snapshot_hash, "snapshot_hash"),
+        )
 
     @property
     def calendar_id(self) -> str:
@@ -2303,23 +2883,35 @@ class CalendarQuery:
     parameters: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id"))
+        object.__setattr__(
+            self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id")
+        )
         op = _require_non_empty_str(self.operation, "operation").lower()
         if op not in _VALID_QUERY_OPERATIONS:
-            raise ValueError(f"Unsupported CalendarQuery.operation {self.operation!r}; expected {sorted(_VALID_QUERY_OPERATIONS)}.")
+            raise ValueError(
+                f"Unsupported CalendarQuery.operation {self.operation!r}; expected {sorted(_VALID_QUERY_OPERATIONS)}."
+            )
         object.__setattr__(self, "operation", op)
         if self.target_date is not None:
             _require_exact_date(self.target_date, "target_date")
         if self.date_range is not None and not isinstance(self.date_range, DateRange):
             raise TypeError("date_range must be a DateRange or None.")
-        if self.offset is not None and not isinstance(self.offset, (BusinessDayOffset, CalendarDayOffset)):
-            raise TypeError("offset must be a BusinessDayOffset, CalendarDayOffset, or None.")
+        if self.offset is not None and not isinstance(
+            self.offset, (BusinessDayOffset, CalendarDayOffset)
+        ):
+            raise TypeError(
+                "offset must be a BusinessDayOffset, CalendarDayOffset, or None."
+            )
         if self.date_rule is not None and not isinstance(self.date_rule, DateRule):
             raise TypeError("date_rule must be a DateRule or None.")
         if self.as_of is not None and not isinstance(self.as_of, UTCTimestamp):
             raise TypeError("as_of must be a UTCTimestamp or None.")
         object.__setattr__(self, "policy", CalculationPolicy.from_wire(self.policy))
-        object.__setattr__(self, "missing_data_policy", MissingDataPolicy.from_wire(self.missing_data_policy))
+        object.__setattr__(
+            self,
+            "missing_data_policy",
+            MissingDataPolicy.from_wire(self.missing_data_policy),
+        )
         if not isinstance(self.parameters, Mapping):
             raise TypeError("parameters must be a mapping.")
         object.__setattr__(self, "parameters", MappingProxyType(dict(self.parameters)))
@@ -2328,6 +2920,7 @@ class CalendarQuery:
 @dataclass(frozen=True, slots=True)
 class CalculationStep:
     """An immutable, ordered explanation step with data-only inputs and outputs."""
+
     index: int
     method: str
     inputs: Mapping[str, Any] = field(default_factory=dict)
@@ -2340,23 +2933,38 @@ class CalculationStep:
     reason: str | None = None
     content_hash: str = field(init=False)
 
-    def __post_init__(self):
-        from .provenance import freeze_audit_value, audit_content_hash
+    def __post_init__(self) -> None:
+        from .provenance import audit_content_hash, freeze_audit_value
+
         if type(self.index) is not int or self.index < 0:
             raise ValueError("Calculation step indices must be nonnegative integers.")
-        object.__setattr__(self, "method", _require_non_empty_str(self.method, "method"))
+        object.__setattr__(
+            self, "method", _require_non_empty_str(self.method, "method")
+        )
         if self.status not in {"calculated", "applied", "rejected", "warning"}:
             raise ValueError("Unknown calculation-step status.")
         for attribute in ("inputs", "parameters"):
             if not isinstance(getattr(self, attribute), Mapping):
                 raise TypeError(f"{attribute} must be a mapping.")
-            object.__setattr__(self, attribute, freeze_audit_value(getattr(self, attribute)))
+            object.__setattr__(
+                self, attribute, freeze_audit_value(getattr(self, attribute))
+            )
         object.__setattr__(self, "output", freeze_audit_value(self.output))
         for attribute in ("calendar_id", "calendar_version", "reason"):
-            object.__setattr__(self, attribute, _require_optional_str(getattr(self, attribute), attribute))
+            object.__setattr__(
+                self,
+                attribute,
+                _require_optional_str(getattr(self, attribute), attribute),
+            )
         if isinstance(self.source_ids, str):
             raise TypeError("source_ids must be a sequence.")
-        object.__setattr__(self, "source_ids", tuple(_require_non_empty_str(value, "source_id") for value in self.source_ids))
+        object.__setattr__(
+            self,
+            "source_ids",
+            tuple(
+                _require_non_empty_str(value, "source_id") for value in self.source_ids
+            ),
+        )
         object.__setattr__(self, "content_hash", audit_content_hash(self))
 
 
@@ -2383,64 +2991,124 @@ class CalendarResult:
     result_hash: str = field(init=False)
 
     def __post_init__(self) -> None:
-        from .provenance import freeze_audit_value, audit_content_hash, merge_provenance
+        from .provenance import audit_content_hash, freeze_audit_value, merge_provenance
+
         if self.query is not None and not isinstance(self.query, CalendarQuery):
             raise TypeError("query must be a CalendarQuery or None.")
-        object.__setattr__(self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id"))
-        object.__setattr__(self, "calendar_version", _require_non_empty_str(self.calendar_version, "calendar_version"))
-        for attribute in ("definition_hash", "policy_hash", "registry_hash", "timezone", "timezone_data_version"):
-            object.__setattr__(self, attribute, _require_optional_str(getattr(self, attribute), attribute))
+        object.__setattr__(
+            self, "calendar_id", _require_non_empty_str(self.calendar_id, "calendar_id")
+        )
+        object.__setattr__(
+            self,
+            "calendar_version",
+            _require_non_empty_str(self.calendar_version, "calendar_version"),
+        )
+        for attribute in (
+            "definition_hash",
+            "policy_hash",
+            "registry_hash",
+            "timezone",
+            "timezone_data_version",
+        ):
+            object.__setattr__(
+                self,
+                attribute,
+                _require_optional_str(getattr(self, attribute), attribute),
+            )
         if self.timezone is not None:
             _validate_iana_timezone(self.timezone)
         if self.as_of is not None:
-            object.__setattr__(self, "as_of", self.as_of if isinstance(self.as_of, UTCTimestamp) else UTCTimestamp(self.as_of))
+            object.__setattr__(
+                self,
+                "as_of",
+                self.as_of
+                if isinstance(self.as_of, UTCTimestamp)
+                else UTCTimestamp(self.as_of),
+            )
         if self.query is not None and self.query.as_of is not None:
             if self.as_of is not None and self.as_of != self.query.as_of:
-                raise ValueError("CalendarResult and CalendarQuery as_of contexts disagree.")
+                raise ValueError(
+                    "CalendarResult and CalendarQuery as_of contexts disagree."
+                )
             object.__setattr__(self, "as_of", self.query.as_of)
         if self.query is not None:
             object.__setattr__(self, "query", freeze_audit_value(self.query))
-        method = self.calculation_method or (self.query.operation if self.query is not None else "")
-        object.__setattr__(self, "calculation_method", _require_non_empty_str(method, "calculation_method"))
+        method = self.calculation_method or (
+            self.query.operation if self.query is not None else ""
+        )
+        object.__setattr__(
+            self,
+            "calculation_method",
+            _require_non_empty_str(method, "calculation_method"),
+        )
         trace = tuple(self.calculation_trace)
-        if any(not isinstance(step, CalculationStep) or step.index != index for index, step in enumerate(trace)):
-            raise ValueError("Calculation trace must contain consecutively indexed CalculationStep records.")
+        if any(
+            not isinstance(step, CalculationStep) or step.index != index
+            for index, step in enumerate(trace)
+        ):
+            raise ValueError(
+                "Calculation trace must contain consecutively indexed CalculationStep records."
+            )
         sources = merge_provenance(self.provenance)
-        if self.as_of is not None and any(source.published_at is not None and source.published_at > self.as_of for source in sources):
+        if self.as_of is not None and any(
+            source.published_at is not None and source.published_at > self.as_of
+            for source in sources
+        ):
             from .exceptions import HistoricalDataUnavailableError
-            raise HistoricalDataUnavailableError("Audit provenance contains a source published after as_of.")
+
+            raise HistoricalDataUnavailableError(
+                "Audit provenance contains a source published after as_of."
+            )
         identifiers = {source.source_id for source in sources}
         if any(set(step.source_ids) - identifiers for step in trace):
             raise ValueError("Trace contains an unreferenced provenance source_id.")
         if type(self.is_projected) is not bool:
             raise TypeError("is_projected must be bool.")
-        object.__setattr__(self, "is_projected", self.is_projected or any(
-            source.status not in {CalendarStatus.CONFIRMED, CalendarStatus.REVISED} for source in sources))
+        object.__setattr__(
+            self,
+            "is_projected",
+            self.is_projected
+            or any(
+                source.status not in {CalendarStatus.CONFIRMED, CalendarStatus.REVISED}
+                for source in sources
+            ),
+        )
         object.__setattr__(self, "value", freeze_audit_value(self.value))
-        object.__setattr__(self, "calculation_trace", tuple(freeze_audit_value(step) for step in trace))
+        object.__setattr__(
+            self, "calculation_trace", tuple(freeze_audit_value(step) for step in trace)
+        )
         object.__setattr__(self, "provenance", sources)
         ov_tuple = tuple(self.applied_overrides)
         if not all(isinstance(o, CalendarOverride) for o in ov_tuple):
-            raise TypeError("applied_overrides must contain CalendarOverride instances.")
-        object.__setattr__(self, "applied_overrides", tuple(freeze_audit_value(override) for override in ov_tuple))
+            raise TypeError(
+                "applied_overrides must contain CalendarOverride instances."
+            )
+        object.__setattr__(
+            self,
+            "applied_overrides",
+            tuple(freeze_audit_value(override) for override in ov_tuple),
+        )
         if isinstance(self.warnings, str):
             raise TypeError("warnings must be a sequence of messages.")
         warn_tuple = tuple(_require_non_empty_str(w, "warning") for w in self.warnings)
         object.__setattr__(self, "warnings", warn_tuple)
         object.__setattr__(self, "result_hash", audit_content_hash(self))
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, object]:
         from .provenance import result_to_dict
+
         return result_to_dict(self)
 
-    def to_json(self):
+    def to_json(self) -> str:
         from .provenance import result_to_json
+
         return result_to_json(self)
 
 
 __all__ = (
     "BusinessDate",
     "BusinessDayOffset",
+    "CalculationStep",
     "CalendarDate",
     "CalendarDayOffset",
     "CalendarDefinition",
@@ -2449,7 +3117,6 @@ __all__ = (
     "CalendarProvenance",
     "CalendarQuery",
     "CalendarResult",
-    "CalculationStep",
     "CalendarSnapshot",
     "CalendarType",
     "CalendarVersion",

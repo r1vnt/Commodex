@@ -116,7 +116,7 @@ def test_wet_dry_rebasing_conserves_mass_times_intensive_property():
 
 
 def test_analytical_public_aliases_preserve_class_identity():
-    from commodex.units import advanced
+    from commodex.core.units import advanced
     assert advanced.UltimateAnalysis is _domain_heat_content.UltimateAnalysis
     with pytest.raises(AttributeError): getattr(a, 'missing_basis')
 

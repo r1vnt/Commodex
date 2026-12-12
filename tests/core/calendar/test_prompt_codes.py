@@ -1,7 +1,8 @@
 """Comprehensive unit tests for commodex.core.calendar.prompt_codes and prompts subpackage."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
 
 import pytest
 
@@ -72,8 +73,8 @@ from commodex.core.calendar.tenors import (
     CustomTenor,
     DailyTenor,
     GasYear,
-    ISOWeek,
     IntradayTenor,
+    ISOWeek,
     MultiYear,
     PromptDateTenor,
     RelativeTenor,
@@ -105,7 +106,9 @@ class TestFuturesMonthCodes:
         assert month_code_to_name("Z") == "December"
         assert normalise_month_code(" f ") == "F"
         assert validate_month_code("k") == FuturesMonthCode.MAY
-        assert parse_month_code("F27", reference_date=date(2025, 1, 1)) == YearMonth(2027, 1)
+        assert parse_month_code("F27", reference_date=date(2025, 1, 1)) == YearMonth(
+            2027, 1
+        )
         assert validate_month_code("M") == FuturesMonthCode.JUNE
 
     def test_month_code_errors_and_case_sensitivity(self):
@@ -152,65 +155,118 @@ class TestContractYearResolution:
         # STRICT rejects ambiguous 1- and 2-digit unless bounded to 1 candidate
         with pytest.raises(AmbiguousContractYearError):
             resolve_contract_year("27", policy=YearResolutionPolicy.STRICT)
-        assert resolve_contract_year(
-            "27",
-            context=YearResolutionContext(minimum_year=2000, maximum_year=2050, policy=YearResolutionPolicy.STRICT),
-        ) == 2027
+        assert (
+            resolve_contract_year(
+                "27",
+                context=YearResolutionContext(
+                    minimum_year=2000,
+                    maximum_year=2050,
+                    policy=YearResolutionPolicy.STRICT,
+                ),
+            )
+            == 2027
+        )
 
         # EXPLICIT_DECADE & EXPLICIT_CENTURY
-        assert resolve_contract_year(
-            "7",
-            context=YearResolutionContext(decade=1990, policy=YearResolutionPolicy.EXPLICIT_DECADE),
-        ) == 1997
-        assert resolve_contract_year(
-            "27",
-            context=YearResolutionContext(century=2000, policy=YearResolutionPolicy.EXPLICIT_CENTURY),
-        ) == 2027
+        assert (
+            resolve_contract_year(
+                "7",
+                context=YearResolutionContext(
+                    decade=1990, policy=YearResolutionPolicy.EXPLICIT_DECADE
+                ),
+            )
+            == 1997
+        )
+        assert (
+            resolve_contract_year(
+                "27",
+                context=YearResolutionContext(
+                    century=2000, policy=YearResolutionPolicy.EXPLICIT_CENTURY
+                ),
+            )
+            == 2027
+        )
 
         # NEAREST_YEAR, FUTURE_ONLY, HISTORICAL_ONLY
-        assert resolve_single_digit_year("4", reference_date=date(2025, 6, 1), policy=YearResolutionPolicy.NEAREST_YEAR) == 2024
-        assert resolve_single_digit_year("4", reference_date=date(2025, 6, 1), policy=YearResolutionPolicy.FUTURE_ONLY) == 2034
-        assert resolve_single_digit_year("7", reference_date=date(2025, 6, 1), policy=YearResolutionPolicy.HISTORICAL_ONLY) == 2017
+        assert (
+            resolve_single_digit_year(
+                "4",
+                reference_date=date(2025, 6, 1),
+                policy=YearResolutionPolicy.NEAREST_YEAR,
+            )
+            == 2024
+        )
+        assert (
+            resolve_single_digit_year(
+                "4",
+                reference_date=date(2025, 6, 1),
+                policy=YearResolutionPolicy.FUTURE_ONLY,
+            )
+            == 2034
+        )
+        assert (
+            resolve_single_digit_year(
+                "7",
+                reference_date=date(2025, 6, 1),
+                policy=YearResolutionPolicy.HISTORICAL_ONLY,
+            )
+            == 2017
+        )
 
         # ROLLING_WINDOW (historical 1979 vs 2079 classic pivot test)
-        assert resolve_two_digit_year(
-            "79",
-            context=YearResolutionContext(
-                reference_date=date(1985, 1, 1),
-                lookback_years=20,
-                lookahead_years=20,
-                policy=YearResolutionPolicy.ROLLING_WINDOW,
-            ),
-        ) == 1979
-        assert resolve_two_digit_year(
-            "99",
-            context=YearResolutionContext(
-                reference_date=date(2001, 1, 1),
-                lookback_years=5,
-                lookahead_years=10,
-                policy=YearResolutionPolicy.ROLLING_WINDOW,
-            ),
-        ) == 1999
+        assert (
+            resolve_two_digit_year(
+                "79",
+                context=YearResolutionContext(
+                    reference_date=date(1985, 1, 1),
+                    lookback_years=20,
+                    lookahead_years=20,
+                    policy=YearResolutionPolicy.ROLLING_WINDOW,
+                ),
+            )
+            == 1979
+        )
+        assert (
+            resolve_two_digit_year(
+                "99",
+                context=YearResolutionContext(
+                    reference_date=date(2001, 1, 1),
+                    lookback_years=5,
+                    lookahead_years=10,
+                    policy=YearResolutionPolicy.ROLLING_WINDOW,
+                ),
+            )
+            == 1999
+        )
 
         # RETURN_CANDIDATES
         cand = get_candidate_years(
             "7",
-            YearResolutionContext(minimum_year=2000, maximum_year=2040, policy=YearResolutionPolicy.RETURN_CANDIDATES),
+            YearResolutionContext(
+                minimum_year=2000,
+                maximum_year=2040,
+                policy=YearResolutionPolicy.RETURN_CANDIDATES,
+            ),
         )
         assert cand == (2007, 2017, 2027, 2037)
-        expl = explain_year_resolution("7", context=ctx_2025, policy=YearResolutionPolicy.FUTURE_ONLY)
+        expl = explain_year_resolution(
+            "7", context=ctx_2025, policy=YearResolutionPolicy.FUTURE_ONLY
+        )
         assert expl.resolved_year == 2027
         assert expl.expiry_year == 2027
 
         # LISTED_CONTRACT_ONLY
-        assert resolve_contract_year(
-            "7",
-            context=YearResolutionContext(
-                reference_date=date(2025, 6, 1),
-                listed_years=(2026, 2027, 2028),
-                policy=YearResolutionPolicy.LISTED_CONTRACT_ONLY,
-            ),
-        ) == 2027
+        assert (
+            resolve_contract_year(
+                "7",
+                context=YearResolutionContext(
+                    reference_date=date(2025, 6, 1),
+                    listed_years=(2026, 2027, 2028),
+                    policy=YearResolutionPolicy.LISTED_CONTRACT_ONLY,
+                ),
+            )
+            == 2027
+        )
 
     def test_delivery_vs_expiry_year_explanation_and_cache_isolation(self):
         # e.g. CL/Brent Jan contract (F27) often expires in Nov/Dec 2026
@@ -224,8 +280,16 @@ class TestContractYearResolution:
         assert expl.expiry_year == 2026
 
         # Point-in-time historical lookup of Z7 never leaks between 1995 and 2025 references
-        r1 = parse_prompt_code("Z7", reference_date=date(1995, 1, 1), policy=YearResolutionPolicy.NEAREST_YEAR)
-        r2 = parse_prompt_code("Z7", reference_date=date(2025, 1, 1), policy=YearResolutionPolicy.NEAREST_YEAR)
+        r1 = parse_prompt_code(
+            "Z7",
+            reference_date=date(1995, 1, 1),
+            policy=YearResolutionPolicy.NEAREST_YEAR,
+        )
+        r2 = parse_prompt_code(
+            "Z7",
+            reference_date=date(2025, 1, 1),
+            policy=YearResolutionPolicy.NEAREST_YEAR,
+        )
         assert r1 == YearMonth(1997, 12)
         assert r2 == YearMonth(2027, 12)
         clear_prompt_parse_cache()
@@ -256,7 +320,9 @@ class TestParsingFormattingAndNotationProfiles:
         assert parse_prompt_code("Jan27", reference_date=ref) == YearMonth(2027, 1)
         assert parse_prompt_code("2027-01") == YearMonth(2027, 1)
         assert parse_prompt_code("202701") == YearMonth(2027, 1)
-        assert parse_prompt_code("2701", profile=CHINA_MONTHLY, reference_date=ref) == YearMonth(2027, 1)
+        assert parse_prompt_code(
+            "2701", profile=CHINA_MONTHLY, reference_date=ref
+        ) == YearMonth(2027, 1)
 
         assert parse_prompt_code("Q1-27", reference_date=ref) == YearQuarter(2027, 1)
         assert parse_prompt_code("2027-Q2") == YearQuarter(2027, 2)
@@ -265,20 +331,32 @@ class TestParsingFormattingAndNotationProfiles:
         assert parse_prompt_code("2027-H2") == YearHalf(2027, 2)
 
         assert parse_prompt_code("Sum27", reference_date=ref) == Season(2027, "SUMMER")
-        assert parse_prompt_code("Winter 27/28", reference_date=ref) == Season(2027, "WINTER")
+        assert parse_prompt_code("Winter 27/28", reference_date=ref) == Season(
+            2027, "WINTER"
+        )
         assert parse_prompt_code("GY2027/28") == GasYear(2027)
         assert parse_prompt_code("Cal27", reference_date=ref) == CalendarYear(2027)
         assert parse_prompt_code("Cal 2027-2029") == MultiYear(2027, 2029)
         assert parse_prompt_code("2027-W05") == ISOWeek(2027, 5)
         assert parse_prompt_code("2027-03-15") == DailyTenor(date(2027, 3, 15))
-        assert parse_prompt_code("15Mar27", reference_date=ref) == DailyTenor(date(2027, 3, 15))
-        assert parse_prompt_code("2027-03-15 H14") == IntradayTenor.hour_block(date(2027, 3, 15), 14)
+        assert parse_prompt_code("15Mar27", reference_date=ref) == DailyTenor(
+            date(2027, 3, 15)
+        )
+        assert parse_prompt_code("2027-03-15 H14") == IntradayTenor.hour_block(
+            date(2027, 3, 15), 14
+        )
         assert parse_prompt_code("Vintage 2026") == VintageYear(2026)
-        assert parse_prompt_code("2027-01-01/2027-04-01") == CustomTenor(date(2027, 1, 1), date(2027, 4, 1), label="2027-01-01/2027-04-01")
+        assert parse_prompt_code("2027-01-01/2027-04-01") == CustomTenor(
+            date(2027, 1, 1), date(2027, 4, 1), label="2027-01-01/2027-04-01"
+        )
 
         strip = parse_prompt_code("Jan27-Mar27", reference_date=ref)
         assert isinstance(strip, ContractStrip)
-        assert strip.component_tenors == (YearMonth(2027, 1), YearMonth(2027, 2), YearMonth(2027, 3))
+        assert strip.component_tenors == (
+            YearMonth(2027, 1),
+            YearMonth(2027, 2),
+            YearMonth(2027, 3),
+        )
         assert format_prompt_code(strip) == "F27-H27"
         assert format_prompt_code(YearMonth(2027, 12), style="iso") == "2027-12"
         assert format_prompt_code(YearMonth(2027, 12), profile=CHINA_MONTHLY) == "2712"
@@ -290,7 +368,9 @@ class TestParsingFormattingAndNotationProfiles:
         cands_m1 = get_prompt_candidates("M1", reference_date=ref)
         assert any(isinstance(c, RelativeTenor) for c in cands_m1)
         assert any(c == YearMonth(2021, 6) for c in cands_m1)
-        cands_m1_fut = get_prompt_candidates("M1", reference_date=ref, policy=YearResolutionPolicy.FUTURE_ONLY)
+        cands_m1_fut = get_prompt_candidates(
+            "M1", reference_date=ref, policy=YearResolutionPolicy.FUTURE_ONLY
+        )
         assert any(c == YearMonth(2031, 6) for c in cands_m1_fut)
         with pytest.raises(AmbiguousPromptCodeError):
             parse_prompt_code("M1", reference_date=ref, strict_ambiguity=True)
@@ -300,7 +380,9 @@ class TestParsingFormattingAndNotationProfiles:
         assert len(cands_h1) >= 2
         expl = explain_prompt_resolution("M1", reference_date=ref)
         assert expl.is_ambiguous is True
-        assert validate_prompt_code("F27", context=YearResolutionContext(reference_date=ref))
+        assert validate_prompt_code(
+            "F27", context=YearResolutionContext(reference_date=ref)
+        )
 
         # Under ENERGY_EUROPE, Q+1 parses cleanly as RelativeTenor; under STRICT STANDARD_FUTURES, single-digit fails
         rel_q = parse_prompt_code("Q+1", profile=ENERGY_EUROPE)
@@ -337,5 +419,7 @@ class TestParsingFormattingAndNotationProfiles:
         assert p3m.is_rolling is True
         assert p3m.prompt_date == date(2027, 6, 16)
         assert AnchorType.PROMPT_DATE in AnchorType
-        with pytest.raises((AmbiguousContractYearError, MissingResolutionContextError, PromptCodeError)):
+        with pytest.raises(
+            (AmbiguousContractYearError, MissingResolutionContextError, PromptCodeError)
+        ):
             parse_prompt_code("F27", profile=STANDARD_FUTURES)

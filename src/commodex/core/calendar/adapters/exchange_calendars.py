@@ -1,4 +1,5 @@
 """Optional adapter for exchange-calendars as an external comparison/import source."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,6 +11,14 @@ from ..business_days import BusinessDayCalendar
 from ..enums import CalendarStatus, VerificationStatus
 from ..exceptions import BackendDataError, BackendUnavailableError
 from ..types import CalendarProvenance
+from ._backend_validation import (
+    backend_timezone,
+    imported_business_calendar,
+    validate_declared_coverage,
+    validate_name,
+    validate_open_dates,
+    validate_range,
+)
 
 
 def _load_ec(backend: Any = None) -> Any:
@@ -43,25 +52,32 @@ def import_exchange_calendar(
     backend: Any = None,
 ) -> ExchangeCalendarImportResult:
     """Adapt an ``exchange_calendars`` calendar without making Commodex depend on it."""
-    if type(start_date) is not date or type(end_date) is not date or end_date <= start_date:
-        raise BackendDataError("start_date and end_date must form a nonempty half-open date range.")
+    validate_range(start_date, end_date)
+    validate_name(exchange_code)
     ec = _load_ec(backend)
     try:
         cal = ec.get_calendar(exchange_code)
-        sessions = cal.sessions_in_range(start_date.isoformat(), (end_date - timedelta(days=1)).isoformat())
+        backend_timezone(cal)
+        validate_declared_coverage(cal, start_date, end_date)
+        sessions = cal.sessions_in_range(
+            start_date.isoformat(), (end_date - timedelta(days=1)).isoformat()
+        )
+    except BackendDataError:
+        raise
     except Exception as exc:
-        raise BackendDataError(f"Failed loading exchange_calendars {exchange_code!r}.", cause=exc) from exc
+        raise BackendDataError(
+            f"Failed loading exchange_calendars {exchange_code!r}.", cause=exc
+        ) from exc
 
-    open_dates = tuple(s.date() if hasattr(s, "date") else date.fromisoformat(str(s)[:10]) for s in sessions)
-    open_set = set(open_dates)
-    closed: list[date] = []
-    cur = start_date
-    while cur < end_date:
-        if cur.weekday() < 5 and cur not in open_set:
-            closed.append(cur)
-        cur += timedelta(days=1)
-
-    bcal = BusinessDayCalendar(holidays=frozenset(closed), valid_from=start_date, valid_to=end_date - timedelta(days=1))
+    try:
+        open_dates = validate_open_dates(sessions, start_date, end_date)
+    except BackendDataError:
+        raise
+    except Exception as exc:
+        raise BackendDataError(
+            "Invalid exchange-calendars session response.", cause=exc
+        ) from exc
+    bcal, closed = imported_business_calendar(open_dates, start_date, end_date)
     prov = CalendarProvenance(
         source=f"exchange_calendars:{exchange_code}",
         status=CalendarStatus.CONFIRMED,

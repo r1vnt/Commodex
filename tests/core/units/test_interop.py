@@ -6,8 +6,8 @@ from decimal import Decimal as D
 import math
 import pytest
 
-import commodex.units as u
-from commodex.units.advanced import (
+import commodex.core.units as u
+from commodex.core.units.advanced import (
     MaskedQuantity,
     SparseCOOBuffer,
     convert_dask_collection,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "Calendar v1 engine sign-off. Research delivery/assessment models remain labelled unverified. Official ICE date fixtures verify only the listed dates/events, not full market compliance.",
+  "scope": "Calendar v1 provider-agnostic engineering release. Official market-data completeness is optional; distributed data claims retain separate evidence requirements.",
   "coverage": {
     "line_percent": 100,
     "branch_percent": 100,
@@ -305,6 +305,17 @@
       "description": "Reference-backed rules reject anchor and calendar identity mismatches",
       "tests": [
         "tests/core/calendar/test_settlement_review_regressions.py::test_reference_rejects_override_anchor_kind_and_calendar_identity"
+      ]
+    },
+    {
+      "id": "providers.arbitrary_data_socket",
+      "description": "Custom, JSON/CSV, snapshot and replacement interfaces work with user supplied data offline",
+      "tests": [
+        "tests/core/calendar/test_data_provider_socket.py::test_custom_provider_registration_replacement_unregistration_and_isolation",
+        "tests/core/calendar/test_data_provider_socket.py::test_json_csv_and_snapshot_roundtrips_use_shared_schema",
+        "tests/core/calendar/test_data_provider_socket.py::test_provider_failures_and_future_information_are_not_suppressed",
+        "tests/core/calendar/test_data_provider_socket.py::test_failed_provider_replacement_is_atomic",
+        "tests/core/calendar/test_data_provider_socket.py::test_capability_only_provider_does_not_need_calendar_methods"
       ]
     }
   ],

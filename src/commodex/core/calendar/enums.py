@@ -4,12 +4,12 @@ Every enumeration inherits from :class:`CalendarEnum` and guarantees determinist
 representation-independent wire serialisation via :meth:`CalendarEnum.to_wire` and
 :meth:`CalendarEnum.from_wire`.
 """
+
 from __future__ import annotations
 
-from enum import StrEnum
 import re
+from enum import StrEnum
 from typing import Any, Self
-
 
 _SEPARATOR_RE = re.compile(r"[\s\-]+")
 
@@ -36,9 +36,13 @@ class CalendarEnum(StrEnum):
         if isinstance(value, cls):
             return value
         if isinstance(value, CalendarEnum):
-            raise TypeError(f"Expected {cls.__name__}, got incompatible enum {type(value).__name__}.")
+            raise TypeError(
+                f"Expected {cls.__name__}, got incompatible enum {type(value).__name__}."
+            )
         if not isinstance(value, str):
-            raise TypeError(f"Expected {cls.__name__} or str, got {type(value).__name__}.")
+            raise TypeError(
+                f"Expected {cls.__name__} or str, got {type(value).__name__}."
+            )
         token = _normalize_enum_token(value)
         if not token:
             raise ValueError(f"{cls.__name__} wire token must be non-empty.")
@@ -46,7 +50,9 @@ class CalendarEnum(StrEnum):
             if member.value == token or member.name.lower() == token:
                 return member
         allowed = ", ".join(repr(m.value) for m in cls)
-        raise ValueError(f"Unknown {cls.__name__} {value!r}; expected one of [{allowed}].")
+        raise ValueError(
+            f"Unknown {cls.__name__} {value!r}; expected one of [{allowed}]."
+        )
 
     @classmethod
     def wire_values(cls) -> tuple[str, ...]:
@@ -302,8 +308,23 @@ class VerificationStatus(CalendarEnum):
 
     UNVERIFIED = "unverified"
     SYNTHETIC = "synthetic"
+    SOURCE_CHECKED = "source_checked"
     INDEPENDENTLY_VERIFIED = "independently_verified"
     OFFICIAL_REFERENCE_VERIFIED = "official_reference_verified"
+    OFFICIALLY_VERIFIED = "officially_verified"
+    CONFLICTING = "conflicting"
+    STALE = "stale"
+    UNSUPPORTED = "unsupported"
+    SUPERSEDED = "superseded"
+
+
+class CalendarVerificationPolicy(CalendarEnum):
+    """Execution strictness governing verification status, freshness and fallbacks."""
+
+    STRICT = "strict"
+    PERMISSIVE = "permissive"
+    RESEARCH = "research"
+    SYNTHETIC = "synthetic"
 
 
 ALL_CALENDAR_ENUMS: tuple[type[CalendarEnum], ...] = (
@@ -328,6 +349,7 @@ ALL_CALENDAR_ENUMS: tuple[type[CalendarEnum], ...] = (
     DateRuleType,
     TenorType,
     VerificationStatus,
+    CalendarVerificationPolicy,
 )
 
 
@@ -338,7 +360,9 @@ def serialize_enum(member: CalendarEnum) -> str:
     return member.to_wire()
 
 
-def deserialize_enum(enum_cls: type[CalendarEnum], raw: CalendarEnum | str) -> CalendarEnum:
+def deserialize_enum(
+    enum_cls: type[CalendarEnum], raw: CalendarEnum | str
+) -> CalendarEnum:
     """Deserialize ``raw`` into ``enum_cls`` using its stable wire representation."""
     if not isinstance(enum_cls, type) or not issubclass(enum_cls, CalendarEnum):
         raise TypeError(f"Expected CalendarEnum subclass, got {enum_cls!r}.")
@@ -354,11 +378,12 @@ __all__ = (
     "CalendarEnum",
     "CalendarStatus",
     "CalendarType",
+    "CalendarVerificationPolicy",
     "DateRuleType",
     "DurationBasis",
     "EndOfMonthPolicy",
-    "HolidayType",
     "HolidayObservance",
+    "HolidayType",
     "IntervalBoundary",
     "MissingDataPolicy",
     "NonexistentTimePolicy",

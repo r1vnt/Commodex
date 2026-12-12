@@ -65,14 +65,14 @@ def __getattr__(name: str):
 
     if name in experimental.__all__:
         warnings.warn(
-            f"Importing {name!r} from {__name__!r} is deprecated; import from 'commodex.units.experimental' instead.",
+            f"Importing {name!r} from {__name__!r} is deprecated; import from 'commodex.core.units.experimental' instead.",
             DeprecationWarning,
             stacklevel=2,
         )
         return getattr(experimental, name)
     if name in advanced.__all__:
         warnings.warn(
-            f"Importing {name!r} from {__name__!r} is deprecated; import from 'commodex.units.advanced' instead.",
+            f"Importing {name!r} from {__name__!r} is deprecated; import from 'commodex.core.units.advanced' instead.",
             DeprecationWarning,
             stacklevel=2,
         )

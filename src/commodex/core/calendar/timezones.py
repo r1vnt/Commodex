@@ -5,16 +5,17 @@ to avoid Python's intra-zone ``datetime.__sub__`` wall-clock pitfall across offs
 No function in this module assumes that timezone offsets or DST transitions are multiples
 of one hour.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
-from functools import lru_cache
 import hashlib
 import importlib.resources
+import zoneinfo
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
-import zoneinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from commodex.core.calendar.constants import (
@@ -36,7 +37,6 @@ from commodex.core.calendar.exceptions import (
     UnknownTimezoneError,
 )
 from commodex.core.calendar.types import LocalTimestamp, TimeInterval, UTCTimestamp
-
 
 # ---------------------------------------------------------------------------
 # Data structures for transition inspection & ruleset provenance
@@ -115,7 +115,9 @@ def get_timezone(tz: str | ZoneInfo) -> ZoneInfo:
         )
     cleaned = tz.strip()
     if not cleaned:
-        raise UnknownTimezoneError("Timezone identifier must be non-empty.", details={"timezone": tz})
+        raise UnknownTimezoneError(
+            "Timezone identifier must be non-empty.", details={"timezone": tz}
+        )
     return _cached_zoneinfo(cleaned)
 
 
@@ -159,7 +161,10 @@ def validate_timezone(
             raise TimezoneVersionMismatchError(
                 f"Timezone database version mismatch: required {required_version!r}, active {actual!r}.",
                 version=actual,
-                details={"required_version": required_version, "active_version": actual},
+                details={
+                    "required_version": required_version,
+                    "active_version": actual,
+                },
             )
     return zone
 
@@ -181,7 +186,7 @@ def _load_tzif_bytes(key: str) -> bytes | None:
             for part in parts:
                 resource = resource.joinpath(part)
             return resource.read_bytes()
-        except Exception:
+        except (ModuleNotFoundError, FileNotFoundError, NotADirectoryError):
             continue
     return None
 
@@ -255,7 +260,9 @@ def _extract_naive_and_zone(
     return dt, get_timezone(tz), dt.fold
 
 
-def is_nonexistent(dt: datetime | LocalTimestamp, tz: str | ZoneInfo | None = None) -> bool:
+def is_nonexistent(
+    dt: datetime | LocalTimestamp, tz: str | ZoneInfo | None = None
+) -> bool:
     """Return ``True`` if local wall time ``dt`` falls inside a forward-offset gap of any size."""
     naive, zone, _ = _extract_naive_and_zone(dt, tz)
     probe = naive.replace(tzinfo=zone, fold=0)
@@ -263,7 +270,9 @@ def is_nonexistent(dt: datetime | LocalTimestamp, tz: str | ZoneInfo | None = No
     return roundtripped.replace(tzinfo=None) != naive
 
 
-def is_ambiguous(dt: datetime | LocalTimestamp, tz: str | ZoneInfo | None = None) -> bool:
+def is_ambiguous(
+    dt: datetime | LocalTimestamp, tz: str | ZoneInfo | None = None
+) -> bool:
     """Return ``True`` if local wall time ``dt`` occurs twice during a backward-offset fold."""
     naive, zone, _ = _extract_naive_and_zone(dt, tz)
     if is_nonexistent(naive, zone):
@@ -392,12 +401,16 @@ def to_utc(
     """Convert an aware ``datetime``, ``UTCTimestamp``, or localised wall time to ``UTCTimestamp``."""
     if isinstance(ts, UTCTimestamp):
         if tz is not None:
-            raise InvalidDateError("Do not supply tz when passing an already-UTC UTCTimestamp.")
+            raise InvalidDateError(
+                "Do not supply tz when passing an already-UTC UTCTimestamp."
+            )
         return ts
     if isinstance(ts, LocalTimestamp):
         return localise(ts, tz=tz, ambiguous=ambiguous, nonexistent=nonexistent)
     if type(ts) is not datetime:
-        raise InvalidDateError(f"Expected UTCTimestamp, LocalTimestamp, or datetime, got {type(ts).__name__}.")
+        raise InvalidDateError(
+            f"Expected UTCTimestamp, LocalTimestamp, or datetime, got {type(ts).__name__}."
+        )
     if ts.tzinfo is None or ts.utcoffset() is None:
         if tz is None:
             raise NaiveDatetimeError(
@@ -406,7 +419,9 @@ def to_utc(
             )
         return localise(ts, tz, ambiguous=ambiguous, nonexistent=nonexistent)
     if tz is not None:
-        raise InvalidDateError("Do not supply tz when passing a timezone-aware datetime.")
+        raise InvalidDateError(
+            "Do not supply tz when passing a timezone-aware datetime."
+        )
     return UTCTimestamp(ts.astimezone(UTC_TZ))
 
 
@@ -452,11 +467,21 @@ def utc_offset(
         off = ts.value.astimezone(zone).utcoffset()
         return off if off is not None else timedelta(0)
 
-    if type(ts) is datetime and ts.tzinfo is not None and ts.utcoffset() is not None and tz is None:
+    if (
+        type(ts) is datetime
+        and ts.tzinfo is not None
+        and ts.utcoffset() is not None
+        and tz is None
+    ):
         return ts.utcoffset() or timedelta(0)
 
     target_zone = get_timezone(tz if tz is not None else ts.timezone)  # type: ignore[union-attr]
-    utc_inst = to_utc(ts, tz=tz if not isinstance(ts, LocalTimestamp) else None, ambiguous=ambiguous, nonexistent=nonexistent)
+    utc_inst = to_utc(
+        ts,
+        tz=tz if not isinstance(ts, LocalTimestamp) else None,
+        ambiguous=ambiguous,
+        nonexistent=nonexistent,
+    )
     off = utc_inst.value.astimezone(target_zone).utcoffset()
     return off if off is not None else timedelta(0)
 
@@ -476,11 +501,21 @@ def dst_offset(
         d_off = ts.value.astimezone(zone).dst()
         return d_off if d_off is not None else timedelta(0)
 
-    if type(ts) is datetime and ts.tzinfo is not None and ts.utcoffset() is not None and tz is None:
+    if (
+        type(ts) is datetime
+        and ts.tzinfo is not None
+        and ts.utcoffset() is not None
+        and tz is None
+    ):
         return ts.dst() or timedelta(0)
 
     target_zone = get_timezone(tz if tz is not None else ts.timezone)  # type: ignore[union-attr]
-    utc_inst = to_utc(ts, tz=tz if not isinstance(ts, LocalTimestamp) else None, ambiguous=ambiguous, nonexistent=nonexistent)
+    utc_inst = to_utc(
+        ts,
+        tz=tz if not isinstance(ts, LocalTimestamp) else None,
+        ambiguous=ambiguous,
+        nonexistent=nonexistent,
+    )
     d_off = utc_inst.value.astimezone(target_zone).dst()
     return d_off if d_off is not None else timedelta(0)
 
@@ -490,7 +525,9 @@ def dst_offset(
 # ---------------------------------------------------------------------------
 
 
-def _zone_signature(utc_dt: datetime, zone: ZoneInfo) -> tuple[timedelta, timedelta, str | None]:
+def _zone_signature(
+    utc_dt: datetime, zone: ZoneInfo
+) -> tuple[timedelta, timedelta, str | None]:
     loc = utc_dt.astimezone(zone)
     return (
         loc.utcoffset() or timedelta(0),
@@ -538,7 +575,9 @@ def _bisect_transition_between(
     )
 
 
-def _coerce_transition_bound(bound: UTCTimestamp | datetime | date, zone: ZoneInfo) -> datetime:
+def _coerce_transition_bound(
+    bound: UTCTimestamp | datetime | date, zone: ZoneInfo
+) -> datetime:
     if isinstance(bound, UTCTimestamp):
         return bound.value
     if type(bound) is datetime:
@@ -549,7 +588,9 @@ def _coerce_transition_bound(bound: UTCTimestamp | datetime | date, zone: ZoneIn
             zone,
             policy=NonexistentTimePolicy.SHIFT_FORWARD,
         ).astimezone(UTC_TZ)
-    raise InvalidDateError(f"Transition bound must be UTCTimestamp, aware datetime, or date, got {type(bound).__name__}.")
+    raise InvalidDateError(
+        f"Transition bound must be UTCTimestamp, aware datetime, or date, got {type(bound).__name__}."
+    )
 
 
 def transitions(
@@ -578,9 +619,10 @@ def transitions(
         nxt_sig = _zone_signature(nxt, zone)
         if nxt_sig != prev_sig:
             tr = _bisect_transition_between(cursor, nxt, zone, tz_key)
-            if start_utc <= tr.instant_utc.value < end_utc:
-                if not found or found[-1].instant_utc != tr.instant_utc:
-                    found.append(tr)
+            if start_utc <= tr.instant_utc.value < end_utc and (
+                not found or found[-1].instant_utc != tr.instant_utc
+            ):
+                found.append(tr)
             # Re-anchor right at the discovered transition in case another change occurs in the remainder
             cursor = tr.instant_utc.value
             prev_sig = _zone_signature(cursor, zone)
@@ -622,19 +664,26 @@ def wall_clock_duration(
     tz: str | ZoneInfo | None = None,
 ) -> timedelta:
     """Compute nominal local clock difference ``end_wall - start_wall`` without DST adjustment."""
+
     def _wall_parts(val: LocalTimestamp | datetime) -> tuple[datetime, str | None]:
         if isinstance(val, LocalTimestamp):
             z = get_timezone(val.timezone)
             return val.naive, z.key or CANONICAL_UTC_NAME
         if type(val) is datetime:
             if val.tzinfo is None:
-                z_key = (get_timezone(tz).key or CANONICAL_UTC_NAME) if tz is not None else None
+                z_key = (
+                    (get_timezone(tz).key or CANONICAL_UTC_NAME)
+                    if tz is not None
+                    else None
+                )
                 return val, z_key
             if isinstance(val.tzinfo, ZoneInfo):
                 return val.replace(tzinfo=None), val.tzinfo.key or CANONICAL_UTC_NAME
             if val.utcoffset() == timedelta(0):
                 return val.replace(tzinfo=None), CANONICAL_UTC_NAME
-        raise InvalidDateError(f"Expected LocalTimestamp or datetime for wall_clock_duration, got {type(val).__name__}.")
+        raise InvalidDateError(
+            f"Expected LocalTimestamp or datetime for wall_clock_duration, got {type(val).__name__}."
+        )
 
     s_naive, s_key = _wall_parts(start)
     e_naive, e_key = _wall_parts(end)
@@ -661,7 +710,9 @@ def local_day_bounds(
     across the International Date Line (e.g. ``Pacific/Apia`` on ``2011-12-30``).
     """
     if type(target_date) is not date:
-        raise InvalidDateError(f"target_date must be an exact datetime.date, got {type(target_date).__name__}.")
+        raise InvalidDateError(
+            f"target_date must be an exact datetime.date, got {type(target_date).__name__}."
+        )
     if type(day_start) is not time or day_start.tzinfo is not None:
         raise InvalidDateError("day_start must be a timezone-naive datetime.time.")
 
@@ -671,7 +722,9 @@ def local_day_bounds(
     start_local = datetime.combine(target_date, day_start)
     end_local = datetime.combine(next_date, day_start)
 
-    start_utc = localise(start_local, zone, ambiguous=ambiguous, nonexistent=nonexistent)
+    start_utc = localise(
+        start_local, zone, ambiguous=ambiguous, nonexistent=nonexistent
+    )
     end_utc = localise(end_local, zone, ambiguous=ambiguous, nonexistent=nonexistent)
 
     if start_utc == end_utc and reject_skipped_day:

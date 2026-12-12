@@ -5,8 +5,8 @@ from datetime import date, datetime
 from decimal import Decimal as D
 import pytest
 
-import commodex.units as u
-from commodex.units.advanced import (
+import commodex.core.units as u
+from commodex.core.units.advanced import (
     DEFAULT_HISTORICAL_ASSAY_CATALOG,
     HistoricalAssayCatalog,
     HistoricalAssayEntry,
@@ -124,7 +124,7 @@ def test_contract_period_unit_conversions_and_all_branches():
     from datetime import timedelta, timezone
     from fractions import Fraction
     from types import SimpleNamespace
-    from commodex.units.advanced import (
+    from commodex.core.units.advanced import (
         ContractFlowBasis,
         annual_storage_rate_to_cost,
         capacity_rate_to_amount,

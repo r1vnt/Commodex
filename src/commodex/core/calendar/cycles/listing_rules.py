@@ -1,4 +1,5 @@
 """Declarative, immutable contract listing and exclusion rule primitives."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,7 +13,9 @@ from .enums import ListingHorizonType
 
 def _pos_int(val: Any, label: str) -> int:
     if type(val) is not int or val <= 0:
-        raise InvalidListingRuleError(f"{label} must be a positive integer, got {val!r}.")
+        raise InvalidListingRuleError(
+            f"{label} must be a positive integer, got {val!r}."
+        )
     return val
 
 
@@ -71,7 +74,9 @@ class EligibleMonthRule(ListingRule):
     def __post_init__(self) -> None:
         ms = _months_set(self.months, "EligibleMonthRule.months")
         if not ms:
-            raise InvalidListingRuleError("EligibleMonthRule requires at least one month.")
+            raise InvalidListingRuleError(
+                "EligibleMonthRule requires at least one month."
+            )
         object.__setattr__(self, "months", ms)
         if self.count is not None:
             _pos_int(self.count, "EligibleMonthRule.count")
@@ -87,7 +92,9 @@ class QuarterlyCycleRule(ListingRule):
     def __post_init__(self) -> None:
         ms = _months_set(self.months, "QuarterlyCycleRule.months")
         if not ms:
-            raise InvalidListingRuleError("QuarterlyCycleRule requires at least one cycle month.")
+            raise InvalidListingRuleError(
+                "QuarterlyCycleRule requires at least one cycle month."
+            )
         object.__setattr__(self, "months", ms)
         if self.years is not None:
             _pos_int(self.years, "QuarterlyCycleRule.years")
@@ -105,7 +112,9 @@ class AnnualCycleRule(ListingRule):
     def __post_init__(self) -> None:
         ms = _months_set(self.months, "AnnualCycleRule.months")
         if not ms:
-            raise InvalidListingRuleError("AnnualCycleRule requires at least one month.")
+            raise InvalidListingRuleError(
+                "AnnualCycleRule requires at least one month."
+            )
         object.__setattr__(self, "months", ms)
         if self.years is not None:
             _pos_int(self.years, "AnnualCycleRule.years")
@@ -123,7 +132,9 @@ class SeasonalCycleRule(ListingRule):
     def __post_init__(self) -> None:
         ss = tuple(str(s).strip().upper() for s in self.seasons)
         if not ss or any(not s for s in ss):
-            raise InvalidListingRuleError("SeasonalCycleRule requires non-empty season names.")
+            raise InvalidListingRuleError(
+                "SeasonalCycleRule requires non-empty season names."
+            )
         object.__setattr__(self, "seasons", ss)
 
 
@@ -148,16 +159,22 @@ class DeferredListingRule(ListingRule):
     def __post_init__(self) -> None:
         ms = _months_set(self.months, "DeferredListingRule.months")
         if not ms:
-            raise InvalidListingRuleError("DeferredListingRule requires at least one deferred month.")
+            raise InvalidListingRuleError(
+                "DeferredListingRule requires at least one deferred month."
+            )
         object.__setattr__(self, "months", ms)
         if self.horizon_years is None and self.count is None:
-            raise InvalidListingRuleError("DeferredListingRule requires horizon_years or count.")
+            raise InvalidListingRuleError(
+                "DeferredListingRule requires horizon_years or count."
+            )
         if self.horizon_years is not None:
             _pos_int(self.horizon_years, "DeferredListingRule.horizon_years")
         if self.count is not None:
             _pos_int(self.count, "DeferredListingRule.count")
         if type(self.after_month_offset) is not int or self.after_month_offset < 0:
-            raise InvalidListingRuleError("after_month_offset must be a non-negative integer.")
+            raise InvalidListingRuleError(
+                "after_month_offset must be a non-negative integer."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,7 +185,9 @@ class HybridListingRule(ListingRule):
     def __post_init__(self) -> None:
         items = tuple(self.rules)
         if not items or any(not isinstance(r, ListingRule) for r in items):
-            raise InvalidListingRuleError("HybridListingRule requires 1+ ListingRule instances.")
+            raise InvalidListingRuleError(
+                "HybridListingRule requires 1+ ListingRule instances."
+            )
         object.__setattr__(self, "rules", items)
 
 
@@ -180,9 +199,13 @@ class FixedHorizonRule(ListingRule):
 
     def __post_init__(self) -> None:
         if type(self.terminal_date) is not date:
-            raise InvalidListingRuleError("FixedHorizonRule.terminal_date must be exact date.")
+            raise InvalidListingRuleError(
+                "FixedHorizonRule.terminal_date must be exact date."
+            )
         if self.eligible_months is not None:
-            object.__setattr__(self, "eligible_months", _months_set(self.eligible_months))
+            object.__setattr__(
+                self, "eligible_months", _months_set(self.eligible_months)
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,9 +218,13 @@ class RollingHorizonRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "horizon_type", ListingHorizonType.from_wire(self.horizon_type))
+        object.__setattr__(
+            self, "horizon_type", ListingHorizonType.from_wire(self.horizon_type)
+        )
         if all(v is None for v in (self.count, self.years, self.months, self.days)):
-            raise InvalidListingRuleError("RollingHorizonRule requires count, years, months, or days.")
+            raise InvalidListingRuleError(
+                "RollingHorizonRule requires count, years, months, or days."
+            )
         for label in ("count", "years", "months", "days"):
             v = getattr(self, label)
             if v is not None:
@@ -212,14 +239,22 @@ class MaximumMaturityRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        if self.max_months is None and self.max_days is None and self.terminal_date is None:
-            raise InvalidListingRuleError("MaximumMaturityRule requires max_months, max_days, or terminal_date.")
+        if (
+            self.max_months is None
+            and self.max_days is None
+            and self.terminal_date is None
+        ):
+            raise InvalidListingRuleError(
+                "MaximumMaturityRule requires max_months, max_days, or terminal_date."
+            )
         if self.max_months is not None:
             _pos_int(self.max_months, "MaximumMaturityRule.max_months")
         if self.max_days is not None:
             _pos_int(self.max_days, "MaximumMaturityRule.max_days")
         if self.terminal_date is not None and type(self.terminal_date) is not date:
-            raise InvalidListingRuleError("MaximumMaturityRule.terminal_date must be exact date.")
+            raise InvalidListingRuleError(
+                "MaximumMaturityRule.terminal_date must be exact date."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,11 +271,15 @@ class ListingAfterExpiryRule(ListingRule):
         tm = _pos_int(self.trigger_month, "trigger_month")
         if not 1 <= tm <= 12:
             raise InvalidListingRuleError("trigger_month must lie in 1..12.")
-        if self.list_month is not None and not (1 <= _pos_int(self.list_month, "list_month") <= 12):
+        if self.list_month is not None and not (
+            1 <= _pos_int(self.list_month, "list_month") <= 12
+        ):
             raise InvalidListingRuleError("list_month must lie in 1..12.")
         _pos_int(self.years_forward, "years_forward")
         if self.eligible_months is not None:
-            object.__setattr__(self, "eligible_months", _months_set(self.eligible_months))
+            object.__setattr__(
+                self, "eligible_months", _months_set(self.eligible_months)
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,11 +310,17 @@ class ConditionalListingRule(ListingRule):
 
     def __post_init__(self) -> None:
         if type(self.condition_id) is not str or not self.condition_id.strip():
-            raise InvalidListingRuleError("ConditionalListingRule requires condition_id.")
+            raise InvalidListingRuleError(
+                "ConditionalListingRule requires condition_id."
+            )
         if not isinstance(self.rule, ListingRule):
-            raise InvalidListingRuleError("ConditionalListingRule.rule must be a ListingRule.")
+            raise InvalidListingRuleError(
+                "ConditionalListingRule.rule must be a ListingRule."
+            )
         if self.otherwise is not None and not isinstance(self.otherwise, ListingRule):
-            raise InvalidListingRuleError("ConditionalListingRule.otherwise must be ListingRule or None.")
+            raise InvalidListingRuleError(
+                "ConditionalListingRule.otherwise must be ListingRule or None."
+            )
         if type(self.active) is not bool:
             raise InvalidListingRuleError("ConditionalListingRule.active must be bool.")
 
@@ -288,7 +333,9 @@ class ExplicitListingRule(ListingRule):
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "tenors", tuple(self.tenors))
-        if self.published_at is not None and not isinstance(self.published_at, UTCTimestamp):
+        if self.published_at is not None and not isinstance(
+            self.published_at, UTCTimestamp
+        ):
             object.__setattr__(self, "published_at", UTCTimestamp(self.published_at))
 
 
@@ -302,14 +349,28 @@ class ExclusionRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "excluded_months", _months_set(self.excluded_months, "excluded_months"))
+        object.__setattr__(
+            self,
+            "excluded_months",
+            _months_set(self.excluded_months, "excluded_months"),
+        )
         object.__setattr__(self, "excluded_tenors", tuple(self.excluded_tenors))
         if self.effective_from is not None and type(self.effective_from) is not date:
-            raise InvalidListingRuleError("ExclusionRule.effective_from must be exact date or None.")
+            raise InvalidListingRuleError(
+                "ExclusionRule.effective_from must be exact date or None."
+            )
         if self.effective_to is not None and type(self.effective_to) is not date:
-            raise InvalidListingRuleError("ExclusionRule.effective_to must be exact date or None.")
-        if self.effective_from is not None and self.effective_to is not None and self.effective_from >= self.effective_to:
-            raise InvalidListingRuleError("ExclusionRule effective window must satisfy effective_from < effective_to.")
+            raise InvalidListingRuleError(
+                "ExclusionRule.effective_to must be exact date or None."
+            )
+        if (
+            self.effective_from is not None
+            and self.effective_to is not None
+            and self.effective_from >= self.effective_to
+        ):
+            raise InvalidListingRuleError(
+                "ExclusionRule effective window must satisfy effective_from < effective_to."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,7 +398,9 @@ class DelistingRule(ListingRule):
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "delisted_tenors", tuple(self.delisted_tenors))
-        if self.delisted_at is not None and not isinstance(self.delisted_at, UTCTimestamp):
+        if self.delisted_at is not None and not isinstance(
+            self.delisted_at, UTCTimestamp
+        ):
             object.__setattr__(self, "delisted_at", UTCTimestamp(self.delisted_at))
 
 

@@ -24,6 +24,17 @@
   },
   "support_table": [
     {
+      "convention_id": "ICE.BRENT.FIRST_CURVE.SELECTED_CASES",
+      "product_or_commodity": "crude_oil",
+      "activities": ["sessions", "holidays", "settlement", "expiry_cutoff"],
+      "coverage_start": "2027-01-01",
+      "coverage_end": "2027-01-29",
+      "source": "https://www.ice.com/publicdocs/Trading_Schedule.pdf",
+      "verification_status": "source_checked",
+      "projection_status": "confirmed",
+      "limitations": "Selected January 2027 session/closure/settlement cases and March expiry clock only. Product-page and PDF publication instants are unknown; the executable reconstruction uses explicitly synthetic information availability. No full venue or historical certification."
+    },
+    {
       "convention_id": "ICE.BRENT.LTD_FND_LND.DATE_CASES",
       "product_or_commodity": "crude_oil",
       "activities": ["expiry_dates", "first_notice_date", "last_notice_date"],

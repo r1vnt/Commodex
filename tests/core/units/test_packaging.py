@@ -45,8 +45,8 @@ sys.meta_path.insert(0, Block())
 def forbidden(*args, **kwargs):
     raise AssertionError('import attempted networking')
 socket.create_connection = forbidden
-import commodex.units as u
-from commodex.units.advanced import calculate_z_factor
+import commodex.core.units as u
+from commodex.core.units.advanced import calculate_z_factor
 assert u.convert(u.Q_(1, 'kg'), 'g').magnitude == 1000
 assert calculate_z_factor(u.Q_(100, 'kPa'), u.Q_(300, 'K'), method='ideal') == 1
 """
@@ -76,7 +76,7 @@ def test_all_module_import_orders_are_cycle_safe(order, repository_root):
     code = (
         "import importlib\n"
         + "".join("importlib.import_module(" + repr(name) + ")\n" for name in names)
-        + "import commodex.units as u\nassert u.get_registry() is u.ureg\n"
+        + "import commodex.core.units as u\nassert u.get_registry() is u.ureg\n"
     )
     result = subprocess.run(
         [sys.executable, "-B", "-c", code],
@@ -96,9 +96,9 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
     output.mkdir(parents=True, exist_ok=True)
     clean_source = tmp_path / "source"
     clean_source.mkdir()
-    for directory in ("src", "tests"):
+    for directory in ("src", "tests", "docs", "scripts"):
         shutil.copytree(repository_root / directory, clean_source / directory, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for filename in ("pyproject.toml", "pylock.toml", "MANIFEST.in", "requirements.txt", "README.md"):
+    for filename in ("pyproject.toml", "pylock.toml", "MANIFEST.in", "requirements.txt", "README.md", "LICENSE_STATUS.md", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
         shutil.copyfile(repository_root / filename, clean_source / filename)
     if importlib.util.find_spec("build.__main__") is not None:
         build_cmd = [sys.executable, "-B", "-m", "build", "--no-isolation", "--outdir", str(output)]
@@ -120,7 +120,13 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
     assert build.returncode == 0, build.stdout + build.stderr
     wheel = next(output.glob("*.whl"))
     source = next(output.glob("*.tar.gz"))
+    if importlib.util.find_spec('twine') is not None:
+        metadata_check = subprocess.run([sys.executable, '-B', '-m', 'twine', 'check', '--strict', str(wheel), str(source)],
+            capture_output=True, text=True, timeout=60)
+        assert metadata_check.returncode == 0, metadata_check.stdout + metadata_check.stderr
     with zipfile.ZipFile(wheel) as archive:
+        assert not any(name.startswith('commodex/units/') for name in archive.namelist())
+        assert any(name.endswith('/licenses/LICENSE_STATUS.md') for name in archive.namelist())
         files = {
             name.removeprefix("commodex/core/units/")
             for name in archive.namelist()
@@ -132,6 +138,8 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
         assert not any("python_imports.json" in name for name in archive.namelist())
     with tarfile.open(source) as archive:
         assert any(name.endswith("/tests/core/units/_test_checklist.json") for name in archive.getnames())
+        assert any(name.endswith('/scripts/calendar/reference_tools.py') for name in archive.getnames())
+        assert any(name.endswith('/docs/calendar/quickstart.md') for name in archive.getnames())
     for artifact, label in ((wheel, "wheel"), (source, "sdist")):
         target = tmp_path / label
         installed = subprocess.run(
@@ -147,10 +155,10 @@ def test_clean_wheel_and_source_distribution_installation(tmp_path, repository_r
         code = (
             "import sys; sys.path.extend(" + repr(dependency_paths) + "); sys.path.insert(0,"
             + repr(str(target))
-            + "); from pathlib import Path; import commodex.units as u; import commodex.core.units as cu; "
+            + "); from pathlib import Path; import commodex.core.units as u; import commodex.core.units as cu; "
             + "assert Path(cu.__file__).is_relative_to(Path("
             + repr(str(target))
-            + ")); from commodex.units.advanced import verify_registry_integrity, reference_records; "
+            + ")); from commodex.core.units.advanced import verify_registry_integrity, reference_records; "
             + "verify_registry_integrity(); assert u.CrudeAssay.brent().sulfur_percentage == .4; assert len(reference_records('natural_gas')) == 9"
         )
         smoke = tmp_path / "calendar_installed_smoke.py"

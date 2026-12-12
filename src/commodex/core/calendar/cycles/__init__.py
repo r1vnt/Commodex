@@ -1,4 +1,5 @@
 """Subpackage implementing product listing cycles, rules, chains, LME prompts, and history."""
+
 from __future__ import annotations
 
 from importlib import import_module

@@ -7,29 +7,50 @@ Dated working-week overrides do NOT rewrite recurring masks. Holiday precedence
 and session-amendment precedence belong to the enclosing calendar's own policy;
 their records cannot be passed off as WorkingDayOverride records here.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from itertools import islice
 from threading import RLock
 from types import MappingProxyType
 
 from .constants import WEEKDAY_TOKEN_TO_PYTHON
-from .exceptions import ConflictingOverrideError, HistoricalDataUnavailableError, DateOutOfRangeError
+from .exceptions import (
+    ConflictingOverrideError,
+    DateOutOfRangeError,
+    HistoricalDataUnavailableError,
+)
 from .types import UTCTimestamp, WeekMask
 
-
-WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
-PRESETS = MappingProxyType({'MON_FRI': WeekMask.MON_FRI, 'SUN_THU': WeekMask.SUN_THU,
-    'MON_SAT': WeekMask.MON_SAT, 'ALL_DAYS': WeekMask.ALL_DAYS,
-    'WEEKEND_ONLY': WeekMask.from_spec('0000011'), 'ALL_CLOSED': WeekMask.from_spec('0000000')})
+WEEKDAYS = (
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+)
+PRESETS = MappingProxyType(
+    {
+        "MON_FRI": WeekMask.MON_FRI,
+        "SUN_THU": WeekMask.SUN_THU,
+        "MON_SAT": WeekMask.MON_SAT,
+        "ALL_DAYS": WeekMask.ALL_DAYS,
+        "WEEKEND_ONLY": WeekMask.from_spec("0000011"),
+        "ALL_CLOSED": WeekMask.from_spec("0000000"),
+    }
+)
 
 
 def _text(value):
     if type(value) is not str or not value.strip() or len(value) > 4096:
-        raise ValueError("Weekmask identifiers and version pins require nonempty strings.")
+        raise ValueError(
+            "Weekmask identifiers and version pins require nonempty strings."
+        )
     return value.strip()
 
 
@@ -63,8 +84,12 @@ def create_weekmask(*flags, **weekdays):
     if flags and weekdays:
         raise ValueError("Supply positional flags or named weekdays, not both.")
     if weekdays or not flags:
-        if set(weekdays) - set(WEEKDAYS) or any(type(value) is not bool for value in weekdays.values()):
-            raise ValueError("Named weekday settings must be recognised names with bool values.")
+        if set(weekdays) - set(WEEKDAYS) or any(
+            type(value) is not bool for value in weekdays.values()
+        ):
+            raise ValueError(
+                "Named weekday settings must be recognised names with bool values."
+            )
         return WeekMask(tuple(weekdays.get(name, False) for name in WEEKDAYS))
     return parse_weekmask(flags[0] if len(flags) == 1 else flags)
 
@@ -75,18 +100,26 @@ def parse_weekmask(value):
     if isinstance(value, WeekMask):
         return value
     if isinstance(value, Mapping):
-        if len(value) != 7 or set(value) != set(WEEKDAYS) or any(type(flag) is not bool for flag in value.values()):
-            raise ValueError("Mapping masks require all seven weekday names and boolean values.")
+        if (
+            len(value) != 7
+            or set(value) != set(WEEKDAYS)
+            or any(type(flag) is not bool for flag in value.values())
+        ):
+            raise ValueError(
+                "Mapping masks require all seven weekday names and boolean values."
+            )
         return WeekMask(tuple(value[name] for name in WEEKDAYS))
     if type(value) is str:
         if len(value) > 4096:
             raise ValueError("Weekmask text exceeds the parser resource limit.")
-        alias = value.strip().upper().replace('-', '_').replace(' ', '_')
+        alias = value.strip().upper().replace("-", "_").replace(" ", "_")
         if alias in PRESETS:
             return PRESETS[alias]
         return WeekMask.from_spec(value)
     flags = _bounded(value, 7)
-    if len(flags) != 7 or any(type(flag) not in (bool, int) or flag not in (0, 1) for flag in flags):
+    if len(flags) != 7 or any(
+        type(flag) not in (bool, int) or flag not in (0, 1) for flag in flags
+    ):
         raise ValueError("A mask requires exactly seven bool/0/1 flags, Monday first.")
     return WeekMask(tuple(bool(flag) for flag in flags))
 
@@ -112,14 +145,19 @@ class WeekMaskVersion:
     version: str
 
     def __post_init__(self):
-        object.__setattr__(self, 'weekmask_id', _text(self.weekmask_id))
-        object.__setattr__(self, 'version', _text(self.version))
+        object.__setattr__(self, "weekmask_id", _text(self.weekmask_id))
+        object.__setattr__(self, "version", _text(self.version))
         if any(type(getattr(self, day)) is not bool for day in WEEKDAYS):
             raise TypeError("Versioned weekday flags must be bools.")
         _date(self.effective_from)
-        if self.effective_to is not None and _date(self.effective_to) <= self.effective_from:
-            raise ValueError("Weekmask effective windows must be nonempty and half-open.")
-        object.__setattr__(self, 'published_at', _instant(self.published_at))
+        if (
+            self.effective_to is not None
+            and _date(self.effective_to) <= self.effective_from
+        ):
+            raise ValueError(
+                "Weekmask effective windows must be nonempty and half-open."
+            )
+        object.__setattr__(self, "published_at", _instant(self.published_at))
 
     @property
     def weekmask(self):
@@ -134,13 +172,18 @@ class WeekMaskHistory:
         records = _bounded(self.records, 100000)
         if any(not isinstance(record, WeekMaskVersion) for record in records):
             raise TypeError("Weekmask histories require WeekMaskVersion records.")
-        if len({(record.weekmask_id, record.version) for record in records}) != len(records):
-            raise ValueError("Duplicate weekmask identity/version; historical records cannot be overwritten.")
-        object.__setattr__(self, 'records', records)
+        if len({(record.weekmask_id, record.version) for record in records}) != len(
+            records
+        ):
+            raise ValueError(
+                "Duplicate weekmask identity/version; historical records cannot be overwritten."
+            )
+        object.__setattr__(self, "records", records)
 
 
 class WeekMaskRegistry:
     """Independent append-only registries with atomic registration and immutable snapshots."""
+
     def __init__(self):
         self._history, self._lock = WeekMaskHistory(), RLock()
 
@@ -168,37 +211,71 @@ def _select(source, on_date, weekmask_id, version, as_of, include_unpublished):
     identifiers = {record.weekmask_id for record in source.records}
     if weekmask_id is None:
         if len(identifiers) != 1:
-            raise ValueError("Supply weekmask_id when history does not contain exactly one identity.")
+            raise ValueError(
+                "Supply weekmask_id when history does not contain exactly one identity."
+            )
         weekmask_id = next(iter(identifiers))
     weekmask_id = _text(weekmask_id)
     if version is not None:
         version = _text(version)
-    candidates = [record for record in source.records if record.weekmask_id == weekmask_id
+    candidates = [
+        record
+        for record in source.records
+        if record.weekmask_id == weekmask_id
         and (version is None or record.version == version)
-        and record.effective_from <= day and (record.effective_to is None or day < record.effective_to)
-        and (cutoff is None or record.published_at is not None and record.published_at <= cutoff
-             or cutoff is not None and include_unpublished and record.published_at is None)]
+        and record.effective_from <= day
+        and (record.effective_to is None or day < record.effective_to)
+        and (
+            cutoff is None
+            or record.published_at is not None
+            and record.published_at <= cutoff
+            or cutoff is not None
+            and include_unpublished
+            and record.published_at is None
+        )
+    ]
     if not candidates:
-        raise HistoricalDataUnavailableError("No effective weekmask version is available under the requested publication cutoff.")
+        raise HistoricalDataUnavailableError(
+            "No effective weekmask version is available under the requested publication cutoff."
+        )
+
     def rank(record):
-        return record.published_at or datetime.min.replace(tzinfo=timezone.utc), record.effective_from
+        return record.published_at or datetime.min.replace(
+            tzinfo=UTC
+        ), record.effective_from
+
     best = max(map(rank, candidates))
     selected = [record for record in candidates if rank(record) == best]
     if len(selected) != 1:
-        raise ConflictingOverrideError("Equally applicable weekmask revisions require an explicit version pin.")
+        raise ConflictingOverrideError(
+            "Equally applicable weekmask revisions require an explicit version pin."
+        )
     return selected[0]
 
 
-def get_weekmask(source, on_date, *, weekmask_id=None, version=None, return_version=False):
+def get_weekmask(
+    source, on_date, *, weekmask_id=None, version=None, return_version=False
+):
     if type(return_version) is not bool:
         raise TypeError("return_version must be a bool.")
     record = _select(source, on_date, weekmask_id, version, None, False)
     return record if return_version else record.weekmask
 
 
-def get_weekmask_as_of(source, on_date, as_of, *, weekmask_id=None, version=None, include_unpublished=False, return_version=False):
+def get_weekmask_as_of(
+    source,
+    on_date,
+    as_of,
+    *,
+    weekmask_id=None,
+    version=None,
+    include_unpublished=False,
+    return_version=False,
+):
     if as_of is None:
-        raise ValueError("Point-in-time lookup requires an explicit aware as_of timestamp.")
+        raise ValueError(
+            "Point-in-time lookup requires an explicit aware as_of timestamp."
+        )
     if type(return_version) is not bool:
         raise TypeError("return_version must be a bool.")
     record = _select(source, on_date, weekmask_id, version, as_of, include_unpublished)
@@ -213,14 +290,21 @@ def _weekday(value):
         if key in WEEKDAY_TOKEN_TO_PYTHON:
             return WEEKDAY_TOKEN_TO_PYTHON[key]
     if type(value) is not int or not 0 <= value <= 6:
-        raise ValueError("Weekdays require a date, recognised name or integer in 0..6, Monday first.")
+        raise ValueError(
+            "Weekdays require a date, recognised name or integer in 0..6, Monday first."
+        )
     return value
 
 
 def _coverage(mask, start, end=None):
-    if isinstance(mask, WeekMaskVersion) and (start < mask.effective_from
-        or mask.effective_to is not None and (start >= mask.effective_to if end is None else end > mask.effective_to)):
-        raise DateOutOfRangeError("Weekmask version does not cover the requested date/range.")
+    if isinstance(mask, WeekMaskVersion) and (
+        start < mask.effective_from
+        or mask.effective_to is not None
+        and (start >= mask.effective_to if end is None else end > mask.effective_to)
+    ):
+        raise DateOutOfRangeError(
+            "Weekmask version does not cover the requested date/range."
+        )
 
 
 def is_working_weekday(weekday, weekmask):
@@ -229,7 +313,8 @@ def is_working_weekday(weekday, weekmask):
     return parse_weekmask(weekmask).days[_weekday(weekday)]
 
 
-def is_non_working_weekday(weekday, weekmask): return not is_working_weekday(weekday, weekmask)
+def is_non_working_weekday(weekday, weekmask):
+    return not is_working_weekday(weekday, weekmask)
 
 
 def count_working_weekdays(weekmask, start=None, end=None):
@@ -242,7 +327,9 @@ def count_working_weekdays(weekmask, start=None, end=None):
         raise ValueError("Working-weekday ranges must be ordered.")
     _coverage(weekmask, start, end)
     weeks, tail = divmod((end - start).days, 7)
-    return weeks * sum(mask.days) + sum(mask.days[(start.weekday() + offset) % 7] for offset in range(tail))
+    return weeks * sum(mask.days) + sum(
+        mask.days[(start.weekday() + offset) % 7] for offset in range(tail)
+    )
 
 
 def _masks(first, additional):
@@ -270,7 +357,8 @@ def intersect_weekmasks(first, *additional):
     return WeekMask(tuple(all(mask.days[day] for mask in masks) for day in range(7)))
 
 
-def invert_weekmask(weekmask): return WeekMask(tuple(not flag for flag in parse_weekmask(weekmask).days))
+def invert_weekmask(weekmask):
+    return WeekMask(tuple(not flag for flag in parse_weekmask(weekmask).days))
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,20 +372,22 @@ class WorkingDayOverride:
     def __post_init__(self):
         _date(self.day)
         if type(self.eligible) is not bool or type(self.priority) is not int:
-            raise TypeError("Dated override eligibility is bool and priority is integer.")
-        object.__setattr__(self, 'override_id', _text(self.override_id))
-        object.__setattr__(self, 'published_at', _instant(self.published_at))
+            raise TypeError(
+                "Dated override eligibility is bool and priority is integer."
+            )
+        object.__setattr__(self, "override_id", _text(self.override_id))
+        object.__setattr__(self, "published_at", _instant(self.published_at))
 
 
 @dataclass(frozen=True, slots=True)
 class WeekMaskOverridePolicy:
-    precedence: str = 'override'
-    conflicts: str = 'raise'
+    precedence: str = "override"
+    conflicts: str = "raise"
 
     def __post_init__(self):
-        if self.precedence not in ('override', 'recurring', 'reject_conflict'):
+        if self.precedence not in ("override", "recurring", "reject_conflict"):
             raise ValueError("precedence must be override/recurring/reject_conflict.")
-        if self.conflicts not in ('raise', 'priority', 'latest_publication'):
+        if self.conflicts not in ("raise", "priority", "latest_publication"):
             raise ValueError("conflicts must be raise/priority/latest_publication.")
 
 
@@ -313,7 +403,9 @@ class WorkingDayDecision:
     policy: WeekMaskOverridePolicy
 
 
-def apply_weekmask_override(weekmask, day, overrides=(), *, policy=None, as_of=None, return_details=False):
+def apply_weekmask_override(
+    weekmask, day, overrides=(), *, policy=None, as_of=None, return_details=False
+):
     """Resolve dated working-week exceptions only, leaving the recurring mask intact.
 
     Conflicts default to rejection. Priority or publication precedence must be
@@ -322,38 +414,95 @@ def apply_weekmask_override(weekmask, day, overrides=(), *, policy=None, as_of=N
     """
     day, cutoff = _date(day), _instant(as_of)
     policy = WeekMaskOverridePolicy() if policy is None else policy
-    if not isinstance(policy, WeekMaskOverridePolicy) or type(return_details) is not bool:
+    if (
+        not isinstance(policy, WeekMaskOverridePolicy)
+        or type(return_details) is not bool
+    ):
         raise TypeError("Expected WeekMaskOverridePolicy and a boolean return_details.")
-    if isinstance(weekmask, WeekMaskVersion) and cutoff is not None and (weekmask.published_at is None or weekmask.published_at > cutoff):
-        raise HistoricalDataUnavailableError("The supplied recurring mask was not published by as_of.")
+    if (
+        isinstance(weekmask, WeekMaskVersion)
+        and cutoff is not None
+        and (weekmask.published_at is None or weekmask.published_at > cutoff)
+    ):
+        raise HistoricalDataUnavailableError(
+            "The supplied recurring mask was not published by as_of."
+        )
     recurring = is_working_weekday(day, weekmask)
-    records = (overrides,) if isinstance(overrides, WorkingDayOverride) else _bounded(overrides, 100000)
+    records = (
+        (overrides,)
+        if isinstance(overrides, WorkingDayOverride)
+        else _bounded(overrides, 100000)
+    )
     if any(not isinstance(record, WorkingDayOverride) for record in records):
-        raise TypeError("Working-week exceptions require WorkingDayOverride; resolve other calendar layers separately.")
+        raise TypeError(
+            "Working-week exceptions require WorkingDayOverride; resolve other calendar layers separately."
+        )
     if len({record.override_id for record in records}) != len(records):
-        raise ConflictingOverrideError("Duplicate dated working-week override identity.")
-    visible = tuple(record for record in records if record.day == day and (cutoff is None
-        or record.published_at is not None and record.published_at <= cutoff))
+        raise ConflictingOverrideError(
+            "Duplicate dated working-week override identity."
+        )
+    visible = tuple(
+        record
+        for record in records
+        if record.day == day
+        and (
+            cutoff is None
+            or record.published_at is not None
+            and record.published_at <= cutoff
+        )
+    )
     selected = visible
     if len({record.eligible for record in selected}) > 1:
-        if policy.conflicts == 'raise':
-            raise ConflictingOverrideError("Contradictory working-week overrides require explicit conflict precedence.")
-        if policy.conflicts == 'latest_publication' and any(record.published_at is None for record in selected):
-            raise ConflictingOverrideError("Publication precedence cannot rank an unpublished override.")
-        rank = (lambda record: record.priority) if policy.conflicts == 'priority' else (lambda record: record.published_at)
+        if policy.conflicts == "raise":
+            raise ConflictingOverrideError(
+                "Contradictory working-week overrides require explicit conflict precedence."
+            )
+        if policy.conflicts == "latest_publication" and any(
+            record.published_at is None for record in selected
+        ):
+            raise ConflictingOverrideError(
+                "Publication precedence cannot rank an unpublished override."
+            )
+        rank = (
+            (lambda record: record.priority)
+            if policy.conflicts == "priority"
+            else (lambda record: record.published_at)
+        )
         best = max(map(rank, selected))
         selected = tuple(record for record in selected if rank(record) == best)
         if len({record.eligible for record in selected}) > 1:
-            raise ConflictingOverrideError("Conflicting working-week overrides remain tied under the selected policy.")
+            raise ConflictingOverrideError(
+                "Conflicting working-week overrides remain tied under the selected policy."
+            )
     eligible = recurring
-    if selected and policy.precedence != 'recurring':
+    if selected and policy.precedence != "recurring":
         eligible = selected[0].eligible
-        if policy.precedence == 'reject_conflict' and eligible != recurring:
-            raise ConflictingOverrideError("Dated override conflicts with recurring eligibility under the calendar policy.")
-    applied = () if policy.precedence == 'recurring' else tuple(sorted(record.override_id for record in selected))
-    rejected = tuple(sorted(record.override_id for record in visible if record.override_id not in applied))
-    result = WorkingDayDecision(day, eligible, recurring, parse_weekmask(weekmask),
-        weekmask.version if isinstance(weekmask, WeekMaskVersion) else None, applied, rejected, policy)
+        if policy.precedence == "reject_conflict" and eligible != recurring:
+            raise ConflictingOverrideError(
+                "Dated override conflicts with recurring eligibility under the calendar policy."
+            )
+    applied = (
+        ()
+        if policy.precedence == "recurring"
+        else tuple(sorted(record.override_id for record in selected))
+    )
+    rejected = tuple(
+        sorted(
+            record.override_id
+            for record in visible
+            if record.override_id not in applied
+        )
+    )
+    result = WorkingDayDecision(
+        day,
+        eligible,
+        recurring,
+        parse_weekmask(weekmask),
+        weekmask.version if isinstance(weekmask, WeekMaskVersion) else None,
+        applied,
+        rejected,
+        policy,
+    )
     return result if return_details else result.eligible
 
 
@@ -368,13 +517,20 @@ class WeekMaskComparison:
 
 
 def compare_weekmask_versions(before, after):
-    if not isinstance(before, WeekMaskVersion) or not isinstance(after, WeekMaskVersion):
+    if not isinstance(before, WeekMaskVersion) or not isinstance(
+        after, WeekMaskVersion
+    ):
         raise TypeError("Weekmask comparison requires two WeekMaskVersion records.")
     a, b = before.weekmask.days, after.weekmask.days
-    return WeekMaskComparison(before, after, tuple(day for day in range(7) if not a[day] and b[day]),
+    return WeekMaskComparison(
+        before,
+        after,
+        tuple(day for day in range(7) if not a[day] and b[day]),
         tuple(day for day in range(7) if a[day] and not b[day]),
-        (before.effective_from, before.effective_to) != (after.effective_from, after.effective_to),
-        before.published_at != after.published_at)
+        (before.effective_from, before.effective_to)
+        != (after.effective_from, after.effective_to),
+        before.published_at != after.published_at,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,27 +540,36 @@ class WeekMaskCalendar:
     This is a working-week layer, not a public-holiday or trading-session
     calendar. Compose those layers under their own declared calendar policies.
     """
+
     calendar_id: str
     history: WeekMaskHistory
     weekmask_id: str
     overrides: tuple[WorkingDayOverride, ...] = ()
-    override_policy: WeekMaskOverridePolicy = field(default_factory=WeekMaskOverridePolicy)
+    override_policy: WeekMaskOverridePolicy = field(
+        default_factory=WeekMaskOverridePolicy
+    )
     as_of: datetime | None = None
-    version: str = '1'
+    version: str = "1"
     valid_from: date = date.min
     valid_to: date = date.max
 
     def __post_init__(self):
-        for name in ('calendar_id', 'weekmask_id', 'version'):
+        for name in ("calendar_id", "weekmask_id", "version"):
             object.__setattr__(self, name, _text(getattr(self, name)))
-        if not isinstance(self.history, WeekMaskHistory) or not isinstance(self.override_policy, WeekMaskOverridePolicy):
-            raise TypeError("WeekMaskCalendar requires immutable history and explicit override policy data.")
-        object.__setattr__(self, 'overrides', _bounded(self.overrides, 100000))
+        if not isinstance(self.history, WeekMaskHistory) or not isinstance(
+            self.override_policy, WeekMaskOverridePolicy
+        ):
+            raise TypeError(
+                "WeekMaskCalendar requires immutable history and explicit override policy data."
+            )
+        object.__setattr__(self, "overrides", _bounded(self.overrides, 100000))
         if any(not isinstance(record, WorkingDayOverride) for record in self.overrides):
             raise TypeError("Expected WorkingDayOverride records.")
-        if len({record.override_id for record in self.overrides}) != len(self.overrides):
+        if len({record.override_id for record in self.overrides}) != len(
+            self.overrides
+        ):
             raise ConflictingOverrideError("Duplicate working-week override identity.")
-        object.__setattr__(self, 'as_of', _instant(self.as_of))
+        object.__setattr__(self, "as_of", _instant(self.as_of))
         if _date(self.valid_from) > _date(self.valid_to):
             raise ValueError("Calendar coverage is reversed.")
 
@@ -412,21 +577,61 @@ class WeekMaskCalendar:
         if not self.valid_from <= _date(day) <= self.valid_to:
             raise DateOutOfRangeError("Date is outside working-week calendar coverage.")
         if self.as_of is None:
-            return get_weekmask(self.history, day, weekmask_id=self.weekmask_id, return_version=True)
-        return get_weekmask_as_of(self.history, day, self.as_of, weekmask_id=self.weekmask_id, return_version=True)
+            return get_weekmask(
+                self.history, day, weekmask_id=self.weekmask_id, return_version=True
+            )
+        return get_weekmask_as_of(
+            self.history,
+            day,
+            self.as_of,
+            weekmask_id=self.weekmask_id,
+            return_version=True,
+        )
 
-    def weekmask_for_date(self, day): return self._version(day).weekmask
+    def weekmask_for_date(self, day):
+        return self._version(day).weekmask
+
     def explain(self, day):
-        return apply_weekmask_override(self._version(day), day, self.overrides, policy=self.override_policy,
-            as_of=self.as_of, return_details=True)
-    def is_business_day(self, day): return self.explain(day).eligible
+        return apply_weekmask_override(
+            self._version(day),
+            day,
+            self.overrides,
+            policy=self.override_policy,
+            as_of=self.as_of,
+            return_details=True,
+        )
+
+    def is_business_day(self, day):
+        return self.explain(day).eligible
+
     def is_holiday(self, day):
         self._version(day)
         return False  # Working-week closures are not relabelled public holidays.
 
 
-__all__ = ['WEEKDAYS', 'PRESETS', 'WeekMask', 'WeekMaskVersion', 'WeekMaskHistory', 'WeekMaskRegistry',
-    'WorkingDayOverride', 'WeekMaskOverridePolicy', 'WorkingDayDecision', 'WeekMaskComparison', 'WeekMaskCalendar',
-    'create_weekmask', 'parse_weekmask', 'validate_weekmask', 'get_weekmask', 'get_weekmask_as_of', 'is_working_weekday',
-    'is_non_working_weekday', 'count_working_weekdays', 'combine_weekmasks', 'intersect_weekmasks', 'invert_weekmask',
-    'apply_weekmask_override', 'compare_weekmask_versions']
+__all__ = [
+    "PRESETS",
+    "WEEKDAYS",
+    "WeekMask",
+    "WeekMaskCalendar",
+    "WeekMaskComparison",
+    "WeekMaskHistory",
+    "WeekMaskOverridePolicy",
+    "WeekMaskRegistry",
+    "WeekMaskVersion",
+    "WorkingDayDecision",
+    "WorkingDayOverride",
+    "apply_weekmask_override",
+    "combine_weekmasks",
+    "compare_weekmask_versions",
+    "count_working_weekdays",
+    "create_weekmask",
+    "get_weekmask",
+    "get_weekmask_as_of",
+    "intersect_weekmasks",
+    "invert_weekmask",
+    "is_non_working_weekday",
+    "is_working_weekday",
+    "parse_weekmask",
+    "validate_weekmask",
+]

@@ -1,4 +1,5 @@
 """Enumerations for prompt codes, year resolution, tenors, and irregular prompts."""
+
 from __future__ import annotations
 
 from ..enums import CalendarEnum
@@ -36,18 +37,25 @@ class FuturesMonthCode(CalendarEnum):
     def from_month(cls, month: int) -> FuturesMonthCode:
         if type(month) is not int or not 1 <= month <= 12:
             from ..exceptions import InvalidMonthCodeError
-            raise InvalidMonthCodeError(f"Month number must lie in 1..12, got {month!r}.")
+
+            raise InvalidMonthCodeError(
+                f"Month number must lie in 1..12, got {month!r}."
+            )
         return _MONTH_TO_MEMBER[month]
 
     @classmethod
     def from_code(cls, code: str) -> FuturesMonthCode:
         if not isinstance(code, str) or not code.strip():
             from ..exceptions import InvalidMonthCodeError
+
             raise InvalidMonthCodeError("Month code must be a non-empty string.")
         cleaned = code.strip().upper()
         if cleaned not in _CODE_TO_MEMBER:
             from ..exceptions import InvalidMonthCodeError
-            raise InvalidMonthCodeError(f"Unknown futures month code {code!r}; expected one of {tuple(_CODE_TO_MEMBER)}.")
+
+            raise InvalidMonthCodeError(
+                f"Unknown futures month code {code!r}; expected one of {tuple(_CODE_TO_MEMBER)}."
+            )
         return _CODE_TO_MEMBER[cleaned]
 
 
@@ -66,11 +74,21 @@ _ORDERED_MONTHS: tuple[tuple[int, FuturesMonthCode, str, str], ...] = (
     (12, FuturesMonthCode.DECEMBER, "December", "DEC"),
 )
 
-_MONTH_TO_MEMBER: dict[int, FuturesMonthCode] = {m: member for m, member, _, _ in _ORDERED_MONTHS}
-_CODE_TO_MEMBER: dict[str, FuturesMonthCode] = {member.value: member for _, member, _, _ in _ORDERED_MONTHS}
-_CODE_TO_MONTH: dict[str, int] = {member.value: m for m, member, _, _ in _ORDERED_MONTHS}
-_CODE_TO_FULL_NAME: dict[str, str] = {member.value: full for _, member, full, _ in _ORDERED_MONTHS}
-_CODE_TO_SHORT_NAME: dict[str, str] = {member.value: short for _, member, _, short in _ORDERED_MONTHS}
+_MONTH_TO_MEMBER: dict[int, FuturesMonthCode] = {
+    m: member for m, member, _, _ in _ORDERED_MONTHS
+}
+_CODE_TO_MEMBER: dict[str, FuturesMonthCode] = {
+    member.value: member for _, member, _, _ in _ORDERED_MONTHS
+}
+_CODE_TO_MONTH: dict[str, int] = {
+    member.value: m for m, member, _, _ in _ORDERED_MONTHS
+}
+_CODE_TO_FULL_NAME: dict[str, str] = {
+    member.value: full for _, member, full, _ in _ORDERED_MONTHS
+}
+_CODE_TO_SHORT_NAME: dict[str, str] = {
+    member.value: short for _, member, _, short in _ORDERED_MONTHS
+}
 
 
 class YearResolutionPolicy(CalendarEnum):
@@ -144,6 +162,7 @@ class TenorClassification(CalendarEnum):
 
     def to_base_tenor_type(self):
         from ..enums import TenorType
+
         return {
             TenorClassification.INTRADAY: TenorType.IRREGULAR,
             TenorClassification.HOURLY: TenorType.DAILY,

@@ -7,6 +7,7 @@ Separates three distinct temporal axes for institutional backtesting and audit r
 
 Historical records are strictly append-only and never overwritten when new notices arrive.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
@@ -41,7 +42,6 @@ from commodex.core.calendar.types import (
 )
 from commodex.core.calendar.validation import validate_date, validate_date_range
 
-
 # ---------------------------------------------------------------------------
 # Supporting Immutable Bitemporal Ledger, Diff & Conflict Structures
 # ---------------------------------------------------------------------------
@@ -54,9 +54,13 @@ def _coerce_utc_dt(value: datetime | UTCTimestamp | str, label: str) -> datetime
         return UTCTimestamp.from_iso(value).value
     if type(value) is datetime:
         if value.tzinfo is None or value.utcoffset() is None:
-            raise NaiveDatetimeError(f"{label} must be timezone-aware.", requested_date=value)
+            raise NaiveDatetimeError(
+                f"{label} must be timezone-aware.", requested_date=value
+            )
         return value.astimezone(UTC_TZ)
-    raise TypeError(f"{label} must be a timezone-aware datetime, UTCTimestamp, or ISO string, got {type(value).__name__}.")
+    raise TypeError(
+        f"{label} must be a timezone-aware datetime, UTCTimestamp, or ISO string, got {type(value).__name__}."
+    )
 
 
 def _covers_effective_date(ver: CalendarVersion, target: date) -> bool:
@@ -68,9 +72,7 @@ def _covers_effective_date(ver: CalendarVersion, target: date) -> bool:
 def _effective_windows_overlap(a: CalendarVersion, b: CalendarVersion) -> bool:
     if a.effective_to is not None and b.effective_from > a.effective_to:
         return False
-    if b.effective_to is not None and a.effective_from > b.effective_to:
-        return False
-    return True
+    return not (b.effective_to is not None and a.effective_from > b.effective_to)
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,13 +130,17 @@ class CalendarVersionHistory:
 
     def __post_init__(self) -> None:
         if not isinstance(self.calendar_id, str) or not self.calendar_id.strip():
-            raise InvalidCalendarError("CalendarVersionHistory.calendar_id must be non-empty.")
+            raise InvalidCalendarError(
+                "CalendarVersionHistory.calendar_id must be non-empty."
+            )
         cleaned_id = self.calendar_id.strip()
         object.__setattr__(self, "calendar_id", cleaned_id)
         rec_tuple = tuple(self.records)
         for rec in rec_tuple:
             if not isinstance(rec, VersionedCalendarRecord):
-                raise TypeError("CalendarVersionHistory.records must contain VersionedCalendarRecord instances.")
+                raise TypeError(
+                    "CalendarVersionHistory.records must contain VersionedCalendarRecord instances."
+                )
             if rec.version.calendar_id != cleaned_id:
                 raise InvalidCalendarError(
                     f"Record calendar_id {rec.version.calendar_id!r} mismatches history {cleaned_id!r}.",
@@ -162,7 +168,11 @@ class CalendarVersionHistory:
         pub_dt = (
             _coerce_utc_dt(published_at, "published_at")
             if published_at is not None
-            else (definition.provenance.published_at.value if definition.provenance.published_at else None)
+            else (
+                definition.provenance.published_at.value
+                if definition.provenance.published_at
+                else None
+            )
         )
 
         for existing in self.records:
@@ -199,7 +209,11 @@ class CalendarVersionHistory:
                         version=definition.version,
                     )
                 closed_ver = replace(prev.version, superseded_at=rec_dt)
-                updated_prior.append(VersionedCalendarRecord(version=closed_ver, definition=prev.definition))
+                updated_prior.append(
+                    VersionedCalendarRecord(
+                        version=closed_ver, definition=prev.definition
+                    )
+                )
             else:
                 updated_prior.append(prev)
 
@@ -210,7 +224,8 @@ class CalendarVersionHistory:
 
 
 def _extract_records(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     *,
     calendar_id: str | None = None,
 ) -> tuple[Any, ...]:
@@ -226,7 +241,12 @@ def _extract_records(
         items = tuple(
             item
             for item in items
-            if (item.version.calendar_id if isinstance(item, VersionedCalendarRecord) else item.calendar_id) == calendar_id
+            if (
+                item.version.calendar_id
+                if isinstance(item, VersionedCalendarRecord)
+                else item.calendar_id
+            )
+            == calendar_id
         )
     return items
 
@@ -246,9 +266,13 @@ def verify_version_integrity(
 ) -> bool:
     """Verify metadata alignment and SHA-256 ``content_hash`` integrity of a versioned calendar."""
     if not isinstance(version, CalendarVersion):
-        raise InvalidCalendarError(f"Expected CalendarVersion, got {type(version).__name__}.")
+        raise InvalidCalendarError(
+            f"Expected CalendarVersion, got {type(version).__name__}."
+        )
     if not isinstance(definition, CalendarDefinition):
-        raise InvalidCalendarError(f"Expected CalendarDefinition, got {type(definition).__name__}.")
+        raise InvalidCalendarError(
+            f"Expected CalendarDefinition, got {type(definition).__name__}."
+        )
 
     if version.calendar_id != definition.calendar_id:
         raise CalendarVersionMismatchError(
@@ -262,7 +286,10 @@ def verify_version_integrity(
             calendar_id=version.calendar_id,
             version=version.version_id,
         )
-    if version.effective_from != definition.valid_from or version.effective_to != definition.valid_to:
+    if (
+        version.effective_from != definition.valid_from
+        or version.effective_to != definition.valid_to
+    ):
         raise CalendarVersionMismatchError(
             "CalendarVersion effective window disagrees with CalendarDefinition [valid_from, valid_to].",
             calendar_id=version.calendar_id,
@@ -275,13 +302,17 @@ def verify_version_integrity(
             f"expected {version.content_hash!r}, computed {computed_hash!r}.",
             calendar_id=version.calendar_id,
             version=version.version_id,
-            details={"expected_hash": version.content_hash, "computed_hash": computed_hash},
+            details={
+                "expected_hash": version.content_hash,
+                "computed_hash": computed_hash,
+            },
         )
     return True
 
 
 def detect_version_conflicts(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
 ) -> tuple[VersionConflict, ...]:
     """Inspect version records and report duplicate IDs, active effective overlaps, or temporal inversions."""
     raw_items = _extract_records(source)
@@ -304,7 +335,11 @@ def detect_version_conflicts(
         else:
             by_vid[key] = ver
 
-        if ver.published_at is not None and ver.superseded_at is not None and ver.published_at > ver.superseded_at:
+        if (
+            ver.published_at is not None
+            and ver.superseded_at is not None
+            and ver.published_at > ver.superseded_at
+        ):
             conflicts.append(
                 VersionConflict(
                     calendar_id=ver.calendar_id,
@@ -318,12 +353,15 @@ def detect_version_conflicts(
             )
 
     active = [
-        v for v in versions
+        v
+        for v in versions
         if v.superseded_at is None and v.status not in (CalendarStatus.WITHDRAWN,)
     ]
     for i, left in enumerate(active):
-        for right in active[i + 1:]:
-            if left.calendar_id == right.calendar_id and _effective_windows_overlap(left, right):
+        for right in active[i + 1 :]:
+            if left.calendar_id == right.calendar_id and _effective_windows_overlap(
+                left, right
+            ):
                 conflicts.append(
                     VersionConflict(
                         calendar_id=left.calendar_id,
@@ -359,7 +397,8 @@ def detect_version_conflicts(
 
 
 def get_version(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     version_id: str,
     *,
     calendar_id: str | None = None,
@@ -374,13 +413,15 @@ def get_version(
             return ver
     raise UnknownCalendarError(
         f"Calendar version {target_vid!r} not found.",
-        calendar_id=calendar_id or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None),
+        calendar_id=calendar_id
+        or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None),
         version=target_vid,
     )
 
 
 def get_effective_version(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     effective_date: date,
     *,
     calendar_id: str | None = None,
@@ -390,7 +431,9 @@ def get_effective_version(
     """Select the active version governing ``effective_date``."""
     eff_d = validate_date(effective_date)
     resolved_policy = CalculationPolicy.from_wire(policy)
-    cal_ref = calendar_id or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None)
+    cal_ref = calendar_id or (
+        source.calendar_id if isinstance(source, CalendarVersionHistory) else None
+    )
 
     candidates: list[CalendarVersion] = []
     for item in _extract_records(source, calendar_id=calendar_id):
@@ -409,7 +452,9 @@ def get_effective_version(
             requested_date=eff_d,
         )
 
-    candidates.sort(key=lambda v: (v.recorded_at, v.published_at or v.recorded_at, v.effective_from))
+    candidates.sort(
+        key=lambda v: (v.recorded_at, v.published_at or v.recorded_at, v.effective_from)
+    )
     chosen = candidates[-1]
     if resolved_policy == CalculationPolicy.STRICT and chosen.status in (
         CalendarStatus.PROJECTED,
@@ -425,7 +470,8 @@ def get_effective_version(
 
 
 def get_published_version(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     published_as_of: datetime | UTCTimestamp | str,
     *,
     effective_date: date | None = None,
@@ -434,7 +480,9 @@ def get_published_version(
     """Select the latest version publicly announced at or before ``published_as_of``."""
     cutoff = _coerce_utc_dt(published_as_of, "published_as_of")
     eff_d = validate_date(effective_date) if effective_date is not None else None
-    cal_ref = calendar_id or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None)
+    cal_ref = calendar_id or (
+        source.calendar_id if isinstance(source, CalendarVersionHistory) else None
+    )
 
     candidates: list[CalendarVersion] = []
     for item in _extract_records(source, calendar_id=calendar_id):
@@ -459,7 +507,8 @@ def get_published_version(
 
 
 def get_recorded_version(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     recorded_as_of: datetime | UTCTimestamp | str,
     *,
     effective_date: date | None = None,
@@ -468,7 +517,9 @@ def get_recorded_version(
     """Select the version active in system-recorded transaction time at ``recorded_as_of``."""
     cutoff = _coerce_utc_dt(recorded_as_of, "recorded_as_of")
     eff_d = validate_date(effective_date) if effective_date is not None else None
-    cal_ref = calendar_id or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None)
+    cal_ref = calendar_id or (
+        source.calendar_id if isinstance(source, CalendarVersionHistory) else None
+    )
 
     candidates: list[CalendarVersion] = []
     for item in _extract_records(source, calendar_id=calendar_id):
@@ -493,25 +544,39 @@ def get_recorded_version(
 
 
 def get_version_as_of(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     as_of: datetime | UTCTimestamp | str,
     *,
     effective_date: date | None = None,
     calendar_id: str | None = None,
-    respect_recorded_time: bool = True,
+    respect_recorded_time: bool = False,
+    recorded_as_of: datetime | UTCTimestamp | str | None = None,
 ) -> CalendarVersion:
-    """Select the version known as of ``as_of`` without look-ahead bias.
+    """Select publicly available rules at ``as_of`` for the effective date.
 
-    Enforces:
-      * ``published_at <= as_of`` whenever ``published_at`` is recorded (preventing
-        use of exchange amendments announced after ``as_of``).
-      * ``recorded_at <= as_of`` when ``respect_recorded_time=True`` (set ``False``
-        when backtesting against historical exchange notices that were backfilled into
-        storage at a later ingestion timestamp).
+    An explicit recorded_as_of independently restricts system ingestion time.
+    The legacy respect_recorded_time=True option requests system replay with
+    the same public and recorded cutoff; public-only selection is the default.
     """
     cutoff = _coerce_utc_dt(as_of, "as_of")
+    if type(respect_recorded_time) is not bool:
+        raise TypeError("respect_recorded_time must be Boolean.")
+    if respect_recorded_time and recorded_as_of is not None:
+        raise ValueError(
+            "Specify recorded_as_of or legacy respect_recorded_time, not both."
+        )
+    recorded_cutoff = (
+        _coerce_utc_dt(recorded_as_of, "recorded_as_of")
+        if recorded_as_of is not None
+        else cutoff
+        if respect_recorded_time
+        else None
+    )
     eff_d = validate_date(effective_date) if effective_date is not None else None
-    cal_ref = calendar_id or (source.calendar_id if isinstance(source, CalendarVersionHistory) else None)
+    cal_ref = calendar_id or (
+        source.calendar_id if isinstance(source, CalendarVersionHistory) else None
+    )
 
     candidates: list[CalendarVersion] = []
     for item in _extract_records(source, calendar_id=calendar_id):
@@ -520,9 +585,17 @@ def get_version_as_of(
             continue
         if ver.published_at is not None and ver.published_at > cutoff:
             continue
-        if respect_recorded_time and ver.recorded_at > cutoff:
+        if recorded_cutoff is not None and (
+            ver.recorded_at > recorded_cutoff
+            or ver.superseded_at is not None
+            and ver.superseded_at <= recorded_cutoff
+        ):
             continue
-        if not respect_recorded_time and ver.published_at is None and ver.recorded_at > cutoff:
+        if (
+            recorded_cutoff is None
+            and ver.published_at is None
+            and ver.recorded_at > cutoff
+        ):
             continue
         if eff_d is not None and not _covers_effective_date(ver, eff_d):
             continue
@@ -560,10 +633,18 @@ def resolve_overrides(
     eligible: list[tuple[int, CalendarOverride]] = []
     for idx, ov in enumerate(overrides):
         if not isinstance(ov, CalendarOverride):
-            raise InvalidCalendarError(f"Expected CalendarOverride, got {type(ov).__name__}.")
-        if cutoff_utc is not None and ov.published_at is not None and ov.published_at > cutoff_utc:
+            raise InvalidCalendarError(
+                f"Expected CalendarOverride, got {type(ov).__name__}."
+            )
+        if (
+            cutoff_utc is not None
+            and ov.published_at is not None
+            and ov.published_at > cutoff_utc
+        ):
             continue
-        if effective_range is not None and not effective_range.contains(ov.effective_date):
+        if effective_range is not None and not effective_range.contains(
+            ov.effective_date
+        ):
             continue
         eligible.append((idx, ov))
 
@@ -576,8 +657,10 @@ def resolve_overrides(
     for eff_d in sorted(by_date):
         entries = by_date[eff_d]
         for i, (_, left) in enumerate(entries):
-            for _, right in entries[i + 1:]:
-                same_stamp = (left.published_at == right.published_at) and (left.amendment_version == right.amendment_version)
+            for _, right in entries[i + 1 :]:
+                same_stamp = (left.published_at == right.published_at) and (
+                    left.amendment_version == right.amendment_version
+                )
                 contradictory = {left.override_type, right.override_type} in (
                     {OverrideType.CLOSURE, OverrideType.REOPENING},
                     {OverrideType.CLOSURE, OverrideType.EARLY_CLOSE},
@@ -592,7 +675,9 @@ def resolve_overrides(
         # Sort by (published_at is not None, published_at, original_order) and take the latest authoritative amendment
         entries.sort(
             key=lambda pair: (
-                pair[1].published_at.value if pair[1].published_at is not None else datetime.min.replace(tzinfo=UTC_TZ),
+                pair[1].published_at.value
+                if pair[1].published_at is not None
+                else datetime.min.replace(tzinfo=UTC_TZ),
                 pair[0],
             )
         )
@@ -610,13 +695,18 @@ def _find_record_by_version_id(
     records = _extract_records(history, calendar_id=calendar_id)
     for rec in records:
         if not isinstance(rec, VersionedCalendarRecord):
-            raise TypeError("Calendar reconstruction requires VersionedCalendarRecord entries containing definitions.")
+            raise TypeError(
+                "Calendar reconstruction requires VersionedCalendarRecord entries containing definitions."
+            )
         if rec.version.version_id == version_id:
             verify_version_integrity(rec.version, rec.definition)
             return rec
     raise UnknownCalendarError(
         f"Version {version_id!r} not found for reconstruction.",
-        calendar_id=calendar_id or (history.calendar_id if isinstance(history, CalendarVersionHistory) else None),
+        calendar_id=calendar_id
+        or (
+            history.calendar_id if isinstance(history, CalendarVersionHistory) else None
+        ),
         version=version_id,
     )
 
@@ -630,7 +720,9 @@ def reconstruct_calendar(
 ) -> CalendarDefinition:
     """Reconstruct and integrity-check the exact :class:`CalendarDefinition` for ``version_id``."""
     rec = _find_record_by_version_id(history, version_id, calendar_id=calendar_id)
-    resolved_ovs = resolve_overrides(rec.definition.overrides, effective_range=effective_range)
+    resolved_ovs = resolve_overrides(
+        rec.definition.overrides, effective_range=effective_range
+    )
     if resolved_ovs == rec.definition.overrides:
         return rec.definition
     return replace(rec.definition, overrides=resolved_ovs)
@@ -642,7 +734,8 @@ def reconstruct_calendar_as_of(
     *,
     effective_date: date | None = None,
     calendar_id: str | None = None,
-    respect_recorded_time: bool = True,
+    respect_recorded_time: bool = False,
+    recorded_as_of: datetime | UTCTimestamp | str | None = None,
 ) -> CalendarSnapshot:
     """Reconstruct the point-in-time :class:`CalendarSnapshot` known at ``as_of`` without look-ahead."""
     as_of_utc = UTCTimestamp(_coerce_utc_dt(as_of, "as_of"))
@@ -652,8 +745,11 @@ def reconstruct_calendar_as_of(
         effective_date=effective_date,
         calendar_id=calendar_id,
         respect_recorded_time=respect_recorded_time,
+        recorded_as_of=recorded_as_of,
     )
-    rec = _find_record_by_version_id(history, ver.version_id, calendar_id=ver.calendar_id)
+    rec = _find_record_by_version_id(
+        history, ver.version_id, calendar_id=ver.calendar_id
+    )
     resolved_ovs = resolve_overrides(rec.definition.overrides, as_of=as_of_utc)
     reconstructed_def = (
         rec.definition
@@ -685,26 +781,54 @@ def compare_versions(
 
     left_hr = {r.name: r for r in d_left.holiday_rules}
     right_hr = {r.name: r for r in d_right.holiday_rules}
-    added_hr = tuple(sorted(name for name in right_hr if name not in left_hr or right_hr[name] != left_hr[name]))
+    added_hr = tuple(
+        sorted(
+            name
+            for name in right_hr
+            if name not in left_hr or right_hr[name] != left_hr[name]
+        )
+    )
     removed_hr = tuple(sorted(name for name in left_hr if name not in right_hr))
 
     left_sess = {s.name: s for s in d_left.session_templates}
     right_sess = {s.name: s for s in d_right.session_templates}
-    added_sess = tuple(sorted(name for name in right_sess if name not in left_sess or right_sess[name] != left_sess[name]))
+    added_sess = tuple(
+        sorted(
+            name
+            for name in right_sess
+            if name not in left_sess or right_sess[name] != left_sess[name]
+        )
+    )
     removed_sess = tuple(sorted(name for name in left_sess if name not in right_sess))
 
     left_ov_dates = {o.effective_date: o for o in d_left.overrides}
     right_ov_dates = {o.effective_date: o for o in d_right.overrides}
-    added_ovs = tuple(sorted(d for d in right_ov_dates if d not in left_ov_dates or right_ov_dates[d] != left_ov_dates[d]))
+    added_ovs = tuple(
+        sorted(
+            d
+            for d in right_ov_dates
+            if d not in left_ov_dates or right_ov_dates[d] != left_ov_dates[d]
+        )
+    )
     removed_ovs = tuple(sorted(d for d in left_ov_dates if d not in right_ov_dates))
 
     changed_bdays: list[date] = []
     if evaluation_year is not None:
-        year_range = DateRange(date(evaluation_year, 1, 1), date(evaluation_year + 1, 1, 1))
+        year_range = DateRange(
+            date(evaluation_year, 1, 1), date(evaluation_year + 1, 1, 1)
+        )
         for d in year_range.iter_dates():
-            in_left = d >= d_left.valid_from and (d_left.valid_to is None or d <= d_left.valid_to)
-            in_right = d >= d_right.valid_from and (d_right.valid_to is None or d <= d_right.valid_to)
-            if in_left and in_right and d_left.is_business_day(d) != d_right.is_business_day(d):
+            in_left = d >= d_left.valid_from and (
+                d_left.valid_to is None or d <= d_left.valid_to
+            )
+            in_right = d >= d_right.valid_from and (
+                d_right.valid_to is None or d <= d_right.valid_to
+            )
+            if (
+                in_left
+                and in_right
+                and d_left.is_business_day(d) != d_right.is_business_day(d)
+            ):
                 changed_bdays.append(d)
 
     return CalendarVersionDiff(
@@ -725,7 +849,8 @@ def compare_versions(
 
 
 def list_amendments(
-    source: CalendarVersionHistory | Iterable[VersionedCalendarRecord | CalendarVersion],
+    source: CalendarVersionHistory
+    | Iterable[VersionedCalendarRecord | CalendarVersion],
     *,
     since: datetime | UTCTimestamp | str | None = None,
     until: datetime | UTCTimestamp | str | None = None,
@@ -750,7 +875,10 @@ def list_amendments(
             continue
         if effective_range is not None and not effective_range.is_empty():
             last_inc = effective_range.end - timedelta(days=1)
-            if ver.effective_to is not None and ver.effective_to < effective_range.start:
+            if (
+                ver.effective_to is not None
+                and ver.effective_to < effective_range.start
+            ):
                 continue
             if ver.effective_from > last_inc:
                 continue

@@ -11,8 +11,8 @@ def test_exact_library_layout_and_documentation():
 
 
 def test_assays_are_defined_in_their_canonical_modules():
-    import commodex.units as units
-    from commodex.units import advanced
+    import commodex.core.units as units
+    from commodex.core.units import advanced
 
     targets = {
         "CrudeAssay": "assays.energy.petroleum",
@@ -33,7 +33,7 @@ def test_assays_are_defined_in_their_canonical_modules():
         cls = getattr(units, name) if name in units.__all__ else getattr(advanced, name)
         assert cls.__module__ == "commodex.core.units." + module
         assert getattr(importlib.import_module(cls.__module__), name) is cls
-    assert "class CrudeAssay" not in (Path(units.__file__).resolve().parents[1] / "core/units/conversions.py").read_text(encoding="utf-8")
+    assert "class CrudeAssay" not in Path(units.__file__).with_name("conversions.py").read_text(encoding="utf-8")
     for name in units.__all__:
         value = getattr(units, name)
         if isinstance(value, type) and name.endswith("Assay") and name != "HeatContentAssay":
@@ -41,7 +41,7 @@ def test_assays_are_defined_in_their_canonical_modules():
 
 
 def test_conventional_reexports_and_pickle_class_references_work():
-    import commodex.units as units
+    import commodex.core.units as units
     from commodex.core.units.assays.metals.refined_metals import RefinedMetalAssay
     from commodex.core.units.conversions import CrudeAssay
 

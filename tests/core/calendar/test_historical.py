@@ -1,7 +1,8 @@
 """Comprehensive tests for historical and point-in-time calendar arithmetic."""
+
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time
 
 import pytest
 
@@ -26,7 +27,6 @@ from commodex.core.calendar.exceptions import (
 )
 from commodex.core.calendar.historical import (
     HistoricalArithmeticResult,
-    HistoricalCalendar,
 )
 from commodex.core.calendar.registry import CalendarRegistry
 from commodex.core.calendar.sessions import (
@@ -46,8 +46,6 @@ from commodex.core.calendar.types import (
     YearMonth,
 )
 
-
-UTC = timezone.utc
 T0 = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
 DEC_01 = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 DEC_05 = datetime(2026, 12, 5, 18, 0, tzinfo=UTC)
@@ -55,7 +53,9 @@ DEC_10 = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 DEC_12 = datetime(2026, 12, 12, 9, 0, tzinfo=UTC)
 
 
-def _prov(published_at=T0, status=CalendarStatus.CONFIRMED, version="1.0") -> CalendarProvenance:
+def _prov(
+    published_at=T0, status=CalendarStatus.CONFIRMED, version="1.0"
+) -> CalendarProvenance:
     return CalendarProvenance(
         source="Exchange Official Notice",
         source_version=version,
@@ -80,7 +80,9 @@ def _definition(
     return CalendarDefinition(
         calendar_id=calendar_id,
         name=calendar_id,
-        calendar_type=CalendarType.TRADING if session_templates else CalendarType.BUSINESS,
+        calendar_type=CalendarType.TRADING
+        if session_templates
+        else CalendarType.BUSINESS,
         timezone="UTC",
         weekmask=weekmask,
         holiday_rules=holiday_rules,
@@ -177,14 +179,25 @@ def test_scenario_1_historical_weekend_changes():
 
     reg = CalendarRegistry()
     reg.register_calendar(
-        _definition("BUSINESS.AE", version="1.0", weekmask=sun_thu, published_at=datetime(2020, 1, 1, tzinfo=UTC)),
+        _definition(
+            "BUSINESS.AE",
+            version="1.0",
+            weekmask=sun_thu,
+            published_at=datetime(2020, 1, 1, tzinfo=UTC),
+        ),
         calendar_id="BUSINESS.AE",
         version="1.0",
         published_at=datetime(2020, 1, 1, tzinfo=UTC),
         effective_from=date(2020, 1, 1),
     )
     reg.register_calendar(
-        _definition("BUSINESS.AE", version="2.0", weekmask=mon_fri, valid_from=date(2022, 1, 1), published_at=announced),
+        _definition(
+            "BUSINESS.AE",
+            version="2.0",
+            weekmask=mon_fri,
+            valid_from=date(2022, 1, 1),
+            published_at=announced,
+        ),
         calendar_id="BUSINESS.AE",
         version="2.0",
         published_at=announced,
@@ -193,18 +206,42 @@ def test_scenario_1_historical_weekend_changes():
 
     # Before announcement (2021-12-01): 2022-01-02 (Sunday) was still expected to be a business day
     assert bd.add_business_days(
-        date=date(2021, 12, 30), days=1, calendar="BUSINESS.AE", registry=reg, as_of=before_announcement
+        date=date(2021, 12, 30),
+        days=1,
+        calendar="BUSINESS.AE",
+        registry=reg,
+        as_of=before_announcement,
     ) == date(2022, 1, 2)
     # After announcement (2021-12-10): 2021 dates still use Sun-Thu (v1.0), 2022 dates use Mon-Fri (v2.0)!
-    assert bd.is_business_day(date=date(2021, 12, 26), calendar="BUSINESS.AE", registry=reg, as_of=after_announcement) is True
+    assert (
+        bd.is_business_day(
+            date=date(2021, 12, 26),
+            calendar="BUSINESS.AE",
+            registry=reg,
+            as_of=after_announcement,
+        )
+        is True
+    )
     assert bd.add_business_days(
-        date=date(2021, 12, 30), days=1, calendar="BUSINESS.AE", registry=reg, as_of=after_announcement
+        date=date(2021, 12, 30),
+        days=1,
+        calendar="BUSINESS.AE",
+        registry=reg,
+        as_of=after_announcement,
     ) == date(2022, 1, 3)
     assert adj.adjust_date(
-        date=date(2022, 1, 2), algorithm="following", calendar="BUSINESS.AE", registry=reg, as_of=after_announcement
+        date=date(2022, 1, 2),
+        algorithm="following",
+        calendar="BUSINESS.AE",
+        registry=reg,
+        as_of=after_announcement,
     ) == date(2022, 1, 3)
     assert ord_mod.nth_business_day(
-        YearMonth(2022, 1), 1, calendar="BUSINESS.AE", registry=reg, as_of=after_announcement
+        YearMonth(2022, 1),
+        1,
+        calendar="BUSINESS.AE",
+        registry=reg,
+        as_of=after_announcement,
     ) == date(2022, 1, 3)
 
 
@@ -238,34 +275,68 @@ def test_scenario_2_and_3_historical_holiday_amendments_and_newly_announced_clos
     )
 
     # 1. Navigation (add_business_days / next_business_day)
-    assert bd.next_business_day(date=date(2026, 12, 23), calendar=history, as_of=DEC_05) == date(2026, 12, 24)
-    assert bd.next_business_day(date=date(2026, 12, 23), calendar=history, as_of=DEC_12) == date(2026, 12, 28)
+    assert bd.next_business_day(
+        date=date(2026, 12, 23), calendar=history, as_of=DEC_05
+    ) == date(2026, 12, 24)
+    assert bd.next_business_day(
+        date=date(2026, 12, 23), calendar=history, as_of=DEC_12
+    ) == date(2026, 12, 28)
 
     # 2. Adjustment (adjust_date)
-    assert adj.adjust_date(date=date(2026, 12, 24), algorithm="following", calendar=history, as_of=DEC_05) == date(2026, 12, 24)
-    assert adj.adjust_date(date=date(2026, 12, 24), algorithm="following", calendar=history, as_of=DEC_12) == date(2026, 12, 28)
+    assert adj.adjust_date(
+        date=date(2026, 12, 24), algorithm="following", calendar=history, as_of=DEC_05
+    ) == date(2026, 12, 24)
+    assert adj.adjust_date(
+        date=date(2026, 12, 24), algorithm="following", calendar=history, as_of=DEC_12
+    ) == date(2026, 12, 28)
 
     # 3. Range generation (business_date_range)
     span = DateRange(date(2026, 12, 23), date(2026, 12, 29))
     assert bd.business_date_range(span, calendar=history, as_of=DEC_05) == (
-        date(2026, 12, 23), date(2026, 12, 24), date(2026, 12, 28),
+        date(2026, 12, 23),
+        date(2026, 12, 24),
+        date(2026, 12, 28),
     )
     assert bd.business_date_range(span, calendar=history, as_of=DEC_12) == (
-        date(2026, 12, 23), date(2026, 12, 28),
+        date(2026, 12, 23),
+        date(2026, 12, 28),
     )
 
     # 4. Counting & signed distance
-    assert cnt.count_business_days(date(2026, 12, 23), date(2026, 12, 29), calendar=history, as_of=DEC_05) == 3
-    assert cnt.count_business_days(date(2026, 12, 23), date(2026, 12, 29), calendar=history, as_of=DEC_12) == 2
-    assert cnt.business_day_distance(date(2026, 12, 29), date(2026, 12, 23), calendar=history, as_of=DEC_12) == -2
+    assert (
+        cnt.count_business_days(
+            date(2026, 12, 23), date(2026, 12, 29), calendar=history, as_of=DEC_05
+        )
+        == 3
+    )
+    assert (
+        cnt.count_business_days(
+            date(2026, 12, 23), date(2026, 12, 29), calendar=history, as_of=DEC_12
+        )
+        == 2
+    )
+    assert (
+        cnt.business_day_distance(
+            date(2026, 12, 29), date(2026, 12, 23), calendar=history, as_of=DEC_12
+        )
+        == -2
+    )
 
     # 5. Ordinal calculations (last business day / nth business day)
-    assert ord_mod.nth_business_day(YearMonth(2026, 12), 18, calendar=history, as_of=DEC_05) == date(2026, 12, 24)
-    assert ord_mod.nth_business_day(YearMonth(2026, 12), 18, calendar=history, as_of=DEC_12) == date(2026, 12, 28)
+    assert ord_mod.nth_business_day(
+        YearMonth(2026, 12), 18, calendar=history, as_of=DEC_05
+    ) == date(2026, 12, 24)
+    assert ord_mod.nth_business_day(
+        YearMonth(2026, 12), 18, calendar=history, as_of=DEC_12
+    ) == date(2026, 12, 28)
 
     # 6. Recurrence generation
-    sched_05 = rec.generate_business_day_schedule(date(2026, 12, 23), date(2026, 12, 28), calendar=history, as_of=DEC_05)
-    sched_12 = rec.generate_business_day_schedule(date(2026, 12, 23), date(2026, 12, 28), calendar=history, as_of=DEC_12)
+    sched_05 = rec.generate_business_day_schedule(
+        date(2026, 12, 23), date(2026, 12, 28), calendar=history, as_of=DEC_05
+    )
+    sched_12 = rec.generate_business_day_schedule(
+        date(2026, 12, 23), date(2026, 12, 28), calendar=history, as_of=DEC_12
+    )
     assert date(2026, 12, 24) in sched_05
     assert date(2026, 12, 24) not in sched_12
 
@@ -273,7 +344,11 @@ def test_scenario_2_and_3_historical_holiday_amendments_and_newly_announced_clos
 def test_scenario_4_revised_exchange_schedule_preserves_original_and_revised_versions():
     """Scenario 4: Revised exchange schedule preserves both original and revised versions."""
     regular = SessionSchedule(
-        (SessionTemplate("continuous", time(9, 0), time(17, 0), state=SessionState.TRADING),),
+        (
+            SessionTemplate(
+                "continuous", time(9, 0), time(17, 0), state=SessionState.TRADING
+            ),
+        ),
         version="1.0",
         provenance=_prov(published_at=DEC_01, version="1.0"),
     )
@@ -281,33 +356,109 @@ def test_scenario_4_revised_exchange_schedule_preserves_original_and_revised_ver
         calendar_id="TRADING.ICE",
         trade_date=date(2026, 12, 24),
         closed=True,
-        provenance=_prov(published_at=DEC_10, status=CalendarStatus.REVISED, version="1.1"),
+        provenance=_prov(
+            published_at=DEC_10, status=CalendarStatus.REVISED, version="1.1"
+        ),
     )
     v1_cal = SessionCalendar("TRADING.ICE", "UTC", (regular,))
-    v2_cal = SessionCalendar("TRADING.ICE", "UTC", (regular,), overrides=(closure_notice,))
+    v2_cal = SessionCalendar(
+        "TRADING.ICE", "UTC", (regular,), overrides=(closure_notice,)
+    )
 
     reg = CalendarRegistry()
-    reg.register_calendar(v1_cal, calendar_id="TRADING.ICE", version="1.0", published_at=DEC_01)
-    reg.register_calendar(v2_cal, calendar_id="TRADING.ICE", version="1.1", published_at=DEC_10)
+    reg.register_calendar(
+        v1_cal, calendar_id="TRADING.ICE", version="1.0", published_at=DEC_01
+    )
+    reg.register_calendar(
+        v2_cal, calendar_id="TRADING.ICE", version="1.1", published_at=DEC_10
+    )
 
     # Original version remains reproducible both via earlier as_of AND via explicit version='1.0'
-    assert td.is_trading_day(date=date(2026, 12, 24), calendar="TRADING.ICE", registry=reg, as_of=DEC_05) is True
-    assert td.is_trading_day(date=date(2026, 12, 24), calendar="TRADING.ICE", registry=reg, version="1.0", as_of=DEC_12) is True
+    assert (
+        td.is_trading_day(
+            date=date(2026, 12, 24), calendar="TRADING.ICE", registry=reg, as_of=DEC_05
+        )
+        is True
+    )
+    assert (
+        td.is_trading_day(
+            date=date(2026, 12, 24),
+            calendar="TRADING.ICE",
+            registry=reg,
+            version="1.0",
+            as_of=DEC_12,
+        )
+        is True
+    )
     # Revised version applies as of Dec 12
-    assert td.is_trading_day(date=date(2026, 12, 24), calendar="TRADING.ICE", registry=reg, as_of=DEC_12) is False
+    assert (
+        td.is_trading_day(
+            date=date(2026, 12, 24), calendar="TRADING.ICE", registry=reg, as_of=DEC_12
+        )
+        is False
+    )
 
-    assert td.add_trading_days(date=date(2026, 12, 23), days=1, calendar="TRADING.ICE", registry=reg, as_of=DEC_05) == date(2026, 12, 24)
-    assert td.add_trading_days(date=date(2026, 12, 23), days=1, calendar="TRADING.ICE", registry=reg, as_of=DEC_12) == date(2026, 12, 25)
-    assert adj.adjust_trading_date(date=date(2026, 12, 24), algorithm="following", calendar="TRADING.ICE", registry=reg, as_of=DEC_12) == date(2026, 12, 25)
-    assert ord_mod.nth_trading_day(DateRange(date(2026, 12, 23), date(2026, 12, 29)), 2, calendar="TRADING.ICE", registry=reg, as_of=DEC_05) == date(2026, 12, 24)
-    assert ord_mod.nth_trading_day(DateRange(date(2026, 12, 23), date(2026, 12, 29)), 2, calendar="TRADING.ICE", registry=reg, as_of=DEC_12) == date(2026, 12, 25)
+    assert td.add_trading_days(
+        date=date(2026, 12, 23),
+        days=1,
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_05,
+    ) == date(2026, 12, 24)
+    assert td.add_trading_days(
+        date=date(2026, 12, 23),
+        days=1,
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_12,
+    ) == date(2026, 12, 25)
+    assert adj.adjust_trading_date(
+        date=date(2026, 12, 24),
+        algorithm="following",
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_12,
+    ) == date(2026, 12, 25)
+    assert ord_mod.nth_trading_day(
+        DateRange(date(2026, 12, 23), date(2026, 12, 29)),
+        2,
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_05,
+    ) == date(2026, 12, 24)
+    assert ord_mod.nth_trading_day(
+        DateRange(date(2026, 12, 23), date(2026, 12, 29)),
+        2,
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_12,
+    ) == date(2026, 12, 25)
 
     ts = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
-    assert td.trade_date_for_timestamp(ts, calendar="TRADING.ICE", registry=reg, as_of=DEC_05) == date(2026, 12, 24)
-    assert td.trade_date_for_timestamp(ts, calendar="TRADING.ICE", registry=reg, as_of=DEC_12) is None
+    assert td.trade_date_for_timestamp(
+        ts, calendar="TRADING.ICE", registry=reg, as_of=DEC_05
+    ) == date(2026, 12, 24)
+    assert (
+        td.trade_date_for_timestamp(
+            ts, calendar="TRADING.ICE", registry=reg, as_of=DEC_12
+        )
+        is None
+    )
 
-    sched_old = rec.generate_trading_day_schedule(date(2026, 12, 23), date(2026, 12, 25), calendar="TRADING.ICE", registry=reg, as_of=DEC_05)
-    sched_new = rec.generate_trading_day_schedule(date(2026, 12, 23), date(2026, 12, 25), calendar="TRADING.ICE", registry=reg, as_of=DEC_12)
+    sched_old = rec.generate_trading_day_schedule(
+        date(2026, 12, 23),
+        date(2026, 12, 25),
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_05,
+    )
+    sched_new = rec.generate_trading_day_schedule(
+        date(2026, 12, 23),
+        date(2026, 12, 25),
+        calendar="TRADING.ICE",
+        registry=reg,
+        as_of=DEC_12,
+    )
     assert sched_old == (date(2026, 12, 23), date(2026, 12, 24), date(2026, 12, 25))
     assert sched_new == (date(2026, 12, 23), date(2026, 12, 25))
 
@@ -322,44 +473,112 @@ def test_scenario_5_future_unconfirmed_holiday_explicit_projected_status():
         status=CalendarStatus.PROJECTED,
     )
     reg = CalendarRegistry()
-    reg.register_calendar(projected_def, calendar_id="BUSINESS.FUTURE", version="2028-draft", published_at=DEC_01)
+    reg.register_calendar(
+        projected_def,
+        calendar_id="BUSINESS.FUTURE",
+        version="2028-draft",
+        published_at=DEC_01,
+    )
 
     target = date(2028, 1, 3)  # Monday
     # Strict default rejects projected status across every module
     with pytest.raises(UnconfirmedCalendarError):
-        bd.add_business_days(date=target, days=1, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05)
+        bd.add_business_days(
+            date=target, days=1, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05
+        )
     with pytest.raises(UnconfirmedCalendarError):
-        adj.adjust_date(date=target, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05)
+        adj.adjust_date(
+            date=target, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05
+        )
     with pytest.raises(UnconfirmedCalendarError):
-        cnt.count_business_days(target, date(2028, 1, 6), calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05)
+        cnt.count_business_days(
+            target,
+            date(2028, 1, 6),
+            calendar="BUSINESS.FUTURE",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(UnconfirmedCalendarError):
-        ord_mod.nth_business_day(YearMonth(2028, 1), 1, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05)
+        ord_mod.nth_business_day(
+            YearMonth(2028, 1),
+            1,
+            calendar="BUSINESS.FUTURE",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(UnconfirmedCalendarError):
-        rec.generate_business_day_schedule(target, date(2028, 1, 5), calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05)
+        rec.generate_business_day_schedule(
+            target,
+            date(2028, 1, 5),
+            calendar="BUSINESS.FUTURE",
+            registry=reg,
+            as_of=DEC_05,
+        )
 
     # Explicit allow_projected=True succeeds and returns projected metadata envelopes
     nav_res = bd.add_business_days(
-        date=target, days=1, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05, allow_projected=True
+        date=target,
+        days=1,
+        calendar="BUSINESS.FUTURE",
+        registry=reg,
+        as_of=DEC_05,
+        allow_projected=True,
     )
-    assert isinstance(nav_res, HistoricalArithmeticResult) and nav_res.is_projected and nav_res.value == date(2028, 1, 4)
+    assert (
+        isinstance(nav_res, HistoricalArithmeticResult)
+        and nav_res.is_projected
+        and nav_res.value == date(2028, 1, 4)
+    )
 
     adj_res = adj.adjust_date(
-        date=target, algorithm="following", calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05, allow_projected=True
+        date=target,
+        algorithm="following",
+        calendar="BUSINESS.FUTURE",
+        registry=reg,
+        as_of=DEC_05,
+        allow_projected=True,
     )
-    assert isinstance(adj_res, adj.AdjustmentTrace) and adj_res.is_projected and adj_res.value == date(2028, 1, 4)
+    assert (
+        isinstance(adj_res, adj.AdjustmentTrace)
+        and adj_res.is_projected
+        and adj_res.value == date(2028, 1, 4)
+    )
 
     cnt_res = cnt.count_business_days(
-        target, date(2028, 1, 6), calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05, allow_projected=True
+        target,
+        date(2028, 1, 6),
+        calendar="BUSINESS.FUTURE",
+        registry=reg,
+        as_of=DEC_05,
+        allow_projected=True,
     )
-    assert isinstance(cnt_res, cnt.CountResult) and cnt_res.is_projected and cnt_res.value == 2
+    assert (
+        isinstance(cnt_res, cnt.CountResult)
+        and cnt_res.is_projected
+        and cnt_res.value == 2
+    )
 
     ord_res = ord_mod.nth_business_day(
-        YearMonth(2028, 1), 1, calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05, allow_projected=True
+        YearMonth(2028, 1),
+        1,
+        calendar="BUSINESS.FUTURE",
+        registry=reg,
+        as_of=DEC_05,
+        allow_projected=True,
     )
-    assert isinstance(ord_res, ord_mod.OrdinalResult) and ord_res.is_projected and ord_res.value == date(2028, 1, 4)
+    assert (
+        isinstance(ord_res, ord_mod.OrdinalResult)
+        and ord_res.is_projected
+        and ord_res.value == date(2028, 1, 4)
+    )
 
     sched_res = rec.generate_business_day_schedule(
-        target, date(2028, 1, 5), calendar="BUSINESS.FUTURE", registry=reg, as_of=DEC_05, allow_projected=True
+        target,
+        date(2028, 1, 5),
+        calendar="BUSINESS.FUTURE",
+        registry=reg,
+        as_of=DEC_05,
+        allow_projected=True,
     )
     assert isinstance(sched_res, rec.GeneratedSchedule) and sched_res.is_projected
     assert sched_res.adjusted_dates == (date(2028, 1, 4), date(2028, 1, 5))
@@ -369,7 +588,12 @@ def test_scenario_6_missing_historical_data_raises_in_strict_mode():
     """Scenario 6: Missing historical data raises HistoricalDataUnavailableError in strict mode."""
     reg = CalendarRegistry()
     reg.register_calendar(
-        _definition("BUSINESS.LATE", version="1.0", valid_from=date(2026, 6, 1), published_at=DEC_10),
+        _definition(
+            "BUSINESS.LATE",
+            version="1.0",
+            valid_from=date(2026, 6, 1),
+            published_at=DEC_10,
+        ),
         calendar_id="BUSINESS.LATE",
         version="1.0",
         published_at=DEC_10,
@@ -378,19 +602,49 @@ def test_scenario_6_missing_historical_data_raises_in_strict_mode():
 
     # Queried before publication (DEC_05 < DEC_10) -> no silent fallback to current calendar
     with pytest.raises(HistoricalDataUnavailableError):
-        bd.is_business_day(date=date(2026, 12, 15), calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05)
+        bd.is_business_day(
+            date=date(2026, 12, 15),
+            calendar="BUSINESS.LATE",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        adj.adjust_date(date=date(2026, 12, 15), calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05)
+        adj.adjust_date(
+            date=date(2026, 12, 15),
+            calendar="BUSINESS.LATE",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        cnt.count_business_days(date(2026, 12, 15), date(2026, 12, 18), calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05)
+        cnt.count_business_days(
+            date(2026, 12, 15),
+            date(2026, 12, 18),
+            calendar="BUSINESS.LATE",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        ord_mod.nth_business_day(YearMonth(2026, 12), 1, calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05)
+        ord_mod.nth_business_day(
+            YearMonth(2026, 12), 1, calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        rec.generate_business_day_schedule(date(2026, 12, 15), date(2026, 12, 18), calendar="BUSINESS.LATE", registry=reg, as_of=DEC_05)
+        rec.generate_business_day_schedule(
+            date(2026, 12, 15),
+            date(2026, 12, 18),
+            calendar="BUSINESS.LATE",
+            registry=reg,
+            as_of=DEC_05,
+        )
 
     # Queried before effective_from (2026-03-02 < 2026-06-01) even after publication
     with pytest.raises(HistoricalDataUnavailableError):
-        bd.add_business_days(date=date(2026, 3, 2), days=1, calendar="BUSINESS.LATE", registry=reg, as_of=DEC_12)
+        bd.add_business_days(
+            date=date(2026, 3, 2),
+            days=1,
+            calendar="BUSINESS.LATE",
+            registry=reg,
+            as_of=DEC_12,
+        )
 
 
 def test_scenario_7_calendar_amendment_during_offset_evaluates_each_date():
@@ -400,24 +654,39 @@ def test_scenario_7_calendar_amendment_during_offset_evaluates_each_date():
     v1 = _definition(
         "BUSINESS.CROSS",
         version="1.0",
-        overrides=(CalendarOverride(date(2027, 1, 28), "Jan v1 closure", published_at=UTCTimestamp(DEC_01)),),
+        overrides=(
+            CalendarOverride(
+                date(2027, 1, 28), "Jan v1 closure", published_at=UTCTimestamp(DEC_01)
+            ),
+        ),
         valid_from=date(2027, 1, 1),
         published_at=DEC_01,
     )
     v2 = _definition(
         "BUSINESS.CROSS",
         version="2.0",
-        overrides=(CalendarOverride(date(2027, 2, 2), "Feb v2 closure", published_at=UTCTimestamp(DEC_01)),),
+        overrides=(
+            CalendarOverride(
+                date(2027, 2, 2), "Feb v2 closure", published_at=UTCTimestamp(DEC_01)
+            ),
+        ),
         valid_from=date(2027, 2, 1),
         published_at=DEC_01,
     )
     reg = CalendarRegistry()
     reg.register_calendar(
-        v1, calendar_id="BUSINESS.CROSS", version="1.0", published_at=DEC_01,
-        effective_from=date(2027, 1, 1), effective_to=date(2027, 2, 1),
+        v1,
+        calendar_id="BUSINESS.CROSS",
+        version="1.0",
+        published_at=DEC_01,
+        effective_from=date(2027, 1, 1),
+        effective_to=date(2027, 2, 1),
     )
     reg.register_calendar(
-        v2, calendar_id="BUSINESS.CROSS", version="2.0", published_at=DEC_01,
+        v2,
+        calendar_id="BUSINESS.CROSS",
+        version="2.0",
+        published_at=DEC_01,
         effective_from=date(2027, 2, 1),
     )
 
@@ -438,13 +707,20 @@ def test_scenario_7_calendar_amendment_during_offset_evaluates_each_date():
         return_result=True,
     )
     assert res.value == date(2027, 2, 4)
-    assert res.calendar_versions == (("BUSINESS.CROSS", "1.0"), ("BUSINESS.CROSS", "2.0"))
+    assert res.calendar_versions == (
+        ("BUSINESS.CROSS", "1.0"),
+        ("BUSINESS.CROSS", "2.0"),
+    )
 
     # Same verification via CalendarVersionHistory!
     v1_bounded = _definition(
         "BUSINESS.CROSS",
         version="1.0",
-        overrides=(CalendarOverride(date(2027, 1, 28), "Jan v1 closure", published_at=UTCTimestamp(DEC_01)),),
+        overrides=(
+            CalendarOverride(
+                date(2027, 1, 28), "Jan v1 closure", published_at=UTCTimestamp(DEC_01)
+            ),
+        ),
         valid_from=date(2027, 1, 1),
         valid_to=date(2027, 1, 31),
         published_at=DEC_01,
@@ -452,28 +728,53 @@ def test_scenario_7_calendar_amendment_during_offset_evaluates_each_date():
     history = (
         cver.CalendarVersionHistory("BUSINESS.CROSS")
         .append_version(v1_bounded, recorded_at=DEC_01, published_at=DEC_01)
-        .append_version(v2, recorded_at=DEC_01, published_at=DEC_01, supersede_prior=False)
+        .append_version(
+            v2, recorded_at=DEC_01, published_at=DEC_01, supersede_prior=False
+        )
     )
     hist_res = bd.add_business_days(
-        date=date(2027, 1, 27), days=4, calendar=history, as_of=DEC_05, return_result=True
+        date=date(2027, 1, 27),
+        days=4,
+        calendar=history,
+        as_of=DEC_05,
+        return_result=True,
     )
     assert hist_res.value == date(2027, 2, 4)
-    assert hist_res.calendar_versions == (("BUSINESS.CROSS", "1.0"), ("BUSINESS.CROSS", "2.0"))
+    assert hist_res.calendar_versions == (
+        ("BUSINESS.CROSS", "1.0"),
+        ("BUSINESS.CROSS", "2.0"),
+    )
 
     # Count & schedule across the boundary record both versions
     cnt_res = cnt.count_business_days(
-        date(2027, 1, 27), date(2027, 2, 5), calendar="BUSINESS.CROSS", registry=reg, as_of=DEC_05, return_result=True
+        date(2027, 1, 27),
+        date(2027, 2, 5),
+        calendar="BUSINESS.CROSS",
+        registry=reg,
+        as_of=DEC_05,
+        return_result=True,
     )
     # Eligible in [Jan 27, Feb 5): Jan 27, Jan 29, Feb 1, Feb 3, Feb 4 -> 5 days
     assert cnt_res.value == 5
-    assert cnt_res.calendar_versions == (("BUSINESS.CROSS", "1.0"), ("BUSINESS.CROSS", "2.0"))
+    assert cnt_res.calendar_versions == (
+        ("BUSINESS.CROSS", "1.0"),
+        ("BUSINESS.CROSS", "2.0"),
+    )
 
     sched = rec.generate_business_day_schedule(
-        date(2027, 1, 27), date(2027, 2, 4),
-        calendar="BUSINESS.CROSS", registry=reg, as_of=DEC_05, return_metadata=True,
+        date(2027, 1, 27),
+        date(2027, 2, 4),
+        calendar="BUSINESS.CROSS",
+        registry=reg,
+        as_of=DEC_05,
+        return_metadata=True,
     )
     assert sched.adjusted_dates == (
-        date(2027, 1, 27), date(2027, 1, 29), date(2027, 2, 1), date(2027, 2, 3), date(2027, 2, 4),
+        date(2027, 1, 27),
+        date(2027, 1, 29),
+        date(2027, 2, 1),
+        date(2027, 2, 3),
+        date(2027, 2, 4),
     )
     assert {d.calendar_version for d in sched.dates} == {"1.0", "2.0"}
 
@@ -482,33 +783,61 @@ def test_scenario_8_cached_historical_calculation_never_substitutes_current_data
     """Scenario 8: ScheduleCache strictly isolates historical as_of cutoffs from current calendar data."""
     reg = CalendarRegistry()
     reg.register_calendar(
-        _definition("BUSINESS.CACHE", version="1.0", valid_from=date(2026, 1, 1), published_at=DEC_01),
-        calendar_id="BUSINESS.CACHE", version="1.0", published_at=DEC_01,
-        effective_from=date(2026, 1, 1), effective_to=date(2027, 2, 1),
+        _definition(
+            "BUSINESS.CACHE",
+            version="1.0",
+            valid_from=date(2026, 1, 1),
+            published_at=DEC_01,
+        ),
+        calendar_id="BUSINESS.CACHE",
+        version="1.0",
+        published_at=DEC_01,
+        effective_from=date(2026, 1, 1),
+        effective_to=date(2027, 2, 1),
     )
     reg.register_calendar(
         _definition(
             "BUSINESS.CACHE",
             version="2.0",
-            overrides=(CalendarOverride(date(2027, 2, 2), "Feb closure", published_at=UTCTimestamp(DEC_10)),),
+            overrides=(
+                CalendarOverride(
+                    date(2027, 2, 2), "Feb closure", published_at=UTCTimestamp(DEC_10)
+                ),
+            ),
             valid_from=date(2027, 2, 1),
             published_at=DEC_01,
         ),
-        calendar_id="BUSINESS.CACHE", version="2.0", published_at=DEC_01,
+        calendar_id="BUSINESS.CACHE",
+        version="2.0",
+        published_at=DEC_01,
         effective_from=date(2027, 2, 1),
     )
 
     with ccache.ScheduleCache() as cache:
         # Warm cache with current calendar data (as_of=None) and later cutoff (DEC_12)
         idx_current = ccache.get_cached_business_day_index(
-            "BUSINESS.CACHE", date(2027, 2, 1), date(2027, 2, 6), cache=cache, registry=reg
+            "BUSINESS.CACHE",
+            date(2027, 2, 1),
+            date(2027, 2, 6),
+            cache=cache,
+            registry=reg,
         )
         idx_dec12 = ccache.get_cached_business_day_index(
-            "BUSINESS.CACHE", date(2027, 2, 1), date(2027, 2, 6), cache=cache, registry=reg, as_of=DEC_12
+            "BUSINESS.CACHE",
+            date(2027, 2, 1),
+            date(2027, 2, 6),
+            cache=cache,
+            registry=reg,
+            as_of=DEC_12,
         )
         # Now query earlier historical cutoff DEC_05 — must NOT reuse current or DEC_12 cached data!
         idx_dec05 = ccache.get_cached_business_day_index(
-            "BUSINESS.CACHE", date(2027, 2, 1), date(2027, 2, 6), cache=cache, registry=reg, as_of=DEC_05
+            "BUSINESS.CACHE",
+            date(2027, 2, 1),
+            date(2027, 2, 6),
+            cache=cache,
+            registry=reg,
+            as_of=DEC_05,
         )
         assert not idx_current.contains(date(2027, 2, 2))
         assert not idx_dec12.contains(date(2027, 2, 2))
@@ -520,10 +849,15 @@ def test_scenario_8_cached_historical_calculation_never_substitutes_current_data
             "BUSINESS.CACHE", rule, date(2027, 1, 29), cache=cache, registry=reg
         )
         rule_dec05 = ccache.get_cached_date_rule(
-            "BUSINESS.CACHE", rule, date(2027, 1, 29), cache=cache, registry=reg, as_of=DEC_05
+            "BUSINESS.CACHE",
+            rule,
+            date(2027, 1, 29),
+            cache=cache,
+            registry=reg,
+            as_of=DEC_05,
         )
         assert rule_current == date(2027, 2, 4)  # Feb 2 closed in current data
-        assert rule_dec05 == date(2027, 2, 3)    # Feb 2 open as of DEC_05
+        assert rule_dec05 == date(2027, 2, 3)  # Feb 2 open as of DEC_05
 
 
 def test_scenario_9_unknown_publication_timestamp_explicit_policy():
@@ -539,19 +873,48 @@ def test_scenario_9_unknown_publication_timestamp_explicit_policy():
     target = date(2026, 12, 21)
     # Default unknown_publication='raise' rejects undated historical sources
     with pytest.raises(HistoricalDataUnavailableError):
-        bd.add_business_days(date=target, days=2, calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05)
+        bd.add_business_days(
+            date=target, days=2, calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        adj.adjust_date(date=date(2026, 12, 20), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05)
+        adj.adjust_date(
+            date=date(2026, 12, 20),
+            calendar="BUSINESS.UNPUB",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        cnt.count_business_days(target, date(2026, 12, 24), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05)
+        cnt.count_business_days(
+            target,
+            date(2026, 12, 24),
+            calendar="BUSINESS.UNPUB",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        ord_mod.nth_business_day(YearMonth(2026, 12), 1, calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05)
+        ord_mod.nth_business_day(
+            YearMonth(2026, 12),
+            1,
+            calendar="BUSINESS.UNPUB",
+            registry=reg,
+            as_of=DEC_05,
+        )
     with pytest.raises(HistoricalDataUnavailableError):
-        rec.generate_business_day_schedule(target, date(2026, 12, 23), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05)
+        rec.generate_business_day_schedule(
+            target,
+            date(2026, 12, 23),
+            calendar="BUSINESS.UNPUB",
+            registry=reg,
+            as_of=DEC_05,
+        )
 
     # Explicit unknown_publication='include_unpublished' includes and emits warning metadata
     nav_res = bd.add_business_days(
-        date=target, days=2, calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05,
+        date=target,
+        days=2,
+        calendar="BUSINESS.UNPUB",
+        registry=reg,
+        as_of=DEC_05,
         unknown_publication="include_unpublished",
     )
     assert isinstance(nav_res, HistoricalArithmeticResult)
@@ -560,30 +923,53 @@ def test_scenario_9_unknown_publication_timestamp_explicit_policy():
     assert any("Unknown publication timestamp" in w for w in nav_res.warnings)
 
     adj_res = adj.adjust_date(
-        date=date(2026, 12, 20), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05,
+        date=date(2026, 12, 20),
+        calendar="BUSINESS.UNPUB",
+        registry=reg,
+        as_of=DEC_05,
         unknown_publication="include_unpublished",
     )
-    assert isinstance(adj_res, adj.AdjustmentTrace) and adj_res.value == date(2026, 12, 21)
+    assert isinstance(adj_res, adj.AdjustmentTrace) and adj_res.value == date(
+        2026, 12, 21
+    )
     assert any("Unknown publication timestamp" in w for w in adj_res.warnings)
 
     cnt_res = cnt.count_business_days(
-        target, date(2026, 12, 24), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05,
+        target,
+        date(2026, 12, 24),
+        calendar="BUSINESS.UNPUB",
+        registry=reg,
+        as_of=DEC_05,
         unknown_publication="include_unpublished",
     )
     assert isinstance(cnt_res, cnt.CountResult) and cnt_res.value == 3
     assert any("Unknown publication timestamp" in w for w in cnt_res.warnings)
 
     ord_res = ord_mod.nth_business_day(
-        YearMonth(2026, 12), 1, calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05,
+        YearMonth(2026, 12),
+        1,
+        calendar="BUSINESS.UNPUB",
+        registry=reg,
+        as_of=DEC_05,
         unknown_publication="include_unpublished",
     )
-    assert isinstance(ord_res, ord_mod.OrdinalResult) and ord_res.value == date(2026, 12, 1)
+    assert isinstance(ord_res, ord_mod.OrdinalResult) and ord_res.value == date(
+        2026, 12, 1
+    )
     assert any("Unknown publication timestamp" in w for w in ord_res.warnings)
 
     sched_res = rec.generate_business_day_schedule(
-        target, date(2026, 12, 23), calendar="BUSINESS.UNPUB", registry=reg, as_of=DEC_05,
+        target,
+        date(2026, 12, 23),
+        calendar="BUSINESS.UNPUB",
+        registry=reg,
+        as_of=DEC_05,
         unknown_publication="include_unpublished",
     )
     assert isinstance(sched_res, rec.GeneratedSchedule)
-    assert sched_res.adjusted_dates == (date(2026, 12, 21), date(2026, 12, 22), date(2026, 12, 23))
+    assert sched_res.adjusted_dates == (
+        date(2026, 12, 21),
+        date(2026, 12, 22),
+        date(2026, 12, 23),
+    )
     assert any("Unknown publication timestamp" in w for w in sched_res.warnings)

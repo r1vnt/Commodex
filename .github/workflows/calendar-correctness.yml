@@ -16,9 +16,15 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install ".[dev]"
       - run: python -m pip check
+      - name: Validate bundled reference inventory and generate support report
+        run: |
+          python scripts/calendar/validate_reference_data.py
+          python scripts/calendar/generate_coverage_report.py
       - run: python -B -m pytest -q tests/core/calendar tests/core/units/test_calendar_integration.py tests/core/units/test_physical_delivery.py --test-order-seed=2027 --junitxml=artifacts/calendar-correctness.xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: calendar-correctness-${{ matrix.os }}
-          path: artifacts/calendar-correctness.xml
+          path: |
+            artifacts/calendar-correctness.xml
+            artifacts/calendar-reference/coverage.json

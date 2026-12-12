@@ -67,6 +67,10 @@ def run():
     assert restored.due_date == date(2027, 2, 2)
     assert restored.as_of == restored.recorded_as_of == payment_cutoff
     assert restored.provenance
+    provider_registry = cal.CalendarRegistry()
+    provider_registry.register_provider(cal.InMemoryCalendarProvider((bank,)))
+    custom = provider_registry.resolve(bank.calendar_id, start=date(2027, 1, 4), end=date(2027, 1, 8), as_of=payment_cutoff)
+    assert custom.is_business_day(date(2027, 1, 4))
 
 if __name__ == '__main__':
     run()

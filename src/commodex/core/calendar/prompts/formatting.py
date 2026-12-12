@@ -1,4 +1,5 @@
 """Canonical formatting and normalisation for commodity tenors and prompt codes."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -6,7 +7,6 @@ from typing import Any
 
 from ..constants import MONTH_ABBREVIATIONS
 from ..exceptions import InvalidPromptCodeError
-from ..types import DateRange, YearMonth, YearQuarter, YearSeason
 from ..tenors import (
     BimonthlyTenor,
     CalendarYear,
@@ -20,8 +20,8 @@ from ..tenors import (
     FortnightlyTenor,
     FourMonthlyTenor,
     GasYear,
-    ISOWeek,
     IntradayTenor,
+    ISOWeek,
     MarketingYear,
     MultiYear,
     PromptDateTenor,
@@ -32,7 +32,7 @@ from ..tenors import (
     WeekendTenor,
     YearHalf,
 )
-from .month_codes import FuturesMonthCode
+from ..types import DateRange, YearMonth, YearQuarter, YearSeason
 from .profiles import PromptNotationProfile, get_notation_profile
 
 
@@ -56,7 +56,11 @@ def format_prompt_code(
             return f"{tenor.year % 100:02d}{tenor.month:02d}"
         if fmt == "month_name":
             return f"{MONTH_ABBREVIATIONS[tenor.month]}{tenor.year % 100:02d}"
-        digits = 4 if (4 in prof.allowed_year_lengths and year_digits == 4) else (2 if 2 in prof.allowed_year_lengths else 1)
+        digits = (
+            4
+            if (4 in prof.allowed_year_lengths and year_digits == 4)
+            else (2 if 2 in prof.allowed_year_lengths else 1)
+        )
         return tenor.code(year_digits=digits)
 
     if isinstance(tenor, YearQuarter):
@@ -87,12 +91,24 @@ def format_prompt_code(
         return f"{tenor.year:04d}-W{tenor.week:02d}"
 
     if isinstance(tenor, Season):
-        prefix = "SUM" if "SUMMER" in tenor.season else "WIN" if "WINTER" in tenor.season else tenor.season[:3].upper()
+        prefix = (
+            "SUM"
+            if "SUMMER" in tenor.season
+            else "WIN"
+            if "WINTER" in tenor.season
+            else tenor.season[:3].upper()
+        )
         suf = f"{tenor.year:04d}" if year_digits == 4 else f"{tenor.year % 100:02d}"
         return f"{prefix}{suf}"
 
     if isinstance(tenor, YearSeason):
-        prefix = "SUM" if "SUMMER" in tenor.season.upper() else "WIN" if "WINTER" in tenor.season.upper() else tenor.season[:3].upper()
+        prefix = (
+            "SUM"
+            if "SUMMER" in tenor.season.upper()
+            else "WIN"
+            if "WINTER" in tenor.season.upper()
+            else tenor.season[:3].upper()
+        )
         suf = f"{tenor.year:04d}" if year_digits == 4 else f"{tenor.year % 100:02d}"
         return f"{prefix}{suf}"
 
@@ -101,7 +117,9 @@ def format_prompt_code(
             return f"GY{tenor.year % 100:02d}"
         return f"GY{tenor.year:04d}/{(tenor.year + 1) % 100:02d}"
 
-    if isinstance(tenor, (CropYear, MarketingYear, FinancialYear, ComplianceYear, WaterYear)):
+    if isinstance(
+        tenor, (CropYear, MarketingYear, FinancialYear, ComplianceYear, WaterYear)
+    ):
         prefix = {
             CropYear: "CROP",
             MarketingYear: "MY",
@@ -123,13 +141,19 @@ def format_prompt_code(
         return tenor.isoformat()
 
     if isinstance(tenor, PromptDateTenor):
-        return tenor.rolling_code if (tenor.is_rolling and tenor.rolling_code) else tenor.prompt_date.isoformat()
+        return (
+            tenor.rolling_code
+            if (tenor.is_rolling and tenor.rolling_code)
+            else tenor.prompt_date.isoformat()
+        )
 
     if isinstance(tenor, WeekendTenor):
         return f"WE {tenor.start_date.isoformat()}"
 
     if isinstance(tenor, FortnightlyTenor):
-        return f"{tenor.start_date.isoformat()}/{(tenor.to_date_range().end).isoformat()}"
+        return (
+            f"{tenor.start_date.isoformat()}/{(tenor.to_date_range().end).isoformat()}"
+        )
 
     if isinstance(tenor, CustomTenor):
         return f"{tenor.start.isoformat()}/{tenor.end.isoformat()}"
@@ -161,7 +185,9 @@ def format_prompt_code(
     if isinstance(tenor, EventLinkedTenor):
         return tenor.event_id
 
-    raise InvalidPromptCodeError(f"Cannot format object of type {type(tenor).__name__} as a prompt code.")
+    raise InvalidPromptCodeError(
+        f"Cannot format object of type {type(tenor).__name__} as a prompt code."
+    )
 
 
 def normalise_prompt_code(
@@ -175,8 +201,13 @@ def normalise_prompt_code(
 ) -> str:
     """Parse ``text`` and re-emit its canonical formatted representation."""
     from .parsing import parse_prompt_code
-    tenor = parse_prompt_code(text, profile=profile, context=context, reference_date=reference_date)
-    return format_prompt_code(tenor, profile=profile, style=style, year_digits=year_digits)
+
+    tenor = parse_prompt_code(
+        text, profile=profile, context=context, reference_date=reference_date
+    )
+    return format_prompt_code(
+        tenor, profile=profile, style=style, year_digits=year_digits
+    )
 
 
 __all__ = (

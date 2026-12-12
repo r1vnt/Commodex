@@ -1,8 +1,9 @@
 """Bidirectional standard futures delivery month-code infrastructure (F..Z)."""
+
 from __future__ import annotations
 
-from datetime import date, datetime
 import re
+from datetime import date, datetime
 from typing import Any
 
 from ..constants import (
@@ -16,10 +17,15 @@ from ..exceptions import InvalidMonthCodeError
 from ..types import YearMonth
 from .enums import FuturesMonthCode
 
-
-_FULL_NAME_TO_MONTH: dict[str, int] = {name.lower(): num for num, name in MONTH_NAMES.items()}
-_ABBR_TO_MONTH: dict[str, int] = {abbr.lower(): num for num, abbr in MONTH_ABBREVIATIONS.items()}
-_FUTURES_CODE_YEAR_RE = re.compile(r"^\s*([FGHJKMNQUVXZfghjkmnquvxz])(?:(\d{1,4}))?\s*$")
+_FULL_NAME_TO_MONTH: dict[str, int] = {
+    name.lower(): num for num, name in MONTH_NAMES.items()
+}
+_ABBR_TO_MONTH: dict[str, int] = {
+    abbr.lower(): num for num, abbr in MONTH_ABBREVIATIONS.items()
+}
+_FUTURES_CODE_YEAR_RE = re.compile(
+    r"^\s*([FGHJKMNQUVXZfghjkmnquvxz])(?:(\d{1,4}))?\s*$"
+)
 _ISO_YM_RE = re.compile(r"^\s*(\d{4})-(\d{2})\s*$")
 
 
@@ -32,10 +38,16 @@ def is_valid_month_code(value: Any, *, case_sensitive: bool = False) -> bool:
     token = value.strip()
     if len(token) != 1:
         return False
-    return (token in FUTURES_CODE_TO_MONTH) if case_sensitive else (token.upper() in FUTURES_CODE_TO_MONTH)
+    return (
+        (token in FUTURES_CODE_TO_MONTH)
+        if case_sensitive
+        else (token.upper() in FUTURES_CODE_TO_MONTH)
+    )
 
 
-def validate_month_code(value: Any, *, case_sensitive: bool = False) -> FuturesMonthCode:
+def validate_month_code(
+    value: Any, *, case_sensitive: bool = False
+) -> FuturesMonthCode:
     """Validate and return canonical :class:`FuturesMonthCode`, raising :class:`InvalidMonthCodeError`."""
     if isinstance(value, FuturesMonthCode):
         return value
@@ -58,7 +70,9 @@ def _extract_month(value: Any, *, case_sensitive: bool = False) -> int:
     if type(value) is date:
         return value.month
     if type(value) is datetime:
-        raise InvalidMonthCodeError("Exact datetime.date is required for month extraction, not datetime.")
+        raise InvalidMonthCodeError(
+            "Exact datetime.date is required for month extraction, not datetime."
+        )
     if type(value) is int:
         if 1 <= value <= 12:
             return value
@@ -66,7 +80,9 @@ def _extract_month(value: Any, *, case_sensitive: bool = False) -> int:
     if type(value) is bool:
         raise InvalidMonthCodeError("Boolean values are not valid month numbers.")
     if type(value) is not str:
-        raise InvalidMonthCodeError(f"Unsupported month representation {type(value).__name__}.")
+        raise InvalidMonthCodeError(
+            f"Unsupported month representation {type(value).__name__}."
+        )
     raw = value.strip()
     if not raw:
         raise InvalidMonthCodeError("Month string cannot be empty.")
@@ -88,7 +104,9 @@ def _extract_month(value: Any, *, case_sensitive: bool = False) -> int:
     if len(raw) == 1:
         if key in FUTURES_CODE_TO_MONTH:
             return FUTURES_CODE_TO_MONTH[key]
-        raise InvalidMonthCodeError(f"Unknown or ambiguous single-letter month token {value!r}.")
+        raise InvalidMonthCodeError(
+            f"Unknown or ambiguous single-letter month token {value!r}."
+        )
 
     low = raw.lower()
     if low in _FULL_NAME_TO_MONTH:
@@ -97,8 +115,13 @@ def _extract_month(value: Any, *, case_sensitive: bool = False) -> int:
         return _FULL_NAME_TO_MONTH[low]
     if low in _ABBR_TO_MONTH:
         m = _ABBR_TO_MONTH[low]
-        if case_sensitive and raw not in {MONTH_ABBREVIATIONS[m], MONTH_ABBREVIATIONS[m].upper()}:
-            raise InvalidMonthCodeError(f"Case mismatch for abbreviated month {value!r}.")
+        if case_sensitive and raw not in {
+            MONTH_ABBREVIATIONS[m],
+            MONTH_ABBREVIATIONS[m].upper(),
+        }:
+            raise InvalidMonthCodeError(
+                f"Case mismatch for abbreviated month {value!r}."
+            )
         return m
     raise InvalidMonthCodeError(f"Invalid or ambiguous month representation {value!r}.")
 
@@ -114,7 +137,9 @@ def decode_month(code: Any, *, case_sensitive: bool = False) -> int:
     return encode_month(code, case_sensitive=case_sensitive).month_number
 
 
-def month_code_to_number(code: str | FuturesMonthCode, *, case_sensitive: bool = False) -> int:
+def month_code_to_number(
+    code: str | FuturesMonthCode, *, case_sensitive: bool = False
+) -> int:
     return validate_month_code(code, case_sensitive=case_sensitive).month_number
 
 
@@ -136,13 +161,20 @@ def month_name_to_code(name: str, *, case_sensitive: bool = False) -> FuturesMon
         return FuturesMonthCode.from_month(num)
     if low in _ABBR_TO_MONTH:
         num = _ABBR_TO_MONTH[low]
-        if case_sensitive and raw not in {MONTH_ABBREVIATIONS[num], MONTH_ABBREVIATIONS[num].upper()}:
-            raise InvalidMonthCodeError(f"Case mismatch for month abbreviation {name!r}.")
+        if case_sensitive and raw not in {
+            MONTH_ABBREVIATIONS[num],
+            MONTH_ABBREVIATIONS[num].upper(),
+        }:
+            raise InvalidMonthCodeError(
+                f"Case mismatch for month abbreviation {name!r}."
+            )
         return FuturesMonthCode.from_month(num)
     raise InvalidMonthCodeError(f"Invalid or ambiguous month name {name!r}.")
 
 
-def month_code_to_name(code: str | FuturesMonthCode, *, abbreviated: bool = False, uppercase: bool = False) -> str:
+def month_code_to_name(
+    code: str | FuturesMonthCode, *, abbreviated: bool = False, uppercase: bool = False
+) -> str:
     mc = validate_month_code(code)
     out = mc.short_name if abbreviated else mc.full_name
     return out.upper() if uppercase else out
@@ -153,7 +185,9 @@ def normalise_month_code(value: Any, *, case_sensitive: bool = False) -> str:
     return encode_month(value, case_sensitive=case_sensitive).value
 
 
-def _parse_optional_year_month(value: Any) -> tuple[FuturesMonthCode, int | None, int | None, str]:
+def _parse_optional_year_month(
+    value: Any,
+) -> tuple[FuturesMonthCode, int | None, int | None, str]:
     """Return ``(FuturesMonthCode, resolved_year_or_None, year_digits_or_None, kind)``."""
     if isinstance(value, YearMonth):
         return value.month_code, value.year, 4, "year_month"
@@ -186,7 +220,9 @@ def _parse_optional_year_month(value: Any) -> tuple[FuturesMonthCode, int | None
     raise InvalidMonthCodeError(f"Unsupported month-code input {value!r}.")
 
 
-def offset_month_code(value: Any, months: int, *, year: int | None = None) -> str | YearMonth | FuturesMonthCode:
+def offset_month_code(
+    value: Any, months: int, *, year: int | None = None
+) -> str | YearMonth | FuturesMonthCode:
     """Offset a month code by ``months``, retaining and rolling calendar year information.
 
     Examples:
@@ -200,7 +236,9 @@ def offset_month_code(value: Any, months: int, *, year: int | None = None) -> st
     mc, parsed_y, digits, kind = _parse_optional_year_month(value)
     if year is not None:
         if type(year) is not int or not 1 <= year <= 9999:
-            raise InvalidMonthCodeError(f"Explicit year must lie in 1..9999, got {year!r}.")
+            raise InvalidMonthCodeError(
+                f"Explicit year must lie in 1..9999, got {year!r}."
+            )
         effective_y = year
         digits = 4 if digits is None else digits
         if kind == "bare":
@@ -232,24 +270,31 @@ def offset_month_code(value: Any, months: int, *, year: int | None = None) -> st
     return FuturesMonthCode.from_month(zero_m + 1)
 
 
-def next_month_code(value: Any, *, year: int | None = None) -> str | YearMonth | FuturesMonthCode:
+def next_month_code(
+    value: Any, *, year: int | None = None
+) -> str | YearMonth | FuturesMonthCode:
     return offset_month_code(value, 1, year=year)
 
 
-def previous_month_code(value: Any, *, year: int | None = None) -> str | YearMonth | FuturesMonthCode:
+def previous_month_code(
+    value: Any, *, year: int | None = None
+) -> str | YearMonth | FuturesMonthCode:
     return offset_month_code(value, -1, year=year)
 
 
 def compare_month_codes(lhs: Any, rhs: Any) -> int:
     """Compare two month codes chronologically (with year if present) or within annual cycle."""
-    lm, ly, ld, lk = _parse_optional_year_month(lhs)
-    rm, ry, rd, rk = _parse_optional_year_month(rhs)
+    lm, ly, _ld, lk = _parse_optional_year_month(lhs)
+    rm, ry, _rd, rk = _parse_optional_year_month(rhs)
     if (ly is not None) != (ry is not None):
-        raise InvalidMonthCodeError("Cannot compare year-qualified month code against bare month code.")
+        raise InvalidMonthCodeError(
+            "Cannot compare year-qualified month code against bare month code."
+        )
     if ly is not None and ry is not None:
-        if lk in {"code_1d", "code_2d"} or rk in {"code_1d", "code_2d"}:
-            if lk != rk:
-                raise InvalidMonthCodeError("Cannot compare month codes of different abbreviated year precision.")
+        if (lk in {"code_1d", "code_2d"} or rk in {"code_1d", "code_2d"}) and lk != rk:
+            raise InvalidMonthCodeError(
+                "Cannot compare month codes of different abbreviated year precision."
+            )
         a = (ly, lm.month_number)
         b = (ry, rm.month_number)
     else:
@@ -258,26 +303,36 @@ def compare_month_codes(lhs: Any, rhs: Any) -> int:
     return -1 if a < b else (1 if a > b else 0)
 
 
-def month_codes_between(start: Any, end: Any, *, inclusive_end: bool = True) -> tuple[Any, ...]:
+def month_codes_between(
+    start: Any, end: Any, *, inclusive_end: bool = True
+) -> tuple[Any, ...]:
     """Enumerate consecutive month codes from ``start`` to ``end``."""
-    lm, ly, ld, lk = _parse_optional_year_month(start)
-    rm, ry, rd, rk = _parse_optional_year_month(end)
+    lm, ly, _ld, lk = _parse_optional_year_month(start)
+    rm, ry, _rd, rk = _parse_optional_year_month(end)
     if ly is None or ry is None:
         # Bare cycle within one year (if end < start, wraps cleanly only if allowed? No: within 1..12)
         if ly is not None or ry is not None:
-            raise InvalidMonthCodeError("month_codes_between requires both bounds to share year precision.")
+            raise InvalidMonthCodeError(
+                "month_codes_between requires both bounds to share year precision."
+            )
         s_m, e_m = lm.month_number, rm.month_number
         if e_m < s_m:
-            raise InvalidMonthCodeError("Bare month_codes_between requires start <= end.")
+            raise InvalidMonthCodeError(
+                "Bare month_codes_between requires start <= end."
+            )
         stop = e_m + (1 if inclusive_end else 0)
         return tuple(FuturesMonthCode.from_month(m) for m in range(s_m, stop))
 
     if lk in {"code_1d", "code_2d"} or rk in {"code_1d", "code_2d"}:
         if lk != rk:
-            raise InvalidMonthCodeError("month_codes_between requires matching year precision.")
+            raise InvalidMonthCodeError(
+                "month_codes_between requires matching year precision."
+            )
         if lk == "code_2d" and ry < ly and (ly - ry) > 50:
             # Cross-century e.g. Z99 -> F00 vs reversed
-            raise InvalidMonthCodeError("Reversed or cross-century 2-digit bounds require 4-digit years.")
+            raise InvalidMonthCodeError(
+                "Reversed or cross-century 2-digit bounds require 4-digit years."
+            )
     start_idx = ly * 12 + (lm.month_number - 1)
     end_idx = ry * 12 + (rm.month_number - 1)
     if end_idx < start_idx:
@@ -286,13 +341,17 @@ def month_codes_between(start: Any, end: Any, *, inclusive_end: bool = True) -> 
     return tuple(offset_month_code(start, i) for i in range(step_count))
 
 
-def generate_month_codes(start: Any, count: int, *, year: int | None = None, step_months: int = 1) -> tuple[Any, ...]:
+def generate_month_codes(
+    start: Any, count: int, *, year: int | None = None, step_months: int = 1
+) -> tuple[Any, ...]:
     """Generate ``count`` consecutive futures month codes starting at ``start``."""
     if type(count) is not int or count < 0:
         raise InvalidMonthCodeError("count must be a non-negative integer.")
     if type(step_months) is not int or step_months == 0:
         raise InvalidMonthCodeError("step_months must be a non-zero integer.")
-    return tuple(offset_month_code(start, i * step_months, year=year) for i in range(count))
+    return tuple(
+        offset_month_code(start, i * step_months, year=year) for i in range(count)
+    )
 
 
 __all__ = (
