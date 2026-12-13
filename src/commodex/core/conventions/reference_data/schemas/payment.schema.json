@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/payment.schema.json",
+  "title": "Commodex Payment Convention",
+  "description": "Schema for contractual payment terms, calendar vs business day lags, invoicing, and documentary terms.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "payment" },
+    "parameters": {
+      "type": "object",
+      "required": ["term_type"],
+      "properties": {
+        "term_type": {
+          "type": "string",
+          "enum": [
+            "advance_payment",
+            "cash_on_delivery",
+            "cash_against_documents",
+            "net_n",
+            "end_of_month",
+            "invoice_date",
+            "bill_of_lading",
+            "provisional_payment",
+            "instalment_payment",
+            "deferred_payment",
+            "open_account",
+            "letter_of_credit",
+            "documentary_collection"
+          ]
+        },
+        "lag_days": { "type": ["integer", "null"], "minimum": 0 },
+        "lag_unit": {
+          "type": ["string", "null"],
+          "enum": [
+            "calendar_days",
+            "business_days",
+            "day_of_following_month",
+            "business_day_of_following_month",
+            "anchor_date",
+            null
+          ]
+        },
+        "anchor": { "type": ["string", "null"] },
+        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "settlement_calendar_id": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

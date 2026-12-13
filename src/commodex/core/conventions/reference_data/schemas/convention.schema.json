@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/convention.schema.json",
+  "title": "Commodex ConventionSpec",
+  "description": "Base schema for a versioned, immutable Commodex convention specification supplied via an external provider adapter.",
+  "type": "object",
+  "required": ["convention_id", "family", "version"],
+  "properties": {
+    "convention_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical case-sensitive convention identifier (optionally namespaced, e.g. 'desk:GAS.SETTLE')."
+    },
+    "family": {
+      "type": "string",
+      "enum": [
+        "day_count",
+        "settlement",
+        "quotation",
+        "pricing",
+        "delivery",
+        "quantity",
+        "quality",
+        "payment",
+        "contract",
+        "collateral",
+        "trade",
+        "benchmark"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Version label for this convention definition."
+    },
+    "parameters": {
+      "type": "object",
+      "default": {},
+      "description": "Family-specific declarative convention parameters."
+    },
+    "effective_period": {
+      "type": "object",
+      "properties": {
+        "start": { "type": ["string", "null"], "format": "date" },
+        "end": { "type": ["string", "null"], "format": "date" }
+      },
+      "additionalProperties": false
+    },
+    "published_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "required_context": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "commodity_id",
+          "product_id",
+          "instrument_type",
+          "exchange_id",
+          "market_id",
+          "location_id",
+          "jurisdiction",
+          "currency",
+          "effective_date",
+          "as_of",
+          "calendar_id",
+          "delivery_terms"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["provider"],
+            "properties": {
+              "provider": { "type": "string", "minLength": 1 },
+              "source_id": { "type": ["string", "null"] },
+              "url": { "type": ["string", "null"] },
+              "retrieved_at": { "type": ["string", "null"], "format": "date-time" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

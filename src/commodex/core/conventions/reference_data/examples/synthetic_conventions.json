@@ -1,0 +1,63 @@
+{
+  "conventions": [
+    {
+      "convention_id": "SYNTH.GAS.SETTLEMENT",
+      "family": "settlement",
+      "version": "1",
+      "parameters": {
+        "method": "hybrid",
+        "event": "final_settlement",
+        "currency": "USD",
+        "settlement_lag_days": 20,
+        "allow_netting": true,
+        "allow_provisional": false
+      },
+      "effective_period": {
+        "start": "2026-01-01",
+        "end": null
+      },
+      "published_at": "2026-01-01T00:00:00Z",
+      "required_context": ["effective_date"],
+      "metadata": {
+        "description": "Synthetic natural gas physical+invoice settlement example.",
+        "sources": [
+          {
+            "provider": "commodex_synthetic_examples",
+            "source_id": "SYNTH-001",
+            "url": null,
+            "retrieved_at": "2026-01-01T00:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "convention_id": "SYNTH.GAS.PAYMENT",
+      "family": "payment",
+      "version": "1",
+      "parameters": {
+        "term_type": "end_of_month",
+        "lag_days": 20,
+        "lag_unit": "day_of_following_month",
+        "currency": "USD",
+        "settlement_calendar_id": "SYNTH_BANK_USD"
+      },
+      "effective_period": {
+        "start": "2026-01-01",
+        "end": null
+      },
+      "published_at": "2026-01-01T00:00:00Z",
+      "required_context": ["effective_date"],
+      "metadata": {
+        "description": "Synthetic end-of-month gas payment example.",
+        "sources": [
+          {
+            "provider": "commodex_synthetic_examples",
+            "source_id": "SYNTH-002",
+            "url": null,
+            "retrieved_at": "2026-01-01T00:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

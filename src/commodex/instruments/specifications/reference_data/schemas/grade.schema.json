@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/grade.schema.json",
+  "title": "Commodex Commodity Grade Specification",
+  "type": "object",
+  "required": ["grade_id", "commodity_id"],
+  "properties": {
+    "grade_id": { "type": "string", "minLength": 1 },
+    "commodity_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "origin": { "type": "string" },
+    "attributes": { "type": "object" },
+    "approved_brands": { "type": "array", "items": { "type": "string" } }
+  }
+}

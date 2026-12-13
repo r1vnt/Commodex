@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/currency.schema.json",
+  "title": "Commodex Currency Specification",
+  "type": "object",
+  "properties": {
+    "quotation_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "contract_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "settlement_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "invoice_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "payment_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "premium_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "margin_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "clearing_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "fx_references": { "type": "array", "items": { "type": "object" } },
+    "quanto": { "type": ["object", "null"] },
+    "external_conversion_rule_id": { "type": ["string", "null"] }
+  }
+}

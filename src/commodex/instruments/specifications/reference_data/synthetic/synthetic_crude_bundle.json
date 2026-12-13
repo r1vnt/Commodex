@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "verification_status": "synthetic",
+  "notes": "Synthetic end-to-end data socket fixture. Not an official commercial exchange specification.",
+  "delivery_points": [
+    {
+      "delivery_point_id": "EXAMPLE.OIL.HUB",
+      "name": "Example Synthetic Crude Oil Hub",
+      "location_type": "hub",
+      "country_code": "US",
+      "timezone": "UTC",
+      "supported_commodities": ["CRUDE_OIL"],
+      "supported_mechanisms": ["pipeline_transfer"]
+    }
+  ],
+  "grades": [
+    {
+      "grade_id": "EXAMPLE.LIGHT_SWEET",
+      "commodity_id": "CRUDE_OIL",
+      "name": "Example Light Sweet Crude",
+      "attributes": {
+        "api_gravity_min": "37.0",
+        "api_gravity_max": "42.0",
+        "sulphur_max_pct": "0.42"
+      }
+    }
+  ],
+  "calendars": [
+    "EXAMPLE.EXCHANGE"
+  ],
+  "conventions": [
+    "EXAMPLE.PHYSICAL_SETTLEMENT"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/commodity.schema.json",
+  "title": "Commodex Commodity Definition",
+  "type": "object",
+  "required": ["commodity_id", "name", "sector"],
+  "properties": {
+    "commodity_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "sector": { "type": "string", "minLength": 1 },
+    "commodity_group": { "type": "string" },
+    "default_quantity_unit": { "type": "string" },
+    "profile_id": { "type": "string" },
+    "aliases": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/quotation.schema.json",
+  "title": "Commodex Quotation Specification",
+  "type": "object",
+  "required": ["currency"],
+  "properties": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "price_unit": { "type": "string", "minLength": 1 },
+    "unit": { "type": "string", "minLength": 1 },
+    "tick_size": { "type": ["string", "number"] },
+    "tick_table": { "$ref": "tick_table.schema.json" },
+    "price_scale": { "type": ["string", "number"] },
+    "display_precision": { "type": "integer", "minimum": 0 },
+    "negative_prices_permitted": { "type": "boolean" }
+  }
+}

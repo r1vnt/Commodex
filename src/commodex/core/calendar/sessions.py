@@ -660,20 +660,24 @@ def trading_duration(calendar, start, end=None, *, as_of=None):
     return _duration(session_intervals(calendar, start, end, as_of=as_of))
 
 
-def session_intervals(calendar, start, end, *, permission="execution", as_of=None):
-    """Permission windows within an absolute timestamp domain, including overnight labels."""
+def session_intervals(calendar, start, end, *, permission="execution", as_of=None, states=None):
+    """Permission windows within an absolute domain, optionally restricted by state."""
     if permission is not None and permission not in _PERMISSIONS:
         raise ValueError("Unknown session permission.")
     window = TimeInterval(_utc(start), _utc(end))
     if window.is_empty():
         return IntervalSet(())
     first, last = _label_bounds(calendar, window.start, window.end)
+    selected = None if states is None else tuple(states)
     windows, records = [], []
     for ordinal in range(first, last + 1):
         session = get_session(calendar, date.fromordinal(ordinal), as_of=as_of)
         if session is not None:
             records.append(session)
-            windows.extend(_windows(session, permission).intervals)
+            windows.extend(
+                segment.to_time_interval()
+                for segment in get_session_intervals(session, permission=permission, states=selected)
+            )
     _validate_assignment(records)
     return IntervalSet(windows).intersection(IntervalSet((window,)))
 

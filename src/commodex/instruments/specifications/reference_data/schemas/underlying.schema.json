@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/underlying.schema.json",
+  "title": "Commodex Underlying Specification",
+  "type": "object",
+  "properties": {
+    "underlying_type": { "type": "string" },
+    "commodity_id": { "type": "string" },
+    "specification_reference": {
+      "type": "object",
+      "properties": {
+        "specification_id": { "type": "string" },
+        "version": { "type": ["string", "null"] }
+      }
+    },
+    "benchmark_id": { "type": "string" },
+    "index_id": { "type": "string" },
+    "legs": { "type": "array", "items": { "type": "object" } }
+  }
+}

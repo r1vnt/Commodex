@@ -1,0 +1,33 @@
+"""Metals commodity specification profiles."""
+
+from .base_metals import BASE_METALS_PROFILE
+from .concentrates import CONCENTRATES_PROFILE
+from .critical_minerals import CRITICAL_MINERALS_PROFILE
+from .ferrous_metals import FERROUS_METALS_PROFILE
+from .minor_metals import MINOR_METALS_PROFILE
+from .precious_metals import PRECIOUS_METALS_PROFILE
+from .rare_earths import RARE_EARTHS_PROFILE
+from .scrap import SCRAP_PROFILE
+
+METALS_PROFILES = (
+    BASE_METALS_PROFILE,
+    PRECIOUS_METALS_PROFILE,
+    FERROUS_METALS_PROFILE,
+    MINOR_METALS_PROFILE,
+    CONCENTRATES_PROFILE,
+    CRITICAL_MINERALS_PROFILE,
+    RARE_EARTHS_PROFILE,
+    SCRAP_PROFILE,
+)
+
+__all__ = [
+    "BASE_METALS_PROFILE",
+    "CONCENTRATES_PROFILE",
+    "CRITICAL_MINERALS_PROFILE",
+    "FERROUS_METALS_PROFILE",
+    "METALS_PROFILES",
+    "MINOR_METALS_PROFILE",
+    "PRECIOUS_METALS_PROFILE",
+    "RARE_EARTHS_PROFILE",
+    "SCRAP_PROFILE",
+]

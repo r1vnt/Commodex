@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/delivery_point.schema.json",
+  "title": "Commodex Delivery Point Reference",
+  "type": "object",
+  "required": ["delivery_point_id", "name", "location_type"],
+  "properties": {
+    "delivery_point_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "location_type": { "type": "string", "minLength": 1 },
+    "country_code": { "type": "string" },
+    "timezone": { "type": "string" },
+    "supported_commodities": { "type": "array", "items": { "type": "string" } },
+    "supported_mechanisms": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "profile_id": "CUSTOM.SECTOR.COMMODITY",
+  "commodity_id": "EXAMPLE_COMMODITY",
+  "sector": "energy",
+  "version": "1",
+  "day_count_convention": "FLOW_DAYS",
+  "quotation_convention_id": "CUSTOM.QUOTATION",
+  "settlement_convention_id": "CUSTOM.SETTLEMENT",
+  "delivery_convention_id": "CUSTOM.DELIVERY",
+  "quantity_convention_id": "CUSTOM.QUANTITY",
+  "quality_convention_id": "CUSTOM.QUALITY",
+  "pricing_convention_id": "CUSTOM.PRICING",
+  "payment_convention_id": "CUSTOM.PAYMENT",
+  "trading_calendar_id": "TRADING_CALENDAR_ID",
+  "delivery_calendar_id": "DELIVERY_CALENDAR_ID",
+  "settlement_calendar_id": "SETTLEMENT_CALENDAR_ID",
+  "metadata": {
+    "description": "Template market convention profile for user-supplied configuration.",
+    "synthetic": true
+  }
+}

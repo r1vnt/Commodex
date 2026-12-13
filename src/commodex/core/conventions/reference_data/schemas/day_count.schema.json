@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/day_count.schema.json",
+  "title": "Commodex Day-Count Convention",
+  "description": "Schema for day-count, flow-count, and assessment-day convention specifications.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "day_count" },
+    "parameters": {
+      "type": "object",
+      "required": ["basis"],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "description": "Day-count or flow-count identifier (e.g. 'ACT/360', 'ACT/365F', '30/360 ISDA', 'FLOW_DAYS', 'FLOW_HOURS')."
+        },
+        "denominator": { "type": ["integer", "number", "null"], "exclusiveMinimum": 0 },
+        "calendar_id": { "type": ["string", "null"] },
+        "include_end_date": { "type": "boolean", "default": false },
+        "annualisation_basis": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

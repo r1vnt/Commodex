@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/settlement.schema.json",
+  "title": "Commodex Settlement Convention",
+  "description": "Schema for cash, physical, hybrid, daily, final, and provisional settlement conventions.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "settlement" },
+    "parameters": {
+      "type": "object",
+      "required": ["method"],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "cash",
+            "physical",
+            "optional",
+            "hybrid",
+            "in_kind",
+            "net_cash",
+            "gross_cash",
+            "net_physical",
+            "gross_physical"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "daily_variation",
+            "intraday_variation",
+            "final_settlement",
+            "premium_settlement",
+            "exercise_settlement",
+            "assignment_settlement",
+            "provisional_settlement",
+            "true_up",
+            "physical_delivery",
+            "invoice_settlement",
+            "termination_settlement",
+            "correction_settlement"
+          ]
+        },
+        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "calendar_id": { "type": ["string", "null"] },
+        "settlement_lag_days": { "type": "integer", "minimum": 0 },
+        "allow_netting": { "type": "boolean", "default": false },
+        "allow_provisional": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

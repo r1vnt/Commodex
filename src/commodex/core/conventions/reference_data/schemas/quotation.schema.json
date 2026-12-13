@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/quotation.schema.json",
+  "title": "Commodex Quotation Convention",
+  "description": "Schema for commercial price quotation scale, tick size, currency, unit, and bounds.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "quotation" },
+    "parameters": {
+      "type": "object",
+      "required": ["quotation_label", "tick_size"],
+      "properties": {
+        "quotation_label": { "type": "string", "minLength": 1 },
+        "preset": { "type": ["string", "null"] },
+        "quotation_currency": { "type": ["string", "null"] },
+        "major_currency": { "type": ["string", "null"] },
+        "quotation_unit": { "type": ["string", "null"] },
+        "tick_size": { "type": ["string", "number"] },
+        "display_precision": { "type": "integer", "minimum": 0 },
+        "allow_negative_prices": { "type": "boolean", "default": false },
+        "contract_size": { "type": ["string", "number", "null"] }
+      }
+    }
+  }
+}

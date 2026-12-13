@@ -1,0 +1,32 @@
+{
+  "conventions": [
+    {
+      "convention_id": "TEMPLATE.FAMILY.NAME",
+      "family": "settlement",
+      "version": "1",
+      "parameters": {
+        "method": "cash",
+        "event": "final_settlement",
+        "currency": "USD",
+        "settlement_lag_days": 2
+      },
+      "effective_period": {
+        "start": "2026-01-01",
+        "end": null
+      },
+      "published_at": "2026-01-01T00:00:00Z",
+      "required_context": ["effective_date"],
+      "metadata": {
+        "description": "Blank synthetic template for external convention providers.",
+        "sources": [
+          {
+            "provider": "commodex_template",
+            "source_id": "SYNTH-TEMPLATE",
+            "url": null,
+            "retrieved_at": null
+          }
+        ]
+      }
+    }
+  ]
+}

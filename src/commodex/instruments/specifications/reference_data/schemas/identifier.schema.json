@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/identifier.schema.json",
+  "title": "Commodex Identifier & Alias Record",
+  "type": "object",
+  "required": ["scheme", "value"],
+  "properties": {
+    "scheme": { "type": "string", "minLength": 1 },
+    "value": { "type": "string", "minLength": 1 },
+    "namespace": { "type": ["string", "null"] },
+    "aliases": { "type": "array", "items": { "type": "string" } },
+    "effective_from": { "type": ["string", "null"], "format": "date" },
+    "effective_to": { "type": ["string", "null"], "format": "date" }
+  }
+}

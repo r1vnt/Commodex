@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/lifecycle.schema.json",
+  "title": "Commodex Lifecycle Specification",
+  "type": "object",
+  "properties": {
+    "contract_cycle_id": { "type": "string" },
+    "listing_cycle": { "type": "string" },
+    "expiry_rule_id": { "type": "string" },
+    "expiry": { "type": "string" },
+    "first_notice_rule_id": { "type": "string" },
+    "trading_calendar_id": { "type": "string" },
+    "delivery_calendar_id": { "type": "string" },
+    "settlement_calendar_id": { "type": "string" },
+    "exercise_style": { "type": "string" }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/contractual.schema.json",
+  "title": "Commodex Contractual Commercial Terms Specification",
+  "type": "object",
+  "properties": {
+    "delivery_terms": { "type": "object" },
+    "payment_terms": { "type": "object" },
+    "quantity_optionality": { "type": "object" },
+    "quality_optionality": { "type": "object" },
+    "location_optionality": { "type": "object" },
+    "take_or_pay": { "type": "object" },
+    "make_up_rights": { "type": "object" },
+    "swing": { "type": "object" },
+    "storage_rights": { "type": "object" },
+    "capacity_rights": { "type": "object" },
+    "termination": { "type": "object" },
+    "disruption": { "type": "object" },
+    "documentation": { "type": "object" }
+  }
+}

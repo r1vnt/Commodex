@@ -1,0 +1,2 @@
+convention_id,family,version,effective_from,effective_to,published_at,required_context,description,source_name,source_type,parameters_json
+TEMPLATE.PAYMENT.NET30,payment,1,2026-01-01,,2026-01-01T00:00:00Z,effective_date,Synthetic Net-30 calendar day payment template,commodex_template,synthetic,"{""term_type"": ""net_n"", ""lag_days"": 30, ""lag_unit"": ""calendar_days"", ""currency"": ""USD""}"

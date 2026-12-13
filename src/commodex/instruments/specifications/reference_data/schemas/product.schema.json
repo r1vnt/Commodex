@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/product.schema.json",
+  "title": "Commodex Product Specification",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "specification_id",
+    "product_id",
+    "version",
+    "commodity_id",
+    "instrument_type"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "specification_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "commodity_id": { "type": "string", "minLength": 1 },
+    "commodity_sector": { "type": "string" },
+    "instrument_type": {
+      "type": "string",
+      "enum": ["spot", "forward", "future", "swap", "option", "spread", "structured", "custom"]
+    },
+    "market_type": {
+      "type": "string",
+      "enum": ["exchange", "otc", "physical", "auction", "tender"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "active", "suspended", "deprecated", "delisted", "archived"]
+    },
+    "venue_id": { "type": ["string", "null"] },
+    "quotation": { "$ref": "quotation.schema.json" },
+    "quantity": { "$ref": "quantity.schema.json" },
+    "delivery": { "$ref": "delivery.schema.json" },
+    "quality": { "$ref": "quality.schema.json" },
+    "settlement": { "$ref": "settlement.schema.json" },
+    "lifecycle": { "$ref": "lifecycle.schema.json" },
+    "trading": { "$ref": "trading.schema.json" },
+    "underlying": { "$ref": "underlying.schema.json" },
+    "pricing": { "$ref": "pricing.schema.json" },
+    "currency": { "$ref": "currency.schema.json" },
+    "contractual": { "$ref": "contractual.schema.json" },
+    "regulatory": { "$ref": "regulatory.schema.json" },
+    "effective_from": { "type": ["string", "null"], "format": "date" },
+    "effective_to": { "type": ["string", "null"], "format": "date" },
+    "parameters": { "type": "object" },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "source_type": { "type": "string" },
+        "verification_status": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

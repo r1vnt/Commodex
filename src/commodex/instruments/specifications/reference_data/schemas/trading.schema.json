@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/trading.schema.json",
+  "title": "Commodex Trading Specification",
+  "type": "object",
+  "properties": {
+    "venue_id": { "type": "string" },
+    "trading_status": { "type": "string" },
+    "session_calendar_id": { "type": "string" },
+    "min_order_quantity": { "type": ["string", "number"] },
+    "max_order_quantity": { "type": ["string", "number"] },
+    "block_trade_minimum": { "type": ["string", "number"] },
+    "price_limit_band": { "type": ["string", "number"] },
+    "clearing_house_id": { "type": "string" }
+  }
+}

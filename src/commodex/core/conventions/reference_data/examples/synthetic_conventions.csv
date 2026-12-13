@@ -1,0 +1,3 @@
+convention_id,family,version,effective_from,effective_to,published_at,required_context,description,source_name,source_type,param.quotation_label,param.tick_size,param.currency,param.allow_negative_prices
+SYNTH.POWER.QUOTATION,quotation,1,2026-01-01,,2026-01-01T00:00:00Z,effective_date,Synthetic European power quotation example,commodex_synthetic_examples,synthetic,EUR/MWh,0.01,EUR,true
+SYNTH.CRUDE.QUOTATION,quotation,1,2026-01-01,,2026-01-01T00:00:00Z,effective_date,Synthetic crude oil quotation example,commodex_synthetic_examples,synthetic,USD/bbl,0.01,USD,true

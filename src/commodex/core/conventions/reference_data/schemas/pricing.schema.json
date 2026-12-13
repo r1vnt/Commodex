@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/pricing.schema.json",
+  "title": "Commodex Pricing Convention",
+  "description": "Schema for contractual price construction conventions (independent of fair-value modelling).",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "pricing" },
+    "parameters": {
+      "type": "object",
+      "required": ["method", "currency", "price_unit"],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "fixed_price",
+            "floating_price",
+            "benchmark_plus_differential",
+            "average_price",
+            "formula_price",
+            "index_linked_price",
+            "escalating_price",
+            "lagged_index_price",
+            "provisional_price",
+            "tiered_price",
+            "capped_price",
+            "floored_price",
+            "collared_price",
+            "cost_plus_price",
+            "custom_price"
+          ]
+        },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "price_unit": { "type": "string", "minLength": 1 },
+        "benchmark_id": { "type": ["string", "null"] },
+        "pricing_anchor": { "type": ["string", "null"] },
+        "calendar_id": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

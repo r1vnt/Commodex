@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/delivery.schema.json",
+  "title": "Commodex Delivery Convention",
+  "description": "Schema for physical delivery mechanisms, locations, Incoterms 2020 identifiers, tolerances, and title/risk transfer.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "delivery" },
+    "parameters": {
+      "type": "object",
+      "required": ["mechanism", "location_id"],
+      "properties": {
+        "mechanism": {
+          "type": "string",
+          "enum": [
+            "pipeline_delivery",
+            "grid_delivery",
+            "warehouse_warrant_transfer",
+            "vault_or_account_transfer",
+            "warehouse_receipt",
+            "shipping_certificate",
+            "vessel_loading",
+            "vessel_discharge",
+            "truck_delivery",
+            "rail_delivery",
+            "terminal_transfer",
+            "book_transfer",
+            "registry_transfer",
+            "bilateral_title_transfer",
+            "custom_mechanism"
+          ]
+        },
+        "location_id": { "type": "string", "minLength": 1 },
+        "location_type": { "type": ["string", "null"] },
+        "incoterm": {
+          "type": ["string", "null"],
+          "enum": ["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP", "FAS", "FOB", "CFR", "CIF", null]
+        },
+        "delivery_calendar_id": { "type": ["string", "null"] },
+        "title_transfer_trigger": { "type": ["string", "null"] },
+        "risk_transfer_trigger": { "type": ["string", "null"] },
+        "partial_delivery_permitted": { "type": "boolean" }
+      }
+    }
+  }
+}

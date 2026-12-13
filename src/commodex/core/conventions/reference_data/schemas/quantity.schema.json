@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/quantity.schema.json",
+  "title": "Commodex Quantity Convention",
+  "description": "Schema for commercial quantity interpretation, lot size, multiplier, measurement basis, and tolerances.",
+  "allOf": [{ "$ref": "convention.schema.json" }],
+  "properties": {
+    "family": { "const": "quantity" },
+    "parameters": {
+      "type": "object",
+      "required": ["quantity_unit", "measurement_basis"],
+      "properties": {
+        "quantity_unit": { "type": "string", "minLength": 1 },
+        "measurement_basis": {
+          "type": "string",
+          "enum": [
+            "nominal",
+            "actual",
+            "accepted",
+            "gross",
+            "net",
+            "dry",
+            "wet",
+            "standard",
+            "energy_equivalent"
+          ]
+        },
+        "lot_size": { "type": ["string", "number", "null"] },
+        "contract_multiplier": { "type": ["string", "number", "null"] },
+        "minimum_trade_quantity": { "type": ["string", "number", "null"] },
+        "tolerance_percent": { "type": ["string", "number", "null"] },
+        "tolerance_option_holder": { "type": ["string", "null"], "enum": ["buyer", "seller", "mutual", null] }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "package": "commodex.instruments.specifications.reference_data",
+  "disclaimer": "Schemas, templates, and synthetic examples only. Commercial exchange specifications must be supplied externally.",
+  "schemas": [
+    "schemas/product.schema.json",
+    "schemas/instrument.schema.json",
+    "schemas/commodity.schema.json",
+    "schemas/identifier.schema.json",
+    "schemas/quotation.schema.json",
+    "schemas/tick_table.schema.json",
+    "schemas/quantity.schema.json",
+    "schemas/delivery.schema.json",
+    "schemas/delivery_point.schema.json",
+    "schemas/grade.schema.json",
+    "schemas/quality.schema.json",
+    "schemas/settlement.schema.json",
+    "schemas/lifecycle.schema.json",
+    "schemas/trading.schema.json",
+    "schemas/underlying.schema.json",
+    "schemas/pricing.schema.json",
+    "schemas/currency.schema.json",
+    "schemas/contractual.schema.json",
+    "schemas/regulatory.schema.json"
+  ],
+  "templates": [
+    "templates/product.template.json"
+  ],
+  "examples": [
+    "examples/example_crude_future.json"
+  ],
+  "synthetic": [
+    "synthetic/synthetic_crude_bundle.json"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/quantity.schema.json",
+  "title": "Commodex Quantity Specification",
+  "type": "object",
+  "properties": {
+    "quantity_type": { "type": "string", "enum": ["fixed", "rate_based", "variable", "formula_based"] },
+    "lot_size": { "type": ["string", "number"] },
+    "contract_size": { "type": ["string", "number"] },
+    "quantity_unit": { "type": "string", "minLength": 1 },
+    "unit": { "type": "string", "minLength": 1 },
+    "contract_multiplier": { "type": ["string", "number"] },
+    "minimum_trade_size": { "type": ["string", "number"] },
+    "maximum_trade_size": { "type": ["string", "number"] },
+    "trade_increment": { "type": ["string", "number"] },
+    "tolerance_pct": { "type": ["string", "number"] }
+  }
+}

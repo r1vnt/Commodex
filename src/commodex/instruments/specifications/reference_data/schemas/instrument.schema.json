@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/instrument.schema.json",
+  "title": "Commodex Instrument Specification",
+  "allOf": [{ "$ref": "product.schema.json" }],
+  "properties": {
+    "instrument_id": { "type": "string", "minLength": 1 },
+    "contract_month": { "type": "string" },
+    "expiry_date": { "type": ["string", "null"], "format": "date" }
+  }
+}

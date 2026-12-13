@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/delivery.schema.json",
+  "title": "Commodex Delivery Specification",
+  "type": "object",
+  "properties": {
+    "mechanism": { "type": "string", "minLength": 1 },
+    "delivery_mechanism": { "type": "string", "minLength": 1 },
+    "delivery_point_id": { "type": "string", "minLength": 1 },
+    "location_id": { "type": "string", "minLength": 1 },
+    "eligible_grade_ids": { "type": "array", "items": { "type": "string" } },
+    "delivery_calendar_id": { "type": "string" },
+    "incoterm": { "type": "string" },
+    "partial_delivery_permitted": { "type": "boolean" }
+  }
+}

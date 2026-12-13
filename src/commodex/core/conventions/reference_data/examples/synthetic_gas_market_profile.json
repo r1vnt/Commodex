@@ -1,0 +1,21 @@
+{
+  "profile_id": "SYNTH.GAS.PHYSICAL",
+  "commodity_id": "NATURAL_GAS",
+  "sector": "energy",
+  "version": "1",
+  "day_count_convention": "FLOW_DAYS",
+  "quotation_convention_id": "SYNTH.GAS.QUOTATION",
+  "settlement_convention_id": "SYNTH.GAS.SETTLEMENT",
+  "delivery_convention_id": "SYNTH.GAS.DELIVERY",
+  "quantity_convention_id": "SYNTH.GAS.QUANTITY",
+  "quality_convention_id": "SYNTH.GAS.QUALITY",
+  "pricing_convention_id": "SYNTH.GAS.PRICING",
+  "payment_convention_id": "SYNTH.GAS.PAYMENT",
+  "trading_calendar_id": "SYNTH_GAS_TRADING",
+  "delivery_calendar_id": "SYNTH_GAS_FLOW",
+  "settlement_calendar_id": "SYNTH_BANK_USD",
+  "metadata": {
+    "description": "Synthetic illustrative natural gas market convention profile.",
+    "synthetic": true
+  }
+}

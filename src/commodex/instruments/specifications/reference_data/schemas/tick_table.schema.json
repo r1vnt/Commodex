@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/tick_table.schema.json",
+  "title": "Commodex Tick Size Table",
+  "type": "object",
+  "required": ["bands"],
+  "properties": {
+    "table_id": { "type": "string" },
+    "bands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["tick_size"],
+        "properties": {
+          "min_price": { "type": ["string", "number", "null"] },
+          "max_price": { "type": ["string", "number", "null"] },
+          "tick_size": { "type": ["string", "number"] }
+        }
+      }
+    }
+  }
+}

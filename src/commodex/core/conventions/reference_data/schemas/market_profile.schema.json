@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/conventions/market_profile.schema.json",
+  "title": "Commodex MarketConventionProfile",
+  "description": "Schema for a thin commodity-specific market convention profile composing convention references and calendar IDs.",
+  "type": "object",
+  "required": ["profile_id", "commodity_id"],
+  "properties": {
+    "profile_id": { "type": "string", "minLength": 1 },
+    "commodity_id": { "type": "string", "minLength": 1 },
+    "sector": {
+      "type": "string",
+      "enum": ["energy", "metals", "agriculture", "environmental", "other"]
+    },
+    "version": { "type": "string", "minLength": 1, "default": "1" },
+    "day_count_convention": { "type": ["string", "null"] },
+    "quotation_convention_id": { "type": ["string", "null"] },
+    "settlement_convention_id": { "type": ["string", "null"] },
+    "delivery_convention_id": { "type": ["string", "null"] },
+    "quantity_convention_id": { "type": ["string", "null"] },
+    "quality_convention_id": { "type": ["string", "null"] },
+    "pricing_convention_id": { "type": ["string", "null"] },
+    "payment_convention_id": { "type": ["string", "null"] },
+    "contract_convention_id": { "type": ["string", "null"] },
+    "collateral_convention_id": { "type": ["string", "null"] },
+    "trade_convention_id": { "type": ["string", "null"] },
+    "benchmark_convention_id": { "type": ["string", "null"] },
+    "trading_calendar_id": { "type": ["string", "null"] },
+    "delivery_calendar_id": { "type": ["string", "null"] },
+    "settlement_calendar_id": { "type": ["string", "null"] },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "synthetic": { "type": "boolean" }
+      }
+    }
+  },
+  "additionalProperties": false
+}

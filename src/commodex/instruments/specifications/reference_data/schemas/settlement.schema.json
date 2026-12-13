@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/settlement.schema.json",
+  "title": "Commodex Settlement Specification",
+  "type": "object",
+  "properties": {
+    "method": { "type": "string", "minLength": 1 },
+    "settlement_type": { "type": "string", "enum": ["cash", "physical", "optional", "hybrid", "position_creation"] },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "convention_id": { "type": "string" },
+    "benchmark_id": { "type": "string" },
+    "index_id": { "type": "string" },
+    "fx_benchmark_id": { "type": "string" },
+    "settlement_calendar_id": { "type": "string" },
+    "settlement_lag_days": { "type": "integer", "minimum": 0 }
+  }
+}

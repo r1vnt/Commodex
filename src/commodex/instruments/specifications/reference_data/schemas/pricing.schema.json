@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/pricing.schema.json",
+  "title": "Commodex Pricing Specification",
+  "type": "object",
+  "properties": {
+    "pricing_method": { "type": "string" },
+    "scope": { "type": "string", "enum": ["product", "trade"] },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "quotation_unit": { "type": "string" },
+    "benchmark_id": { "type": "string" },
+    "formula_id": { "type": "string" },
+    "pricing_period": { "type": "object" },
+    "fallback": { "type": "object" }
+  }
+}

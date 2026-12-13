@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/quality.schema.json",
+  "title": "Commodex Quality Specification",
+  "type": "object",
+  "properties": {
+    "grade_id": { "type": "string" },
+    "commodity_id": { "type": "string" },
+    "grade": { "$ref": "grade.schema.json" },
+    "attributes": { "type": "array", "items": { "type": "object" } },
+    "assay_method": { "type": "string" },
+    "substitution_permitted": { "type": "boolean" }
+  }
+}

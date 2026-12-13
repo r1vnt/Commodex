@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "specification_id": "CUSTOM.PRODUCT.V1",
+  "product_id": "CUSTOM.PRODUCT",
+  "version": "1.0.0",
+  "name": "Custom Commodity Product Template",
+  "commodity_id": "COMMODITY_ID",
+  "instrument_type": "future",
+  "market_type": "exchange",
+  "quotation": {
+    "currency": "USD",
+    "price_unit": "USD/unit",
+    "tick_size": "0.01",
+    "negative_prices_permitted": false
+  },
+  "quantity": {
+    "quantity_type": "fixed",
+    "lot_size": "1000",
+    "quantity_unit": "unit",
+    "minimum_trade_size": "1",
+    "trade_increment": "1"
+  },
+  "settlement": {
+    "method": "cash",
+    "currency": "USD",
+    "convention_id": "CUSTOM.SETTLEMENT"
+  },
+  "lifecycle": {
+    "contract_cycle_id": "CUSTOM.MONTHLY",
+    "expiry_rule_id": "CUSTOM.EXPIRY",
+    "trading_calendar_id": "CUSTOM.EXCHANGE"
+  },
+  "metadata": {
+    "source_type": "user_defined",
+    "verification_status": "template"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "specification_id": "EXAMPLE.CRUDE.FUTURE.V1",
+  "product_id": "EXAMPLE.CRUDE.FUTURE",
+  "version": "1.0.0",
+  "name": "Example Crude Oil Futures",
+  "commodity_id": "CRUDE_OIL",
+  "instrument_type": "future",
+  "market_type": "exchange",
+  "quotation": {
+    "currency": "USD",
+    "price_unit": "USD/bbl",
+    "tick_size": "0.01",
+    "negative_prices_permitted": true
+  },
+  "quantity": {
+    "quantity_type": "fixed",
+    "lot_size": "1000",
+    "quantity_unit": "bbl",
+    "minimum_trade_size": "1",
+    "trade_increment": "1"
+  },
+  "delivery": {
+    "mechanism": "pipeline_transfer",
+    "delivery_point_id": "EXAMPLE.OIL.HUB",
+    "eligible_grade_ids": [
+      "EXAMPLE.LIGHT_SWEET"
+    ]
+  },
+  "settlement": {
+    "method": "physical",
+    "currency": "USD",
+    "convention_id": "EXAMPLE.PHYSICAL_SETTLEMENT"
+  },
+  "lifecycle": {
+    "contract_cycle_id": "EXAMPLE.MONTHLY",
+    "expiry_rule_id": "EXAMPLE.OIL.EXPIRY",
+    "trading_calendar_id": "EXAMPLE.EXCHANGE"
+  },
+  "metadata": {
+    "source_type": "synthetic",
+    "verification_status": "synthetic"
+  }
+}

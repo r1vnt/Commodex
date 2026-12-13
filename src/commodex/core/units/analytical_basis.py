@@ -15,16 +15,9 @@ from typing import ClassVar
 import math
 import pint
 
-
-
-
 def _agricultural_families_yield(value, label):
     from commodex.core.units.assays.energy.petroleum import _converters_petroleum_fraction
     return None if value is None else _converters_petroleum_fraction(value, label)
-
-
-
-
 
 def _agricultural_families_forward(quantity, fraction, label):
     from commodex.core.units.assays.base import scale_mass
@@ -32,20 +25,12 @@ def _agricultural_families_forward(quantity, fraction, label):
         raise ValueError(f"Explicit {label} is required.")
     return scale_mass(quantity, fraction)
 
-
-
-
-
 def _agricultural_families_inverse(quantity, fraction, label):
     from commodex.core.units.assays.base import mass
     from commodex.core.units.assays.energy.petroleum import _converters_petroleum_output
     if fraction is None or fraction == 0:
         raise ValueError(f"Positive {label} is required for the inverse conversion.")
     return _converters_petroleum_output(mass(quantity) / fraction, "kg", quantity)
-
-
-
-
 
 # ---------------------------------------------------------------------------
 # Physical Constants & Validation Helpers

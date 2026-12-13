@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/specifications/regulatory.schema.json",
+  "title": "Commodex Externally Supplied Regulatory Metadata Specification",
+  "type": "object",
+  "properties": {
+    "jurisdictions": { "type": "array", "items": { "type": "object" } },
+    "classifications": { "type": "array", "items": { "type": "object" } },
+    "reporting": { "type": "array", "items": { "type": "object" } },
+    "clearing_eligibility": { "type": "array", "items": { "type": "object" } },
+    "trading_eligibility": { "type": ["object", "null"] },
+    "position_limits": { "type": "array", "items": { "type": "object" } },
+    "environmental_schemes": { "type": "array", "items": { "type": "object" } },
+    "exemptions": { "type": "array", "items": { "type": "object" } },
+    "effective_from": { "type": ["string", "null"], "format": "date" },
+    "effective_to": { "type": ["string", "null"], "format": "date" },
+    "provider_id": { "type": ["string", "null"] },
+    "rule_version": { "type": ["string", "null"] }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manifest_id": "SYNTHETIC-REFERENCE-SET-2026Q1",
+  "schema_version": "1.0",
+  "synthetic": true,
+  "description": "Synthetic reference-data manifest demonstrating schema-aligned convention bundles without bundled commercial vendor series.",
+  "schemas_dir": "../schemas",
+  "entries": [
+    {
+      "path": "../examples/synthetic_conventions.json",
+      "adapter": "json",
+      "schema": "../schemas/convention.schema.json"
+    },
+    {
+      "path": "../examples/synthetic_conventions.csv",
+      "adapter": "csv",
+      "schema": "../schemas/quotation.schema.json"
+    },
+    {
+      "path": "../examples/synthetic_gas_market_profile.json",
+      "adapter": "market_profile",
+      "schema": "../schemas/market_profile.schema.json"
+    }
+  ]
+}
