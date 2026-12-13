@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "events": [
+    {
+      "event_id": "SYNTH.OIL.2027M.FIRST_TRADE",
+      "instrument_id": "SYNTH.OIL.2027M",
+      "event_type": "first_trade",
+      "status": "completed",
+      "scheduled_at": "2026-12-01",
+      "occurred_at": "2026-12-01",
+      "calendar_id": "SYNTH.EXCHANGE"
+    },
+    {
+      "event_id": "SYNTH.OIL.2027M.FIRST_NOTICE",
+      "instrument_id": "SYNTH.OIL.2027M",
+      "event_type": "first_notice",
+      "status": "scheduled",
+      "scheduled_at": "2027-05-25",
+      "calendar_id": "SYNTH.EXCHANGE"
+    },
+    {
+      "event_id": "SYNTH.OIL.2027M.LAST_TRADE",
+      "instrument_id": "SYNTH.OIL.2027M",
+      "event_type": "last_trade",
+      "status": "scheduled",
+      "scheduled_at": "2027-05-28",
+      "calendar_id": "SYNTH.EXCHANGE"
+    },
+    {
+      "event_id": "SYNTH.OIL.2027M.EXPIRY",
+      "instrument_id": "SYNTH.OIL.2027M",
+      "event_type": "expiry",
+      "status": "scheduled",
+      "scheduled_at": "2027-05-28",
+      "calendar_id": "SYNTH.EXCHANGE"
+    },
+    {
+      "event_id": "SYNTH.OIL.2027M.FINAL_SETTLEMENT",
+      "instrument_id": "SYNTH.OIL.2027M",
+      "event_type": "final_settlement",
+      "status": "scheduled",
+      "scheduled_at": "2027-06-02",
+      "calendar_id": "SYNTH.EXCHANGE"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/delivery_event.schema.json",
+  "title": "Commodex PhysicalDeliveryEvent",
+  "type": "object",
+  "required": [
+    "delivery_id",
+    "instrument_id",
+    "quantity",
+    "quantity_unit",
+    "delivered_at",
+    "status"
+  ],
+  "properties": {
+    "delivery_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instrument_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quantity": {
+      "type": "string"
+    },
+    "quantity_unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accepted_quantity": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rejected_quantity": {
+      "type": "string"
+    },
+    "delivered_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "date",
+                "timestamp"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "delivery_location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mechanism": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

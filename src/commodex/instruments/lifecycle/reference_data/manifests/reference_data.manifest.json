@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "package": "commodex.instruments.lifecycle",
+  "source_type": "synthetic",
+  "schemas": [
+    "schemas/amendment.schema.json",
+    "schemas/condition.schema.json",
+    "schemas/delivery_event.schema.json",
+    "schemas/dependency.schema.json",
+    "schemas/event.schema.json",
+    "schemas/lifecycle.schema.json",
+    "schemas/notice.schema.json",
+    "schemas/schedule.schema.json",
+    "schemas/settlement_event.schema.json",
+    "schemas/snapshot.schema.json",
+    "schemas/state.schema.json",
+    "schemas/transition.schema.json",
+    "schemas/trigger.schema.json"
+  ],
+  "templates": [
+    "templates/lifecycle_event.template.json"
+  ],
+  "examples": [
+    "examples/example_external_event.json"
+  ],
+  "synthetic": [
+    "synthetic/synthetic_oil_future_lifecycle.json"
+  ]
+}

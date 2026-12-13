@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/notice.schema.json",
+  "title": "Commodex LifecycleNotice",
+  "type": "object",
+  "required": [
+    "notice_id",
+    "instrument_id",
+    "notice_type",
+    "status",
+    "issuer_id",
+    "notice_at"
+  ],
+  "properties": {
+    "notice_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instrument_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notice_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issuer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recipient_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notice_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "date",
+                "timestamp"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "quantity": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ]
+    },
+    "quantity_unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "delivery_location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

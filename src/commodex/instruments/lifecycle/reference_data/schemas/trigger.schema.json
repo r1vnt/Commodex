@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/trigger.schema.json",
+  "title": "Commodex LifecycleTrigger",
+  "type": "object",
+  "required": [
+    "trigger_id",
+    "trigger_type"
+  ],
+  "properties": {
+    "trigger_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trigger_type": {
+      "type": "string",
+      "enum": [
+        "date_based",
+        "time_based",
+        "relative",
+        "conditional",
+        "external",
+        "manual",
+        "recurring",
+        "threshold",
+        "observation_based",
+        "composite"
+      ]
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parameters": {
+      "type": "object"
+    }
+  }
+}

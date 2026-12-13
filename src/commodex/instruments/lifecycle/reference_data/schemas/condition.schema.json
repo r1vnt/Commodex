@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/condition.schema.json",
+  "title": "Commodex LifecycleCondition",
+  "type": "object",
+  "required": [
+    "condition_id",
+    "expression"
+  ],
+  "properties": {
+    "condition_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expression": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "parameters": {
+      "type": "object"
+    }
+  }
+}

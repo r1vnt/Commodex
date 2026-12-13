@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "event_id": "EXAMPLE.FUTURE.2027M.LAST_TRADE",
+  "instrument_id": "EXAMPLE.FUTURE.2027M",
+  "event_type": "last_trade",
+  "status": "scheduled",
+  "scheduled_at": "2027-05-28T19:30:00+00:00",
+  "occurred_at": null,
+  "calendar_id": "EXAMPLE.EXCHANGE",
+  "rule_id": "EXAMPLE.EXPIRY_RULE",
+  "specification_version": "1.0.0",
+  "dependencies": [],
+  "metadata": {
+    "source_type": "synthetic"
+  }
+}

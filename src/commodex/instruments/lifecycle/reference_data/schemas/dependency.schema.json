@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/dependency.schema.json",
+  "title": "Commodex LifecycleDependency",
+  "type": "object",
+  "required": [
+    "source_event_id",
+    "target_event_id"
+  ],
+  "properties": {
+    "source_event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "relationship": {
+      "type": "string"
+    },
+    "is_mandatory": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string"
+    }
+  }
+}

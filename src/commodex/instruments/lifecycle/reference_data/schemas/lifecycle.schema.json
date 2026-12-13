@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.local/schemas/lifecycle/lifecycle.schema.json",
+  "title": "Commodex InstrumentLifecycle",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "lifecycle_id",
+    "instrument_id",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "object_type": {
+      "const": "instrument_lifecycle"
+    },
+    "lifecycle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instrument_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "initial_state": {
+      "type": "string"
+    },
+    "specification_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "event.schema.json"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "dependency.schema.json"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "$ref": "transition.schema.json"
+      }
+    },
+    "fingerprint": {
+      "type": "string"
+    }
+  }
+}
