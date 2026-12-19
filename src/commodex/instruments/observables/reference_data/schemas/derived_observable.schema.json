@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/derived_observable.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "derived_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "kind": {
+      "enum": [
+        "midpoint",
+        "spread",
+        "clean_spark_margin",
+        "basket",
+        "weighted_average",
+        "degree_days",
+        "inventory_balance",
+        "imbalance",
+        "production_efficiency",
+        "emissions_intensity",
+        "conversion",
+        "expression",
+        "custom"
+      ]
+    },
+    "input_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "unit": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "expression": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "extensions": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*[.:][A-Za-z0-9_.-]+$": {
+          "type": [
+            "string",
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "derived_id",
+    "kind",
+    "input_dependencies",
+    "unit"
+  ]
+}

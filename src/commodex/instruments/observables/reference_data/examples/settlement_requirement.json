@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "requirement_id": "EXAMPLE.SETTLEMENT",
+  "observable_reference": {
+    "observable_id": "EXAMPLE.OIL.FUTURE.SETTLEMENT",
+    "definition_version": "1.0.0"
+  },
+  "observation_key": {
+    "reference_date": "2027-01-04"
+  },
+  "required_status": "preliminary",
+  "required_unit": "USD/bbl",
+  "required_currency": "USD"
+}

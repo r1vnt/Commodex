@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "observation_id": "EXAMPLE.POWER.METER.0001",
+  "observable_reference": {
+    "observable_id": "EXAMPLE.POWER.GENERATION"
+  },
+  "observation_key": {
+    "interval_start": "2027-01-01T00:00:00Z",
+    "interval_end": "2027-01-01T00:30:00Z"
+  },
+  "value": {
+    "type": "quantity",
+    "amount": "25.00",
+    "unit": "MWh"
+  },
+  "measurement_basis": "interval_energy",
+  "status": "final",
+  "origin": "synthetic"
+}

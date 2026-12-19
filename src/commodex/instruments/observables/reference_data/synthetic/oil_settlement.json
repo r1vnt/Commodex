@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "observation_id": "EXAMPLE.OIL.SETTLE.2027-01-04.V1",
+  "observable_reference": {
+    "observable_id": "EXAMPLE.OIL.FUTURE.SETTLEMENT",
+    "definition_version": "1.0.0"
+  },
+  "observation_key": {
+    "reference_date": "2027-01-04"
+  },
+  "value": {
+    "type": "decimal",
+    "amount": "75.20",
+    "currency": "USD",
+    "unit": "USD/bbl"
+  },
+  "status": "preliminary",
+  "origin": "synthetic",
+  "published_at": "2027-01-04T19:30:00Z",
+  "available_at": "2027-01-04T19:30:01Z",
+  "revision_id": "1",
+  "provenance": {
+    "provider_id": "synthetic_test_provider",
+    "verification_status": "synthetic"
+  }
+}

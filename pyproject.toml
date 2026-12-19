@@ -12,6 +12,7 @@ requires-python = ">=3.11,<3.15"
 dependencies = ["pint>=0.25.3,<0.27", "tzdata; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
+schemas = ["jsonschema>=4.23,<5"]
 numerical = ["numpy>=2,<3", "scipy>=1.14,<2"]
 thermodynamics = ["pyaga8==0.1.18", "CoolProp==8.1.0"]
 data = ["pandas>=2.2,<4", "pyarrow>=18,<24", "pint-pandas>=0.6,<0.8", "polars>=1,<2", "xarray>=2024.1", "dask>=2024.1"]
@@ -30,6 +31,7 @@ include = ["commodex", "commodex.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
+"commodex.instruments.observables" = ["reference_data/*/*.json"]
 "commodex.core.calendar" = ["reference_data/*/*.json", "reference_data/*/*/*.json", "reference_data/*/*/*/*.json"]
 "commodex.core.units" = ["reference_data/*/*.json", "reference_data/*/*/*.json", "reference_data/*/*/*.xml"]
 

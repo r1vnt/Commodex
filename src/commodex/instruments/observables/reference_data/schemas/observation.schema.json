@@ -1,0 +1,580 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/observation.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "observation_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "observable_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provider_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observation_type": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "observable_id"
+      ]
+    },
+    "observation_key": {
+      "$ref": "observation_key.schema.json"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/value"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "availability": {
+      "enum": [
+        "available",
+        "pending",
+        "missing",
+        "withheld",
+        "unavailable"
+      ]
+    },
+    "measurement_basis": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "status": {
+      "enum": [
+        "preliminary",
+        "provisional",
+        "final",
+        "corrected",
+        "withdrawn"
+      ]
+    },
+    "origin": {
+      "enum": [
+        "observed",
+        "assessed",
+        "calculated",
+        "estimated",
+        "forecast",
+        "simulated",
+        "synthetic"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "available_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revised_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "supersedes_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "methodology_reference": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "provenance": {
+      "$ref": "provenance.schema.json"
+    },
+    "extensions": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*[.:][A-Za-z0-9_.-]+$": {
+          "type": [
+            "string",
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "observation_id",
+    "observable_reference",
+    "observation_key",
+    "value",
+    "status",
+    "origin"
+  ],
+  "$defs": {
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "decimal"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "amount": {
+              "type": "integer"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "boolean"
+            },
+            "amount": {
+              "type": "boolean"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "category"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "quantity"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount",
+            "unit"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "monetary_amount"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount",
+            "currency"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "rate"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount",
+            "unit"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "interval"
+            },
+            "amount": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "range"
+            },
+            "amount": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "composition"
+            },
+            "amount": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "vector"
+            },
+            "amount": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              },
+              "minItems": 1
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "record"
+            },
+            "amount": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/value"
+              }
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "time_series"
+            },
+            "amount": {
+              "$ref": "observation_series.schema.json"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "event_reference"
+            },
+            "amount": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "type",
+            "amount"
+          ]
+        }
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "value": {
+        "type": "null"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "availability"
+    ],
+    "properties": {
+      "availability": {
+        "not": {
+          "const": "available"
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "availability": {
+        "const": "available"
+      }
+    }
+  },
+  "dependentRequired": {
+    "supersedes_id": [
+      "revision_id"
+    ]
+  }
+}

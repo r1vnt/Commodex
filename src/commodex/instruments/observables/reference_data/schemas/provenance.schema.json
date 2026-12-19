@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/provenance.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "provider_version": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source_record_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "documentation_reference": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "verification_status": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "externally_supplied",
+        "independently_verified",
+        "unknown"
+      ]
+    }
+  },
+  "required": [],
+  "anyOf": [
+    {
+      "required": [
+        "provider_id"
+      ]
+    },
+    {
+      "required": [
+        "source_id"
+      ]
+    }
+  ]
+}

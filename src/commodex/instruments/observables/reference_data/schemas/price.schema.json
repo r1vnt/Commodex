@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/price.schema.json",
+  "allOf": [
+    {
+      "$ref": "observation.schema.json"
+    },
+    {
+      "properties": {
+        "value": {
+          "properties": {
+            "type": {
+              "enum": [
+                "decimal"
+              ]
+            }
+          },
+          "required": [
+            "unit",
+            "currency"
+          ]
+        }
+      }
+    }
+  ]
+}

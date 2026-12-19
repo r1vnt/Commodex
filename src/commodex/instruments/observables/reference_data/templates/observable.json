@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "observable_id": "EXAMPLE.OIL.FUTURE.SETTLEMENT",
+  "definition_version": "1.0.0",
+  "name": "Synthetic oil settlement",
+  "observable_type": "settlement_price",
+  "value_type": "decimal",
+  "unit": "USD/bbl",
+  "currency": "USD"
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/observation_requirement.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "requirement_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "observable_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provider_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observation_type": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "observable_id"
+      ]
+    },
+    "observation_key": {
+      "$ref": "observation_key.schema.json"
+    },
+    "required_unit": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "required_currency": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "required_status": {
+      "enum": [
+        "preliminary",
+        "provisional",
+        "final",
+        "corrected",
+        "withdrawn"
+      ]
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "revision_policy": {
+      "enum": [
+        "first_published",
+        "latest_available",
+        "final_only",
+        "pinned_revision"
+      ]
+    },
+    "missing_data_policy": {
+      "enum": [
+        "error",
+        "defer",
+        "skip",
+        "substitute",
+        "interpolate",
+        "forward_fill"
+      ]
+    },
+    "extensions": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*[.:][A-Za-z0-9_.-]+$": {
+          "type": [
+            "string",
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "requirement_id",
+    "observable_reference",
+    "observation_key"
+  ]
+}

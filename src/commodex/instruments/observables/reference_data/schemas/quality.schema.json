@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/quality.schema.json",
+  "allOf": [
+    {
+      "$ref": "observation.schema.json"
+    },
+    {
+      "properties": {
+        "value": {
+          "properties": {
+            "type": {
+              "enum": [
+                "decimal",
+                "category",
+                "boolean",
+                "quantity",
+                "record",
+                "composition",
+                "vector",
+                "range"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

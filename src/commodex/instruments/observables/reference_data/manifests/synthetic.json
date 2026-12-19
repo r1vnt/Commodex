@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "files": [
+    {
+      "path": "synthetic/oil_settlement.json",
+      "schema": "price"
+    },
+    {
+      "path": "synthetic/power_generation.json",
+      "schema": "flow"
+    },
+    {
+      "path": "templates/observable.json",
+      "schema": "observable"
+    },
+    {
+      "path": "examples/settlement_requirement.json",
+      "schema": "observation_requirement"
+    }
+  ]
+}

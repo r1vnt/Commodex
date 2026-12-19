@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/observation_series.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "observable_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "definition_version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provider_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observation_type": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "observable_id"
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "observation.schema.json"
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*[.:][A-Za-z0-9_.-]+$": {
+          "type": [
+            "string",
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "observable_reference",
+    "observations"
+  ]
+}

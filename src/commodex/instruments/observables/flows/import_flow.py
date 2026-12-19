@@ -1,0 +1,32 @@
+"""Cross-border / interconnector import flow constructors (Section 17)."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+from .types import FlowCommodityKind, FlowDirection, FlowMeasurementType, FlowObservation
+
+__all__ = ("create_import_flow",)
+
+
+def create_import_flow(
+    flow_id: str,
+    *,
+    value: Decimal | int | str,
+    unit: str,
+    commodity_kind: FlowCommodityKind | str = FlowCommodityKind.NATURAL_GAS,
+    measurement_type: FlowMeasurementType | str = FlowMeasurementType.INTERVAL_QUANTITY,
+    **kwargs: Any,
+) -> FlowObservation:
+    """Create an import :class:`FlowObservation` (``FlowDirection.IMPORT``)."""
+    kwargs.pop("direction", None)
+    return FlowObservation(
+        flow_id=flow_id,
+        measurement_type=measurement_type,
+        value=value,  # type: ignore[arg-type]
+        unit=unit,
+        commodity_kind=commodity_kind,
+        direction=FlowDirection.IMPORT,
+        **kwargs,
+    )

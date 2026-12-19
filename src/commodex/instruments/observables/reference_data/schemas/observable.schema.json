@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/observable.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "observable_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "definition_version": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "observable_type": {
+      "enum": [
+        "price",
+        "benchmark",
+        "market_quote",
+        "index",
+        "spread",
+        "interest_rate",
+        "fx_rate",
+        "volatility",
+        "return",
+        "correlation",
+        "quantity",
+        "flow",
+        "quality",
+        "production",
+        "inventory",
+        "capacity",
+        "logistics",
+        "operational",
+        "weather",
+        "environmental",
+        "entitlement",
+        "event",
+        "derived",
+        "custom",
+        "settlement_price",
+        "rate"
+      ]
+    },
+    "value_type": {
+      "enum": [
+        "decimal",
+        "integer",
+        "boolean",
+        "category",
+        "quantity",
+        "monetary_amount",
+        "rate",
+        "interval",
+        "range",
+        "composition",
+        "vector",
+        "record",
+        "time_series",
+        "event_reference"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "methodology_reference": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "observation_frequency": {
+      "enum": [
+        "tick",
+        "secondly",
+        "minutely",
+        "hourly",
+        "daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "annual",
+        "irregular",
+        "event_driven"
+      ]
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "effective_to": {
+      "type": "string",
+      "format": "date"
+    },
+    "extensions": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*[.:][A-Za-z0-9_.-]+$": {
+          "type": [
+            "string",
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "observable_id",
+    "definition_version",
+    "name",
+    "observable_type",
+    "value_type"
+  ]
+}

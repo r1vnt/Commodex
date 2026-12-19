@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/observables/1.0.0/observation_key.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reference_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "interval_start": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "interval_end": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^.*T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "dimensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [],
+  "oneOf": [
+    {
+      "required": [
+        "reference_date"
+      ]
+    },
+    {
+      "required": [
+        "instant"
+      ]
+    },
+    {
+      "required": [
+        "interval_start",
+        "interval_end"
+      ]
+    }
+  ],
+  "dependentRequired": {
+    "interval_start": [
+      "interval_end"
+    ],
+    "interval_end": [
+      "interval_start"
+    ]
+  }
+}
