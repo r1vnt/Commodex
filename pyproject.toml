@@ -31,6 +31,8 @@ include = ["commodex", "commodex.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
+"commodex.instruments.cashflows" = ["reference_data/*/*.json"]
+"commodex.instruments.payoffs" = ["reference_data/*/*.json"]
 "commodex.instruments.observables" = ["reference_data/*/*.json"]
 "commodex.core.calendar" = ["reference_data/*/*.json", "reference_data/*/*/*.json", "reference_data/*/*/*/*.json"]
 "commodex.core.units" = ["reference_data/*/*.json", "reference_data/*/*/*.json", "reference_data/*/*/*.xml"]

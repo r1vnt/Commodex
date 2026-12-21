@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "netting agreement",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "agreement_id",
+    "netting_type",
+    "enforceable",
+    "party_a",
+    "party_b",
+    "allowed_currencies"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "agreement_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "netting_type": {
+      "enum": [
+        "same_currency_arithmetic",
+        "instrument_leg",
+        "bilateral_payment",
+        "multi_transaction",
+        "clearing",
+        "cross_currency",
+        "closeout"
+      ]
+    },
+    "enforceable": {
+      "type": "boolean"
+    },
+    "party_a": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "party_b": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "allowed_currencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "uniqueItems": true
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": false
+}

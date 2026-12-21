@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "cashflow_id": "EXAMPLE.DELIVERY.1",
+  "instrument_id": "EXAMPLE.FIXED.OIL",
+  "cashflow_type": {
+    "custom": false,
+    "value": "delivery_payment"
+  },
+  "amount": {
+    "kind": "KnownAmount",
+    "currency": "USD",
+    "certainty": "known",
+    "value": "75000.00"
+  },
+  "currency": "USD",
+  "direction": "receive",
+  "payment_date": "2027-02-05",
+  "status": "confirmed",
+  "metadata": {
+    "tags": [
+      "synthetic"
+    ],
+    "attributes": {
+      "source_type": "synthetic",
+      "quantity_bbl": "1000",
+      "usd_per_bbl": "75.00"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/result.schema.json",
+  "title": "Commodex result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "payoff_id",
+    "status",
+    "components"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "payoff_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "unresolved",
+        "invalid"
+      ]
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

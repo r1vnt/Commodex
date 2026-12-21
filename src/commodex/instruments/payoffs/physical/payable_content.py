@@ -16,7 +16,14 @@ from .base import (
     PhysicalPayoffOutcome,
 )
 
-__all__ = ("PayableContentPhysicalPayoff",)
+__all__ = ("PayableContentPhysicalPayoff", "payable_grade_fraction")
+
+
+def payable_grade_fraction(grade: Decimal, payability: Decimal, minimum_deduction: Decimal) -> Decimal:
+    """Apply the greater of the percentage deduction and the minimum dry-grade deduction."""
+    if not (0 <= grade <= 1 and 0 <= payability <= 1 and 0 <= minimum_deduction < 1):
+        raise ValueError("Invalid grade, payability or minimum deduction fraction")
+    return min(grade * payability, max(grade - minimum_deduction, Decimal("0")))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,10 +78,7 @@ class PayableContentPhysicalPayoff(BasePhysicalPayoff):
             raise ValueError("Invalid wet mass, moisture fraction, or metal grade")
 
         dry_mass = wet * (Decimal("1") - moist)
-        # Payable grade = min(grade * payability_fraction, max(grade - minimum_grade_deduction, 0))
-        by_payability = grade * self.payability_fraction
-        by_deduction = max(grade - self.minimum_grade_deduction, Decimal("0"))
-        payable_grade = min(by_payability, by_deduction)
+        payable_grade = payable_grade_fraction(grade, self.payability_fraction, self.minimum_grade_deduction)
         payable_qty = dry_mass * payable_grade
 
         gross_metal_val = payable_qty * price

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "schemas": [
+    "schemas/payoff.schema.json",
+    "schemas/linear.schema.json",
+    "schemas/vanilla.schema.json",
+    "schemas/asian.schema.json",
+    "schemas/digital.schema.json",
+    "schemas/barrier.schema.json",
+    "schemas/lookback.schema.json",
+    "schemas/spread.schema.json",
+    "schemas/basket.schema.json",
+    "schemas/variance.schema.json",
+    "schemas/physical.schema.json",
+    "schemas/quantity.schema.json",
+    "schemas/swing.schema.json",
+    "schemas/storage.schema.json",
+    "schemas/capacity.schema.json",
+    "schemas/weather.schema.json",
+    "schemas/structured.schema.json",
+    "schemas/conditional.schema.json",
+    "schemas/expression.schema.json",
+    "schemas/state.schema.json",
+    "schemas/result.schema.json",
+    "schemas/snapshot.schema.json"
+  ],
+  "files": [
+    "examples/asian.json",
+    "templates/vanilla.json",
+    "synthetic/golden.json"
+  ]
+}

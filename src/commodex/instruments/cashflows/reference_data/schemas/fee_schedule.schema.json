@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fee schedule",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "schedule_id",
+    "venue_id",
+    "currency",
+    "rules_by_kind"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "schedule_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "venue_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "rules_by_kind": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "execution",
+          "maker",
+          "taker",
+          "block_trade",
+          "efp_efs",
+          "settlement",
+          "delivery_exchange",
+          "regulatory_pass_through"
+        ]
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "basis",
+              "rate_kind",
+              "fixed_amount"
+            ],
+            "properties": {
+              "basis": {
+                "const": "fixed_amount"
+              },
+              "rate_kind": {
+                "const": "fixed"
+              },
+              "fixed_amount": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "basis",
+              "rate_kind",
+              "rate"
+            ],
+            "properties": {
+              "basis": {
+                "enum": [
+                  "fixed_amount",
+                  "transaction_quantity",
+                  "contract_count",
+                  "monetary_notional",
+                  "gross_consideration",
+                  "net_consideration",
+                  "delivered_quantity",
+                  "storage_duration",
+                  "transportation_distance",
+                  "outstanding_principal",
+                  "trading_volume",
+                  "percentage_rate",
+                  "fixed_threshold"
+                ]
+              },
+              "rate_kind": {
+                "enum": [
+                  "per_unit",
+                  "percentage",
+                  "bps"
+                ]
+              },
+              "rate": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              },
+              "basis_unit": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "effective_to": {
+      "type": "string",
+      "format": "date"
+    },
+    "product_id": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": false
+}

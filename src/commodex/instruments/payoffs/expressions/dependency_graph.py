@@ -40,7 +40,7 @@ class ExpressionDependencyGraph:
 
 
 def _direct_dependencies(expr: ExpressionNode) -> tuple[ExpressionDependency, ...]:
-    seen: dict[tuple[ExpressionDependencyKind, str, str | None], ExpressionDependency] = {}
+    seen: dict[tuple, ExpressionDependency] = {}
     for node in walk_expression(expr, order="preorder"):
         dep: ExpressionDependency | None = None
         if isinstance(node, ObservableValue):
@@ -70,7 +70,7 @@ def _direct_dependencies(expr: ExpressionNode) -> tuple[ExpressionDependency, ..
         elif isinstance(node, RegisteredFunction):
             dep = ExpressionDependency(ExpressionDependencyKind.FUNCTION, node.name)
         if dep is not None:
-            key = (dep.kind, dep.name, dep.expected_unit)
+            key = (dep.kind, dep.name, dep.expected_unit, dep.detail)
             if key not in seen:
                 seen[key] = dep
     return tuple(sorted(seen.values(), key=lambda d: (d.kind.value, d.name, d.expected_unit or "")))
@@ -123,12 +123,12 @@ def get_expression_dependencies(
         raise ExpressionCycleError(f"Cyclic expression reference detected: {chain}")
 
     registry = reference_registry or {}
-    collected: dict[tuple[ExpressionDependencyKind, str, str | None], ExpressionDependency] = {}
+    collected: dict[tuple, ExpressionDependency] = {}
     visited_refs: set[str] = set()
 
     def _collect(node: ExpressionNode) -> None:
         for dep in _direct_dependencies(node):
-            key = (dep.kind, dep.name, dep.expected_unit)
+            key = (dep.kind, dep.name, dep.expected_unit, dep.detail)
             if key not in collected:
                 collected[key] = dep
             if dep.kind is ExpressionDependencyKind.REFERENCE and dep.name in registry and dep.name not in visited_refs:

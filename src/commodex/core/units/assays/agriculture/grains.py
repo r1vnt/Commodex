@@ -603,11 +603,10 @@ class GrainAssay:
         from commodex.core.units.agricultural_specs import create_grain_context
         return create_grain_context(self, name=context_name)
 
-    def _validate_mass(self, mass: pint.Quantity) -> pint.Quantity:
-        from commodex.core.units.registry import ureg
+    def _validate_mass(self, mass: pint.Quantity, *, target_unit="metric_ton") -> pint.Quantity:
         if not isinstance(mass, pint.Quantity):
             raise TypeError(f"Expected pint.Quantity, got {type(mass).__name__}")
-        result = mass.to(ureg.metric_ton)
+        result = mass.to(target_unit)
         magnitude = Decimal(str(result.magnitude))
         if not magnitude.is_finite() or magnitude < 0:
             raise ValueError("Grain mass must be finite and non-negative.")
@@ -619,7 +618,7 @@ class GrainAssay:
         This explicit count is distinct from Pint's generic volumetric bushel.
         """
         from commodex.core.units.registry import ureg
-        pounds = self._validate_mass(mass).to(ureg.pound)
+        pounds = self._validate_mass(mass, target_unit=ureg.pound)
         weight = Decimal(str(self.bushel_weight_lb)) if isinstance(pounds.magnitude, Decimal) else self.bushel_weight_lb
         return pounds.magnitude / weight
 

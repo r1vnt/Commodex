@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -145,7 +146,11 @@ class PayoffEvaluator:
                 _trace("validate_inputs", "skipped", "validate_context=False")
 
             # Stage 4: Check completeness
-            req_summary = resolve_input_requirements(payoff, rc.raw_context)
+            functions = getattr(self._registry, "function_registry", None)
+            req_summary = resolve_input_requirements(
+                payoff, rc.raw_context, functions=functions,
+                registry=self._registry if isinstance(self._registry, Mapping) else None
+            )
             _trace(
                 "check_completeness",
                 "ok" if req_summary.is_complete else "partial",
@@ -166,7 +171,9 @@ class PayoffEvaluator:
                 EvaluationBackendKind.SYMBOLIC: evaluate_symbolically,
                 EvaluationBackendKind.SCENARIO: evaluate_scenario,
             }
-            outcome = dispatch_map[backend](payoff, rc.raw_context, options=opts)
+            handler = dispatch_map[backend]
+            kwargs = {"function_registry": functions} if handler in (evaluate_scalar, partially_evaluate) else {}
+            outcome = handler(payoff, rc.raw_context, options=opts, **kwargs)
             _trace("evaluate_expression", outcome.result.evaluation_status.value, f"backend={backend.value}")
 
             # Stage 6: Apply contractual adjustments

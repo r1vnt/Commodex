@@ -127,6 +127,8 @@ class AveragePricePayoff(BaseAveragingPayoff):
         # Strict Section 9.4 guard: partially realised fixing series MUST NOT produce a final contractual payoff!
         if not avg_res.is_complete or avg_res.value is None:
             diag = [
+                f"accepted_count={avg_res.observation_count}",
+                f"expected_count={avg_res.expected_count}",
                 f"realised_weight={format(avg_res.realised_weight.normalize(), 'f')}",
                 f"outstanding_weight={format(avg_res.outstanding_weight.normalize(), 'f')}",
                 f"total_weight={format(avg_res.total_weight.normalize(), 'f')}",

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/snapshot.schema.json",
+  "title": "Commodex snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "payoff_definition",
+    "evaluation_time",
+    "implementation_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payoff_definition": {
+      "$ref": "payoff.schema.json"
+    },
+    "evaluation_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "implementation_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

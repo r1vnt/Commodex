@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "trigger": "publication_date",
+  "convention": "after_price_publication",
+  "lag": {
+    "basis": "business_days",
+    "offset": 2
+  }
+}

@@ -9,11 +9,7 @@ from typing import Any
 
 from ..business_days import BusinessDayCalendar
 from ..enums import CalendarStatus, CalendarType
-from ..exceptions import (
-    BackendDataError,
-    BackendUnavailableError,
-    InvalidCalendarPayloadError,
-)
+from ..exceptions import (BackendDataError, BackendUnavailableError, InvalidCalendarPayloadError,)
 from ..types import CalendarDefinition, CalendarProvenance, HolidayRule, WeekMask
 
 

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fx fixing",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "base",
+    "quote",
+    "rate",
+    "source",
+    "timestamp",
+    "tenor",
+    "methodology"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "base": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "quote": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "rate": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$",
+      "not": {
+        "pattern": "^0+(?:\\.0+)?(?:[eE][+-]?[0-9]+)?$"
+      }
+    },
+    "source": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tenor": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "methodology": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "valid_until": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

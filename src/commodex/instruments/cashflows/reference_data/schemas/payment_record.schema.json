@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "payment record",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "payment_id",
+    "payer",
+    "receiver",
+    "payment_date",
+    "currency",
+    "amount"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "payment_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "payer": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "receiver": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "value_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "external_reference": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "settlement_method": {
+      "enum": [
+        "cash_wire",
+        "clearing_house",
+        "net_settlement",
+        "direct_debit",
+        "letter_of_credit",
+        "open_account",
+        "prepayment_offset",
+        "collateral_transfer",
+        "book_transfer",
+        "custom"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

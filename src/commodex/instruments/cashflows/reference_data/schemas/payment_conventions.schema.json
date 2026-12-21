@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "payment conventions",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "trigger",
+    "convention",
+    "lag"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "trigger": {
+      "enum": [
+        "trade_date",
+        "contract_effective_date",
+        "exercise_date",
+        "expiry_date",
+        "final_fixing_date",
+        "publication_date",
+        "delivery_commencement",
+        "delivery_completion",
+        "bill_of_lading_date",
+        "invoice_receipt",
+        "discharge_completion",
+        "quality_inspection",
+        "certificate_issuance_or_transfer",
+        "regulatory_verification",
+        "contract_acceptance",
+        "milestone_completion"
+      ]
+    },
+    "convention": {
+      "enum": [
+        "in_advance",
+        "in_arrears",
+        "same_day",
+        "deferred",
+        "periodic",
+        "on_delivery",
+        "against_documents",
+        "on_acceptance",
+        "instalments",
+        "progress_payments",
+        "after_price_publication",
+        "within_window",
+        "day_of_following_month",
+        "end_of_month"
+      ]
+    },
+    "lag": {
+      "type": "object",
+      "required": [
+        "basis",
+        "offset"
+      ],
+      "properties": {
+        "basis": {
+          "enum": [
+            "same_day",
+            "calendar_days",
+            "business_days",
+            "trading_days",
+            "months",
+            "day_of_following_month",
+            "business_day_of_following_month",
+            "end_of_month",
+            "business_end_of_month"
+          ]
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "day_of_month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "months_ahead": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "schedule_id": "EXAMPLE.STORAGE",
+  "entries": [
+    {
+      "entry_id": "EXAMPLE.RENT.1",
+      "period_index": 0,
+      "dates": {
+        "adjusted_payment_date": "2027-02-05"
+      },
+      "amount": "2300.00"
+    },
+    {
+      "entry_id": "EXAMPLE.RENT.2",
+      "period_index": 1,
+      "dates": {
+        "adjusted_payment_date": "2027-03-05"
+      },
+      "amount": "2300.00"
+    }
+  ]
+}

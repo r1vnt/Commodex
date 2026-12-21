@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/digital.schema.json",
+  "title": "Commodex digital",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "payoff_id",
+    "version",
+    "payoff_type",
+    "parameters"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "payoff_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payoff_type": {
+      "const": "digital"
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "strike": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "amount",
+                "unit"
+              ],
+              "properties": {
+                "amount": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                    }
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                }
+              ]
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "amount",
+                "unit"
+              ],
+              "properties": {
+                "amount": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                    }
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                }
+              ]
+            }
+          ]
+        },
+        "right": {
+          "enum": [
+            "call",
+            "put"
+          ]
+        }
+      }
+    },
+    "implementation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expression": {
+      "type": "object",
+      "required": [
+        "ast"
+      ],
+      "properties": {
+        "ast": {
+          "$ref": "expression.schema.json"
+        }
+      }
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+    },
+    "settlement": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "averaging": {
+      "type": "object"
+    },
+    "effective_period": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

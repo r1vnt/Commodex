@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -78,11 +79,8 @@ def convert_quantity_to_energy_equivalent(
         else convert_units(raw_energy, target_energy_unit)
     )
 
-    rc = QuantityReferenceConditions(
-        temperature=observation.reference_conditions.temperature if observation.reference_conditions else None,
-        temperature_unit=observation.reference_conditions.temperature_unit if observation.reference_conditions else None,
-        pressure=observation.reference_conditions.pressure if observation.reference_conditions else None,
-        pressure_unit=observation.reference_conditions.pressure_unit if observation.reference_conditions else None,
+    rc = replace(
+        observation.reference_conditions or QuantityReferenceConditions(),
         calorific_basis=cb,
         heating_value=heating_value,
         heating_value_unit=f"{heating_value_energy_unit}/{heating_value_denominator_unit}",

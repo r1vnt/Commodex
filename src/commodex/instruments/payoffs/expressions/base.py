@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar
 
+from ..exceptions import PayoffExpressionError, InvalidExpressionError, PayoffSerialisationError
 from ..primitives.types import BooleanValue, DimensionalValue, PrimitiveError
 
 __all__ = (
@@ -23,7 +24,7 @@ __all__ = (
 )
 
 
-class ExpressionError(PrimitiveError):
+class ExpressionError(PayoffExpressionError, PrimitiveError):
     """Base error for declarative payoff expressions."""
 
 
@@ -31,7 +32,7 @@ class ExpressionSecurityError(ExpressionError):
     """Raised when an expression violates security allowlists or complexity limits."""
 
 
-class ExpressionValidationError(ExpressionError):
+class ExpressionValidationError(InvalidExpressionError, ExpressionError):
     """Raised when an expression fails structural, type, dimensional, or domain validation."""
 
 
@@ -47,7 +48,7 @@ class ExpressionEvaluationError(ExpressionError):
     """Raised when an expression cannot be evaluated (e.g. unresolved dependency)."""
 
 
-class ExpressionSerialisationError(ExpressionError):
+class ExpressionSerialisationError(PayoffSerialisationError, ExpressionError):
     """Raised when an expression payload cannot be safely serialised or deserialised."""
 
 

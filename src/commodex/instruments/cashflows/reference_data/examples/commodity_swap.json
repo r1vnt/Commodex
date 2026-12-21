@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "agreement_id": "EXAMPLE.SWAP.NET",
+  "netting_type": "bilateral_payment",
+  "enforceable": true,
+  "party_a": {
+    "party_id": "EXAMPLE.A"
+  },
+  "party_b": {
+    "party_id": "EXAMPLE.B"
+  },
+  "allowed_currencies": [
+    "USD"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "payoff_id": "EXAMPLE.VANILLA",
+  "payoff_type": "vanilla",
+  "version": "1.0",
+  "parameters": {
+    "right": "call",
+    "strike": {
+      "amount": "75.00",
+      "unit": "USD/bbl"
+    },
+    "quantity": {
+      "amount": "1000",
+      "unit": "bbl"
+    }
+  },
+  "settlement": {
+    "outcome_type": "cash",
+    "currency": "USD"
+  },
+  "metadata": {
+    "source_type": "synthetic"
+  }
+}

@@ -8,6 +8,7 @@ from decimal import Decimal
 from ...observables.types import ObservationReference
 from ...specifications.identifiers import _text
 from ..enums import EvaluationMode, EvaluationStatus
+from ..expressions.base import ExpressionNode
 from ..types import PayoffReference, PayoffRequirement, PayoffState
 from .diagnostics import PayoffDiagnostic
 from .types import ConsumedObservationRecord, PayoffComponentResult
@@ -37,6 +38,11 @@ class PayoffResult:
     state_after: PayoffState | None = None
     diagnostics: tuple[PayoffDiagnostic, ...] = ()
     context_fingerprint: str | None = None
+    residual_expression: ExpressionNode | None = None
+
+    @property
+    def realised_components(self):
+        return self.components if self.evaluation_mode in (EvaluationMode.REALISED, EvaluationMode.PARTIAL) else ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.payoff_reference, PayoffReference):

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/asian.schema.json",
+  "title": "Commodex asian",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "payoff_id",
+    "version",
+    "payoff_type",
+    "parameters",
+    "averaging"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "payoff_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payoff_type": {
+      "const": "asian"
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "strike": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "amount",
+                "unit"
+              ],
+              "properties": {
+                "amount": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                    }
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                }
+              ]
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "amount",
+                "unit"
+              ],
+              "properties": {
+                "amount": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                    }
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                }
+              ]
+            }
+          ]
+        },
+        "right": {
+          "enum": [
+            "call",
+            "put"
+          ]
+        }
+      },
+      "required": [
+        "right",
+        "strike",
+        "quantity"
+      ]
+    },
+    "implementation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expression": {
+      "type": "object",
+      "required": [
+        "ast"
+      ],
+      "properties": {
+        "ast": {
+          "$ref": "expression.schema.json"
+        }
+      }
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+    },
+    "settlement": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "averaging": {
+      "type": "object",
+      "required": [
+        "method",
+        "observation_schedule_id",
+        "observable_id"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observation_schedule_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observable_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing_data_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision_policy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "effective_period": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

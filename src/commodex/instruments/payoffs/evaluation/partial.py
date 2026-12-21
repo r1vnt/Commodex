@@ -92,11 +92,48 @@ def fold_partial_additive_constants(expr: ExpressionNode) -> ExpressionNode:
     return simplify_expression(transform_expression(simplified, _step))
 
 
+def _asian_residual(payoff, context):
+    """Build the outstanding arithmetic payoff only where the AST captures all terms."""
+    from decimal import Decimal
+    from ..averaging.average_price import AveragePricePayoff
+    from ..averaging.base import FixingSeries, resolve_averaging_source
+    from ..expressions.arithmetic import PositivePart
+    from ..expressions.variables import ObservableValue
+    from ..primitives.types import _exact_decimal
+
+    if not isinstance(payoff, AveragePricePayoff) or payoff.averaging_method != "arithmetic":
+        return None, ()
+    src = resolve_averaging_source(context, payoff.series_key)
+    if isinstance(src, FixingSeries):
+        pending = [entry.requirement.requirement_id for entry in src.entries
+                   if not entry.is_accepted or (payoff.require_all_final and not entry.is_final)]
+        values = [entry.accepted_record.value for entry in src.entries
+                  if entry.requirement.requirement_id not in pending]
+        total = len(src.entries)
+    elif isinstance(src, (tuple, list)) and payoff.expected_fixing_count:
+        total = payoff.expected_fixing_count
+        values = list(src)
+        pending = [f"{payoff.series_key}[{i}]" for i in range(len(values), total)]
+    else:
+        return None, ()
+    if not pending or not total:
+        return None, ()
+    if (payoff.strike_price is None or payoff.quantity is None or payoff.rounding or payoff.quotation_scale
+            or payoff.exercise_treatment != "automatic" or payoff.settlement_method != "cash"
+            or not all(isinstance(v, (Decimal, str, int)) for v in values)):
+        return None, tuple(pending)
+    known = sum((_exact_decimal(v) for v in values), Decimal(0))
+    average = Sum(Constant(known), *(ObservableValue(k) for k in pending)) / Decimal(total)
+    diff = average - payoff.strike_price if payoff.right == "call" else payoff.strike_price - average
+    return PositivePart(diff) * (payoff.quantity * payoff.contract_multiplier * payoff.position_side.sign), tuple(pending)
+
+
 def partially_evaluate(
     payoff: Any,
     context: Any = None,
     *,
     options: EvaluationOptions | None = None,
+    function_registry=None,
 ) -> EvaluationOutcome:
     """Partially evaluate ``payoff`` under ``context``, returning known components + simplified residual AST (Section 34.4)."""
     rc = resolve_evaluation_context(context, mode_override=EvaluationMode.PARTIAL)
@@ -109,15 +146,18 @@ def partially_evaluate(
         expr = payoff.expression.root
 
     if expr is not None:
+        configured = payoff.parameters if isinstance(payoff, PayoffDefinition) else {}
         if isinstance(rc.raw_context, Mapping):
             ev = partially_evaluate_expression(
                 expr,
                 observations=rc.raw_context,
-                parameters=rc.raw_context,
+                parameters={**rc.raw_context, **configured},
+                function_registry=function_registry,
                 variables=rc.raw_context,
             )
         else:
-            ev = partially_evaluate_expression(expr, context=rc.raw_context)
+            ev = partially_evaluate_expression(expr, context=rc.raw_context, parameters=configured,
+                                               function_registry=function_registry)
 
         residual = fold_partial_additive_constants(ev.residual) if ev.residual is not None else None
         sym = render_expression_symbolic(residual) if residual is not None else None
@@ -153,6 +193,12 @@ def partially_evaluate(
 
     # Fallback for BasePayoff objects
     core = payoff.evaluate(rc.raw_context)
+    residual = None
+    if core.status != EvaluationStatus.COMPLETE:
+        from dataclasses import replace
+        residual, pending = _asian_residual(payoff, rc.raw_context)
+        if pending:
+            core = replace(core, unresolved_requirements=pending)
     structured = core_result_to_structured(
         payoff,
         core,
@@ -166,4 +212,5 @@ def partially_evaluate(
         backend=EvaluationBackendKind.PARTIAL,
         result=structured,
         core_result=core,
+        residual_expression=residual,
     )

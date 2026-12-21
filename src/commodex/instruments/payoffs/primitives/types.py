@@ -11,6 +11,10 @@ from decimal import Decimal
 from typing import Any
 
 from ...specifications.identifiers import _text
+from ..exceptions import (
+    PayoffError, PayoffDimensionError, PayoffDomainError, PayoffEvaluationError,
+    NonFinitePayoffError, PayoffDivisionByZeroError,
+)
 
 __all__ = (
     "PrimitiveError",
@@ -23,19 +27,27 @@ __all__ = (
 )
 
 
-class PrimitiveError(ValueError):
+class PrimitiveError(PayoffError, ValueError):
     """Base error for mathematical payoff primitive operations."""
 
 
-class DimensionalError(PrimitiveError):
+class DimensionalError(PayoffDimensionError, PrimitiveError):
     """Raised when an operation receives incompatible or disallowed physical/currency dimensions."""
 
 
-class PrimitiveDomainError(PrimitiveError):
+class PrimitiveDomainError(PayoffDomainError, PrimitiveError):
     """Raised when a mathematical operation is evaluated outside its valid domain (e.g. ln(<=0), div by 0)."""
 
 
-class PrimitiveEvaluationError(PrimitiveError):
+class NonFinitePrimitiveError(NonFinitePayoffError, PrimitiveDomainError):
+    """Non-finite input at a contractual arithmetic boundary."""
+
+
+class PrimitiveDivisionByZeroError(PayoffDivisionByZeroError, PrimitiveDomainError):
+    """A zero denominator in a dimensional calculation."""
+
+
+class PrimitiveEvaluationError(PayoffEvaluationError, PrimitiveError):
     """Raised when a primitive node cannot be evaluated (e.g. missing required variable)."""
 
 
@@ -46,7 +58,7 @@ def _exact_decimal(value: Decimal | int | str, name: str = "value") -> Decimal:
         raise TypeError(f"{name} must be Decimal, int, or decimal string (not float)")
     dec = value if isinstance(value, Decimal) else Decimal(str(value))
     if not dec.is_finite():
-        raise PrimitiveDomainError(f"{name} must be finite")
+        raise NonFinitePrimitiveError(f"{name} must be finite")
     return dec
 
 

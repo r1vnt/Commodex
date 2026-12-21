@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "payment_id": "EXAMPLE.PREMIUM",
+  "payer": {
+    "party_id": "EXAMPLE.A"
+  },
+  "receiver": {
+    "party_id": "EXAMPLE.B"
+  },
+  "payment_date": "2027-01-04",
+  "amount": "1250.00",
+  "currency": "USD",
+  "external_reference": "EXAMPLE.OPTION.1"
+}

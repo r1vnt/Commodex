@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "invoice_id": "EXAMPLE.FREIGHT",
+  "invoice_type": "service",
+  "finality": "final",
+  "status": "final",
+  "seller": {
+    "party_id": "EXAMPLE.A"
+  },
+  "buyer": {
+    "party_id": "EXAMPLE.B"
+  },
+  "invoice_date": "2027-01-11",
+  "due_date": "2027-01-25",
+  "currency": "USD",
+  "line_items": [
+    {
+      "line_item_id": "EXAMPLE.HAUL",
+      "kind": "freight",
+      "description": "Synthetic voyage freight",
+      "gross_amount": "12500.00"
+    }
+  ]
+}

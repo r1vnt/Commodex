@@ -12,6 +12,8 @@ Enforces:
 
 from __future__ import annotations
 
+from .types import PrimitiveDivisionByZeroError
+
 from decimal import Decimal
 from typing import Any
 
@@ -166,7 +168,7 @@ def multiply_dimensional(left: DimensionalValue, right: DimensionalValue) -> Dim
 def divide_dimensional(left: DimensionalValue, right: DimensionalValue) -> DimensionalValue:
     """Divide ``left`` by ``right`` with full dimensional reduction (``USD/tonne / USD/tonne -> 1``)."""
     if right.value == Decimal("0"):
-        raise PrimitiveDomainError("Division by zero")
+        raise PrimitiveDivisionByZeroError("Division by zero")
     if right.unit == "1":
         return DimensionalValue(left.value / right.value, unit=left.unit)
     if left.unit == right.unit:

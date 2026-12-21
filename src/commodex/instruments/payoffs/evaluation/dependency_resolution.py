@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from collections.abc import Mapping
+
+from ..dependencies import get_direct_dependencies, iter_referenced_payoffs
 from ..types import PayoffDependency
 
 __all__ = (
@@ -34,23 +37,20 @@ def resolve_evaluation_dependencies(
 ) -> ResolvedDependencies:
     """Inspect declared :class:`PayoffDependency` entries and check optional registry references."""
     pid = str(getattr(payoff, "payoff_id", type(payoff).__name__))
-    deps: tuple[PayoffDependency, ...] = ()
-    if hasattr(payoff, "get_dependencies"):
-        deps = tuple(payoff.get_dependencies())
-    elif hasattr(payoff, "dependencies"):
-        deps = tuple(getattr(payoff, "dependencies", ()))
-
-    missing: list[str] = []
-    if registry is not None:
-        for d in deps:
-            if d.dependency_kind == "payoff" and d.required:
-                if hasattr(registry, "get"):
-                    try:
-                        registry.get(d.target_reference)
-                    except KeyError:
-                        missing.append(d.target_reference)
-    return ResolvedDependencies(
-        payoff_id=pid,
-        dependencies=deps,
-        missing_references=tuple(dict.fromkeys(missing)),
-    )
+    if isinstance(registry, Mapping):
+        deps = tuple(dict.fromkeys(edge for item in iter_referenced_payoffs(payoff, registry)
+                                   for edge in get_direct_dependencies(item)))
+    else:
+        deps = get_direct_dependencies(payoff)
+    missing = []
+    if registry is not None and hasattr(registry, "get"):
+        for edge in deps:
+            if edge.required and edge.dependency_kind in ("payoff", "reference", "expression", "payoff_reference"):
+                try:
+                    target = registry.get(edge.target_reference)
+                except KeyError:
+                    target = None
+                if target is None:
+                    missing.append(edge.target_reference)
+    return ResolvedDependencies(payoff_id=pid, dependencies=deps,
+                                missing_references=tuple(dict.fromkeys(missing)))

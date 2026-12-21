@@ -21,6 +21,7 @@ def evaluate_scalar(
     context: Any = None,
     *,
     options: EvaluationOptions | None = None,
+    function_registry=None,
 ) -> EvaluationOutcome:
     """Evaluate a scalar payoff or expression node deterministically."""
     rc = resolve_evaluation_context(context)
@@ -33,15 +34,18 @@ def evaluate_scalar(
         expr = payoff.expression.root
 
     if expr is not None:
+        configured = payoff.parameters if isinstance(payoff, PayoffDefinition) else {}
         if isinstance(rc.raw_context, Mapping):
             ev = partially_evaluate_expression(
                 expr,
                 observations=rc.raw_context,
-                parameters=rc.raw_context,
+                parameters={**rc.raw_context, **configured},
+                function_registry=function_registry,
                 variables=rc.raw_context,
             )
         else:
-            ev = partially_evaluate_expression(expr, context=rc.raw_context)
+            ev = partially_evaluate_expression(expr, context=rc.raw_context, parameters=configured,
+                                               function_registry=function_registry)
         st = (
             EvaluationStatus.COMPLETE
             if ev.status is ExpressionEvaluationStatus.EVALUATED
@@ -65,6 +69,8 @@ def evaluate_scalar(
             residual_expression=ev.residual,
         )
 
+    if isinstance(payoff, PayoffDefinition):
+        raise ValueError("Definition requires an executable AST or an explicitly bound trusted implementation")
     core = payoff.evaluate(rc.raw_context)
     structured = core_result_to_structured(
         payoff,

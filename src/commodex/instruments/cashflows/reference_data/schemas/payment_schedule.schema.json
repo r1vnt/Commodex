@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "payment schedule",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "schedule_id",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "schedule_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "entry_id",
+          "period_index",
+          "dates"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "period_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dates": {
+            "type": "object",
+            "required": [
+              "adjusted_payment_date"
+            ],
+            "properties": {
+              "adjusted_payment_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "unadjusted_payment_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "invoice_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "determination_date": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "additionalProperties": false
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+          },
+          "accrual_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "accrual_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "convention_kind": {
+            "enum": [
+              "in_advance",
+              "in_arrears",
+              "same_day",
+              "deferred",
+              "periodic",
+              "on_delivery",
+              "against_documents",
+              "on_acceptance",
+              "instalments",
+              "progress_payments",
+              "after_price_publication",
+              "within_window",
+              "day_of_following_month",
+              "end_of_month"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": false
+}

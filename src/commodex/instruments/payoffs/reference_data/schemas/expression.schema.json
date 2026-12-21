@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/expression.schema.json",
+  "title": "Commodex expression",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "constant",
+        "variable",
+        "observable",
+        "contract_parameter",
+        "state_variable",
+        "expression_reference",
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "power",
+        "negate",
+        "positive_part",
+        "negative_part",
+        "absolute",
+        "round",
+        "minimum",
+        "maximum",
+        "greater_than",
+        "greater_than_or_equal",
+        "less_than",
+        "less_than_or_equal",
+        "equal",
+        "not_equal",
+        "and",
+        "or",
+        "not",
+        "if_else",
+        "piecewise",
+        "sum",
+        "product",
+        "arithmetic_mean",
+        "weighted_mean",
+        "terminal_observation",
+        "historical_observation",
+        "path_maximum",
+        "path_minimum",
+        "observation_count",
+        "quantity_conversion",
+        "currency_conversion",
+        "registered_function"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "operands": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "operand": {
+      "$ref": "#"
+    },
+    "left": {
+      "$ref": "#"
+    },
+    "right": {
+      "$ref": "#"
+    }
+  },
+  "propertyNames": {
+    "not": {
+      "enum": [
+        "code",
+        "script",
+        "exec",
+        "python",
+        "eval",
+        "__import__"
+      ]
+    }
+  }
+}

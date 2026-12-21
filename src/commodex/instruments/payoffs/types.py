@@ -16,7 +16,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from types import MappingProxyType
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
+
+if TYPE_CHECKING:
+    from .expressions.base import ExpressionNode
 
 from ...core.calendar.types import UTCTimestamp
 from ...core.conventions.enums import RoundingMode
@@ -177,10 +180,14 @@ class PayoffMetadata:
     tags: tuple[str, ...] = ()
     author: str | None = None
     source_reference: str | None = None
+    source_type: str | None = None
+    methodology_reference: str | None = None
     documentation_reference: str | None = None
     attributes: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
     def __post_init__(self) -> None:
+        for name in ("source_type", "methodology_reference"):
+            object.__setattr__(self, name, _opt_text(getattr(self, name), name))
         if not isinstance(self.description, str):
             raise TypeError("description must be a str")
         object.__setattr__(self, "tags", tuple(_text(t, "tag") for t in self.tags))
@@ -304,7 +311,8 @@ class PayoffExpression:
     """Declarative mathematical payoff expression over named :class:`PayoffVariable` inputs."""
 
     expression_id: str
-    formula: str
+    formula: str | None = None
+    root: ExpressionNode | None = None
     variables: tuple[PayoffVariable, ...] = ()
     conditions: tuple[PayoffCondition, ...] = ()
     output_unit: str | None = None
@@ -313,6 +321,12 @@ class PayoffExpression:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "expression_id", _text(self.expression_id, "expression_id"))
+        if self.root is not None:
+            from .expressions.base import ExpressionNode
+            if not isinstance(self.root, ExpressionNode):
+                raise TypeError("root must be a declarative ExpressionNode")
+            if self.formula is None:
+                object.__setattr__(self, "formula", self.root.to_symbolic())
         object.__setattr__(self, "formula", _text(self.formula, "formula"))
         vars_t = tuple(self.variables)
         for v in vars_t:
@@ -429,6 +443,9 @@ class PayoffRequirement:
     unit: str | None = None
     currency: str | None = None
     base_payoff_requirement: BasePayoffRequirement | None = None
+    kind: str | None = None
+    version: str | None = None
+    detail: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "requirement_id", _text(self.requirement_id, "requirement_id"))
@@ -447,6 +464,18 @@ class PayoffRequirement:
             self.base_payoff_requirement, BasePayoffRequirement
         ):
             raise TypeError("base_payoff_requirement must be a BasePayoffRequirement or None")
+        kind = self.kind or (self.variable.variable_kind if self.variable else None)
+        if kind is None and self.observation_requirement:
+            obs = self.observation_requirement
+            if obs.category == "path_observations":
+                kind = "observation_path"
+            elif obs.observation_schedule_reference or len(obs.effective_keys) > 1:
+                kind = "observation_series"
+            else:
+                kind = "observable"
+        object.__setattr__(self, "kind", _text(kind or "input", "kind"))
+        object.__setattr__(self, "version", _opt_text(self.version, "version"))
+        object.__setattr__(self, "detail", _opt_text(self.detail, "detail"))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

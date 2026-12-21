@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "collateral transfer",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "transfer_id",
+    "instrument_id",
+    "margin_type",
+    "action",
+    "asset_kind",
+    "currency",
+    "deliverer",
+    "receiver",
+    "amount_or_supplied_value",
+    "payment_or_delivery_date"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "transfer_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "instrument_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "margin_type": {
+      "enum": [
+        "initial_margin",
+        "maintenance_margin",
+        "variation_margin",
+        "additional_margin",
+        "independent_amount",
+        "collateral_interest",
+        "collateral_return"
+      ]
+    },
+    "action": {
+      "enum": [
+        "post",
+        "return",
+        "substitute_in",
+        "substitute_out"
+      ]
+    },
+    "asset_kind": {
+      "enum": [
+        "cash",
+        "government_security",
+        "corporate_security",
+        "warehouse_receipt",
+        "letter_of_credit",
+        "gold_bullion",
+        "other_non_cash"
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "deliverer": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "receiver": {
+      "type": "object",
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "amount_or_supplied_value": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+    },
+    "payment_or_delivery_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_type": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "asset_identifier": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "quantity_or_par_value": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+    }
+  },
+  "additionalProperties": false
+}

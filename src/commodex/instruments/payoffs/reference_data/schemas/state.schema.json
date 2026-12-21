@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/state.schema.json",
+  "title": "Commodex state",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "state_id",
+    "as_of",
+    "step_index"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "state_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "step_index": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

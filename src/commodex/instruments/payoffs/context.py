@@ -304,6 +304,31 @@ class PayoffContext:
         if self.is_hypothetical_mode and key in self.hypothetical_observations and self.hypothetical_observations[key] is not None:
             return self.hypothetical_observations[key], True, self.evaluation_mode.value
 
+        if self.observation_snapshot is not None:
+            from ..observables.resolution import _known
+            from ..observables.types import ObservationValue
+            snapshot = self.observation_snapshot
+            cutoff = getattr(snapshot, "knowledge_time", None) or snapshot.as_of
+            if cutoff > self.knowledge_time:
+                return None, False, "future_snapshot"
+            eligible = []
+            for record in snapshot.observations:
+                if key not in (record.observation_id, record.observable_id):
+                    continue
+                known = getattr(record, "knowledge_time", None) or _known(record)
+                if known is None or known > cutoff or record.status == "withdrawn":
+                    continue
+                if getattr(record, "availability", "available") != "available":
+                    continue
+                if getattr(getattr(record, "quality", None), "status", None) == "invalid":
+                    continue
+                value = record.value
+                if value is not None:
+                    eligible.append(value.value if isinstance(value, ObservationValue) else value)
+            if len(eligible) == 1:
+                return eligible[0], True, "snapshot"
+            if eligible:
+                return None, False, "ambiguous_snapshot"
         return None, False, "unresolved"
 
     def get_exercise_decision(self, decision_id: str | None = None) -> ExerciseDecision | None:

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.invalid/payoffs/payoff.schema.json",
+  "title": "Commodex payoff",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "payoff_id",
+    "version",
+    "payoff_type"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "payoff_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payoff_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "implementation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expression": {
+      "type": "object",
+      "required": [
+        "ast"
+      ],
+      "properties": {
+        "ast": {
+          "$ref": "expression.schema.json"
+        }
+      }
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+    },
+    "settlement": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "averaging": {
+      "type": "object"
+    },
+    "effective_period": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

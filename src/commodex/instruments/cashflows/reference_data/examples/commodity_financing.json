@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "transfer_id": "EXAMPLE.SECURITY",
+  "instrument_id": "EXAMPLE.FINANCING",
+  "margin_type": "independent_amount",
+  "action": "post",
+  "asset_kind": "cash",
+  "currency": "USD",
+  "deliverer": {
+    "party_id": "EXAMPLE.A"
+  },
+  "receiver": {
+    "party_id": "EXAMPLE.B"
+  },
+  "amount_or_supplied_value": "10000.00",
+  "payment_or_delivery_date": "2027-01-04"
+}

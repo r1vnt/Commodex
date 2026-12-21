@@ -1,0 +1,695 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cashflow",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "cashflow_id",
+    "instrument_id",
+    "cashflow_type",
+    "amount",
+    "currency",
+    "direction",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "cashflow_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "instrument_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "cashflow_type": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "purchase",
+                "sale",
+                "commodity_payment",
+                "delivery_payment",
+                "invoice_payment",
+                "forward_settlement",
+                "swap_settlement",
+                "futures_settlement",
+                "option_settlement",
+                "exercise_settlement",
+                "premium",
+                "upfront_premium",
+                "deferred_premium",
+                "periodic_premium",
+                "final_settlement",
+                "periodic_settlement",
+                "provisional_settlement",
+                "provisional_payment",
+                "adjustment",
+                "true_up",
+                "principal",
+                "advance",
+                "repayment",
+                "coupon",
+                "interest",
+                "prepayment",
+                "discount_charge",
+                "commitment_fee",
+                "financing_fee",
+                "repo",
+                "initial_margin",
+                "variation_margin",
+                "maintenance_margin",
+                "margin_call",
+                "collateral_transfer",
+                "collateral_return",
+                "collateral_interest",
+                "freight",
+                "charter_hire",
+                "storage_fee",
+                "transport_fee",
+                "handling_fee",
+                "processing_fee",
+                "demurrage",
+                "despatch",
+                "deadfreight",
+                "bunker_adjustment",
+                "port_charge",
+                "capacity_reservation",
+                "capacity_utilisation",
+                "capacity_availability",
+                "capacity_overrun",
+                "capacity_fee",
+                "take_or_pay",
+                "ship_or_pay",
+                "make_up",
+                "imbalance_charge",
+                "quality_adjustment",
+                "quantity_adjustment",
+                "location_adjustment",
+                "moisture_adjustment",
+                "heat_content_adjustment",
+                "byproduct_credit",
+                "commission",
+                "fee",
+                "royalty",
+                "inspection_fee",
+                "brokerage",
+                "clearing_fee",
+                "exchange_fee",
+                "discount",
+                "tax",
+                "duty",
+                "levy",
+                "withholding",
+                "gross_up",
+                "penalty",
+                "damages",
+                "rebate",
+                "refund",
+                "insurance_payout",
+                "late_payment",
+                "allowance_payment",
+                "certificate_payment",
+                "issuance_payment",
+                "performance_payment",
+                "compliance_payment",
+                "compliance_charge",
+                "early_termination",
+                "cancellation_fee",
+                "closeout",
+                "break_fee",
+                "termination",
+                "fixed",
+                "floating",
+                "indexed",
+                "upfront",
+                "deferred",
+                "contingent",
+                "conditional",
+                "custom"
+              ]
+            },
+            "custom": {
+              "const": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "custom",
+            "code",
+            "category",
+            "default_economic_purpose"
+          ],
+          "properties": {
+            "custom": {
+              "const": true
+            },
+            "code": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "category": {
+              "enum": [
+                "commodity_purchase",
+                "derivatives",
+                "premiums",
+                "settlement",
+                "financing",
+                "margin",
+                "logistics",
+                "capacity",
+                "physical_adjustments",
+                "commercial_charges",
+                "taxation",
+                "compensation",
+                "environmental",
+                "termination",
+                "custom"
+              ]
+            },
+            "default_economic_purpose": {
+              "enum": [
+                "purchase_consideration",
+                "realised_derivative_settlement",
+                "collateral_movement",
+                "financing_principal",
+                "financing_expense_or_income",
+                "service_charge",
+                "tax",
+                "compensation",
+                "refund_or_correction",
+                "other"
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "kind",
+        "currency",
+        "certainty",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "CashFlowAmount",
+            "KnownAmount",
+            "ZeroAmount",
+            "EstimatedAmount",
+            "ProjectedAmount",
+            "PartialAmount",
+            "FormulaAmount",
+            "ConditionalAmount",
+            "ScenarioAmount",
+            "UnresolvedAmount"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "certainty": {
+          "enum": [
+            "known",
+            "zero",
+            "provisional",
+            "estimated",
+            "projected",
+            "partial",
+            "formula",
+            "conditional",
+            "contingent",
+            "scenario",
+            "unresolved"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outstanding_inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "KnownAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "certainty"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              },
+              "certainty": {
+                "const": "known"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "EstimatedAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "ProjectedAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "PartialAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "known_value"
+            ],
+            "properties": {
+              "known_value": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "ScenarioAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scenario_id",
+              "value"
+            ],
+            "properties": {
+              "scenario_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "ConditionalAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "condition_expression"
+            ],
+            "properties": {
+              "condition_expression": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "FormulaAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "formula"
+            ],
+            "properties": {
+              "formula": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "UnresolvedAmount"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "direction": {
+      "enum": [
+        "receive",
+        "pay",
+        "neutral"
+      ]
+    },
+    "status": {
+      "enum": [
+        "projected",
+        "indicative",
+        "provisional",
+        "confirmed",
+        "invoiced",
+        "scheduled",
+        "partially_settled",
+        "settled",
+        "failed",
+        "reversed",
+        "cancelled",
+        "superseded",
+        "unresolved"
+      ]
+    },
+    "payment_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "determination_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accrual_start": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accrual_end": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "component_id",
+          "kind",
+          "amount",
+          "currency",
+          "direction"
+        ],
+        "properties": {
+          "component_id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "enum": [
+              "base_amount",
+              "quality_adjustment",
+              "quantity_adjustment",
+              "location_adjustment",
+              "freight",
+              "storage",
+              "capacity",
+              "tax",
+              "duty",
+              "fee",
+              "commission",
+              "discount",
+              "rebate",
+              "penalty",
+              "interest",
+              "fx_adjustment",
+              "true_up",
+              "custom"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "direction": {
+            "enum": [
+              "receive",
+              "pay",
+              "neutral"
+            ]
+          }
+        }
+      }
+    },
+    "payer": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "receiver": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payoff_reference": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "settlement_reference": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "leg_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "obligation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "economic_purpose": {
+      "anyOf": [
+        {
+          "enum": [
+            "purchase_consideration",
+            "realised_derivative_settlement",
+            "collateral_movement",
+            "financing_principal",
+            "financing_expense_or_income",
+            "service_charge",
+            "tax",
+            "compensation",
+            "refund_or_correction",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lifecycle_event_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

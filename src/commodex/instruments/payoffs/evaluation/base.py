@@ -64,6 +64,7 @@ def build_payoff_reference(payoff: Any) -> PayoffReference:
     return PayoffReference(
         payoff_id=pid,
         payoff_type=type(payoff).__name__,
+        version=getattr(payoff, "version", None),
         is_linear=False,
         currency=ccy if isinstance(ccy, str) and len(ccy) == 3 else None,
     )
@@ -165,7 +166,9 @@ def core_result_to_structured(
     )
 
     comps: list[PayoffComponentResult] = []
-    if core.status is EvaluationStatus.COMPLETE:
+    if callable(getattr(core, "structured_components", None)):
+        comps.extend(core.structured_components())
+    elif core.status is EvaluationStatus.COMPLETE:
         if preserve_component_children and core.component_results:
             for idx, child in enumerate(core.component_results):
                 if child.status is EvaluationStatus.COMPLETE:

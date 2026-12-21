@@ -12,13 +12,7 @@ from datetime import date, time
 from enum import Enum
 from hashlib import sha256
 
-from ..reference import (
-    NoticeAudit,
-    ReferenceLedger,
-    ReferenceRecord,
-    _instant,
-    load_reference_records,
-)
+from ..reference import (NoticeAudit, ReferenceLedger, ReferenceRecord, _instant, load_reference_records,)
 
 
 class ExchangeNoticeType(str, Enum):

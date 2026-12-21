@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal
 from typing import Any
 
 from ..context import PayoffContext
@@ -23,47 +20,9 @@ __all__ = (
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
-def _canonical_json_default(obj: Any) -> Any:
-    if isinstance(obj, Decimal):
-        return f"Decimal({format(obj.normalize(), 'f')})"
-    if isinstance(obj, datetime):
-        return obj.isoformat()
-    if isinstance(obj, Mapping):
-        return {str(k): _canonical_json_default(v) for k, v in sorted(obj.items(), key=lambda kv: str(kv[0]))}
-    if isinstance(obj, (list, tuple)):
-        return [_canonical_json_default(x) for x in obj]
-    if hasattr(obj, "value") and not isinstance(obj, (str, bytes)):
-        return str(obj.value)
-    return str(obj)
-
-
 def compute_context_fingerprint(context: Any) -> str:
-    """Compute a deterministic SHA-256 fingerprint for a :class:`PayoffContext` or mapping."""
-    if context is None:
-        payload: dict[str, Any] = {"kind": "empty"}
-    elif isinstance(context, PayoffContext):
-        payload = {
-            "kind": "PayoffContext",
-            "mode": context.evaluation_mode.value,
-            "effective_at": context.effective_at.isoformat(),
-            "knowledge_time": context.knowledge_time.isoformat(),
-            "obs_snap": getattr(context.observation_snapshot, "snapshot_id", None),
-            "hyp_obs": dict(context.hypothetical_observations),
-            "params": dict(context.contractual_parameters.values) if context.contractual_parameters else None,
-            "state_id": context.contractual_state.state_id if context.contractual_state else None,
-            "state_vals": dict(context.contractual_state.values) if context.contractual_state else None,
-            "decisions": [
-                (d.decision_id, d.exercised, str(d.exercise_quantity))
-                for d in context.exercise_decisions
-            ],
-        }
-    elif isinstance(context, Mapping):
-        payload = {"kind": "Mapping", "data": dict(context)}
-    else:
-        payload = {"kind": type(context).__name__, "repr": repr(context)}
-
-    encoded = json.dumps(payload, sort_keys=True, default=_canonical_json_default).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    from ..fingerprinting import fingerprint_context
+    return fingerprint_context(context)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

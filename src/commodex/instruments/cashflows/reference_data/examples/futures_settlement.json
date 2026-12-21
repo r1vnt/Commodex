@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "source_type": "synthetic",
+  "schedule_id": "EXAMPLE.FUTURES.FEES",
+  "venue_id": "EXAMPLE.VENUE",
+  "currency": "USD",
+  "effective_from": "2027-01-01",
+  "rules_by_kind": {
+    "settlement": {
+      "basis": "contract_count",
+      "rate_kind": "per_unit",
+      "rate": "0.35",
+      "basis_unit": "contract"
+    }
+  }
+}
