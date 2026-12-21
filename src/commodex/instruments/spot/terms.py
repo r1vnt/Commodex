@@ -7,7 +7,10 @@ from ..base.terms import DeliveryTerms, PaymentTerms, PricingTerms, QuantityTerm
 from ..base.types import InstrumentQuantity
 from ..specifications.quotation.price_units import PriceUnit
 from .enums import PriceType, QuantityBasis
-from .exceptions import SpotValidationError
+from .exceptions import (
+    InvalidPricingTermsError, InvalidQuantityTermsError, InvalidDeliveryTermsError, InvalidSettlementTermsError,
+    SpotValidationError,
+)
 
 class SpotPricingMethod(StrEnum):
     FIXED = "fixed"
@@ -44,17 +47,17 @@ class SpotPricingTerms(PricingTerms):
             if self.fixed_price is None or any(value is not None for value in (
                 self.benchmark_reference, self.formula_reference, self.differential, self.averaging_convention_id,
             )):
-                raise SpotValidationError("Fixed pricing requires a single agreed price")
+                raise InvalidPricingTermsError("Fixed pricing requires a single agreed price")
         elif self.price_type == PriceType.FORMULA:
             if not self.formula_reference or self.fixed_price is not None or self.benchmark_reference:
-                raise SpotValidationError("Formula pricing requires one formula with explicit input bindings")
+                raise InvalidPricingTermsError("Formula pricing requires one formula with explicit input bindings")
         elif self.price_type in (PriceType.FLOATING, PriceType.INDEXED, PriceType.INDEX_LINKED, PriceType.DIFFERENTIAL):
             if self.fixed_price is not None or self.formula_reference:
-                raise SpotValidationError("Benchmark pricing conflicts with a fixed price or formula")
+                raise InvalidPricingTermsError("Benchmark pricing conflicts with a fixed price or formula")
             if self.price_type != PriceType.FLOATING and not self.benchmark_reference:
-                raise SpotValidationError("Missing benchmark reference")
+                raise InvalidPricingTermsError("Missing benchmark reference")
         else:
-            raise SpotValidationError("Supply a supported spot pricing method")
+            raise InvalidPricingTermsError("Supply a supported spot pricing method")
 
     @property
     def pricing_method(self) -> SpotPricingMethod:
@@ -83,7 +86,7 @@ def quantity_definition(terms: QuantityTerms, commodity_id: str) -> InstrumentQu
         for field, value in (("commodity_id", commodity_id), ("quantity", terms.quantity), ("unit", terms.unit)):
             other = getattr(definition, field)
             if value is not None and other is not None and other != value:
-                raise SpotValidationError(f"Conflicting contractual {field}")
+                raise InvalidQuantityTermsError(f"Conflicting contractual {field}")
         return definition
     return InstrumentQuantity(
         quantity=terms.quantity, unit=terms.unit, basis=terms.basis, multiplier=terms.multiplier,
@@ -101,21 +104,21 @@ def validate_terms(quantity: QuantityTerms, pricing: PricingTerms, delivery: Del
     if quantity.quantity is None and quantity.quantity_definition is None and (
         not quantity.basis or quantity.basis == QuantityBasis.FIXED
     ):
-        raise SpotValidationError("A fixed quantity requires an amount")
+        raise InvalidQuantityTermsError("A fixed quantity requires an amount")
     if pricing.price_type is None:
-        raise SpotValidationError("Specify a pricing method")
+        raise InvalidPricingTermsError("Specify a pricing method")
     if pricing.price_type == PriceType.FIXED and pricing.fixed_price is None:
-        raise SpotValidationError("A fixed price is required")
+        raise InvalidPricingTermsError("A fixed price is required")
     if pricing.price_type == PriceType.FORMULA and not pricing.formula_reference:
-        raise SpotValidationError("A formula reference is required")
+        raise InvalidPricingTermsError("A formula reference is required")
     if pricing.price_type in (PriceType.INDEXED, PriceType.INDEX_LINKED, PriceType.DIFFERENTIAL):
         if pricing.benchmark_reference is None:
-            raise SpotValidationError("A benchmark reference is required")
+            raise InvalidPricingTermsError("A benchmark reference is required")
     if delivery.delivery_mechanism and settlement.delivery_mechanism:
         if delivery.delivery_mechanism != settlement.delivery_mechanism:
-            raise SpotValidationError("Delivery and settlement mechanisms conflict")
+            raise InvalidDeliveryTermsError("Delivery and settlement mechanisms conflict")
     if not (settlement.settlement_method or settlement.settlement_definition or settlement.convention_reference):
-        raise SpotValidationError("Specify the settlement mechanism")
+        raise InvalidSettlementTermsError("Specify the settlement mechanism")
 
 
 __all__ = [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -24,6 +25,12 @@ from ..prompts.enums import LMEPromptType
 from ..tenors import PromptDateTenor
 from ..types import CalendarProvenance, UTCTimestamp, YearMonth
 
+_VALID_ACTIONS = frozenset({"exclude", "retain", "move"})
+_FORWARD_CONVENTIONS = frozenset({"following", "modified_following"})
+_ONE_DAY = timedelta(days=1)
+_SEVEN_DAYS = timedelta(days=7)
+_DATE_FROMORDINAL = date.fromordinal
+
 
 @dataclass(frozen=True, slots=True)
 class PromptOverrideNotice:
@@ -43,7 +50,7 @@ class PromptOverrideNotice:
                 "PromptOverrideNotice.prompt_date must be exact date."
             )
         act = str(self.action).strip().lower()
-        if act not in {"exclude", "retain", "move"}:
+        if act not in _VALID_ACTIONS:
             raise InvalidPromptDateError(
                 f"PromptOverrideNotice action must be exclude/retain/move, got {self.action!r}."
             )
@@ -89,40 +96,61 @@ class LMEPromptConfig:
             raise InvalidPromptHorizonError(
                 "LMEPromptConfig.product_id must be non-empty."
             )
-        for label in (
-            "cash_lag_days",
-            "tom_lag_days",
-            "rolling_3m_months",
-            "daily_horizon_months",
-            "weekly_horizon_months",
-            "max_horizon_months",
+        # Direct integer checks avoid dynamic getattr() loop overhead.
+        if type(self.cash_lag_days) is not int or self.cash_lag_days < 0:
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.cash_lag_days must be non-negative int."
+            )
+        if type(self.tom_lag_days) is not int or self.tom_lag_days < 0:
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.tom_lag_days must be non-negative int."
+            )
+        if type(self.rolling_3m_months) is not int or self.rolling_3m_months < 0:
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.rolling_3m_months must be non-negative int."
+            )
+        if type(self.daily_horizon_months) is not int or self.daily_horizon_months < 0:
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.daily_horizon_months must be non-negative int."
+            )
+        if (
+            type(self.weekly_horizon_months) is not int
+            or self.weekly_horizon_months < 0
         ):
-            v = getattr(self, label)
-            if type(v) is not int or v < 0:
-                raise InvalidPromptHorizonError(
-                    f"LMEPromptConfig.{label} must be non-negative int."
-                )
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.weekly_horizon_months must be non-negative int."
+            )
+        if type(self.max_horizon_months) is not int or self.max_horizon_months < 0:
+            raise InvalidPromptHorizonError(
+                "LMEPromptConfig.max_horizon_months must be non-negative int."
+            )
         if self.max_horizon_months == 0:
             raise InvalidPromptHorizonError("max_horizon_months must be positive.")
         if self.daily_horizon_months > self.max_horizon_months:
             raise InvalidPromptHorizonError(
                 "daily_horizon_months cannot exceed max_horizon_months."
             )
-        ovs = tuple(self.overrides)
-        # Validate same-date exclusion vs retention conflict
-        by_date: dict[date, set[str]] = {}
-        for ov in ovs:
-            by_date.setdefault(ov.prompt_date, set()).add(ov.action)
-        for day, actions in by_date.items():
-            if "exclude" in actions and "retain" in actions:
-                raise ConflictingPromptOverrideError(
-                    f"Prompt overrides both exclude and retain {day.isoformat()}.",
-                    requested_date=day,
-                )
+
+        ovs = (
+            self.overrides
+            if type(self.overrides) is tuple
+            else tuple(self.overrides)
+        )
+        if ovs:
+            # Validate same-date exclusion vs retention conflict only when overrides exist.
+            by_date: dict[date, set[str]] = {}
+            for ov in ovs:
+                by_date.setdefault(ov.prompt_date, set()).add(ov.action)
+            for day, actions in by_date.items():
+                if "exclude" in actions and "retain" in actions:
+                    raise ConflictingPromptOverrideError(
+                        f"Prompt overrides both exclude and retain {day.isoformat()}.",
+                        requested_date=day,
+                    )
         object.__setattr__(self, "overrides", ovs)
 
 
-# Known product-specific max horizons from exchange prompt structure conventions
+# Known product-specific max horizons from exchange prompt structure conventions.
 DEFAULT_LME_CONFIGS: dict[str, LMEPromptConfig] = {
     "LME.COPPER": LMEPromptConfig("LME.COPPER", max_horizon_months=123),
     "LME.CA": LMEPromptConfig("LME.CA", max_horizon_months=123),
@@ -143,8 +171,26 @@ DEFAULT_LME_CONFIGS: dict[str, LMEPromptConfig] = {
     "LME.COBALT": LMEPromptConfig("LME.COBALT", max_horizon_months=15),
 }
 
+# Reusable fallback config to avoid per-call allocations in adjust_lme_prompt_date().
+_GENERIC_LME_CONFIG = LMEPromptConfig("LME.GENERIC", max_horizon_months=27)
+
 _LME_BD_INDEX_CACHE: OrderedDict[tuple[Any, ...], tuple[date, ...]] = OrderedDict()
 _LME_BD_INDEX_LOCK = RLock()
+
+
+@dataclass(frozen=True, slots=True)
+class _IndexedOverrides:
+    """Pre-indexed O(1) lookup structures for visible prompt overrides."""
+
+    moves: dict[date, date]
+    retained: frozenset[date]
+    excluded: frozenset[date]
+    has_special: bool  # True if any retain or exclude override exists
+
+
+_EMPTY_INDEXED_OVERRIDES = _IndexedOverrides(
+    moves={}, retained=frozenset(), excluded=frozenset(), has_special=False
+)
 
 
 def _resolve_config(
@@ -166,11 +212,10 @@ def _resolve_config(
         )
     if product_id is not None:
         key = product_id.strip().upper()
-        if key in DEFAULT_LME_CONFIGS:
-            return DEFAULT_LME_CONFIGS[key]
-        if f"LME.{key}" in DEFAULT_LME_CONFIGS:
-            return DEFAULT_LME_CONFIGS[f"LME.{key}"]
-        # Try registry cycle if defined
+        hit = DEFAULT_LME_CONFIGS.get(key) or DEFAULT_LME_CONFIGS.get(f"LME.{key}")
+        if hit is not None:
+            return hit
+        # Try registry cycle if defined.
         try:
             from .base import get_contract_cycle
 
@@ -202,6 +247,9 @@ def _check_date(value: Any, label: str = "reference_date") -> date:
 def _visible_overrides(
     config: LMEPromptConfig, as_of: datetime | UTCTimestamp | None
 ) -> tuple[PromptOverrideNotice, ...]:
+    # Fast path: most configs carry no overrides.
+    if not config.overrides:
+        return ()
     cutoff = (
         None
         if as_of is None
@@ -213,6 +261,8 @@ def _visible_overrides(
         if (cutoff is None or ov.published_at is None or ov.published_at <= cutoff)
         and ov.status != CalendarStatus.WITHDRAWN
     )
+    if not visible:
+        return ()
     by_date: dict[date, set[str]] = {}
     for ov in visible:
         by_date.setdefault(ov.prompt_date, set()).add(ov.action)
@@ -222,6 +272,32 @@ def _visible_overrides(
                 f"Conflicting prompt overrides at {d.isoformat()}.", requested_date=d
             )
     return visible
+
+
+def _index_overrides(
+    config: LMEPromptConfig, as_of: datetime | UTCTimestamp | None
+) -> _IndexedOverrides:
+    """Build O(1) lookup structures for visible overrides once per batch."""
+    visible = _visible_overrides(config, as_of)
+    if not visible:
+        return _EMPTY_INDEXED_OVERRIDES
+    moves: dict[date, date] = {}
+    retained: set[date] = set()
+    excluded: set[date] = set()
+    for ov in visible:
+        if ov.action == "move" and ov.replacement_date is not None:
+            # First matching move wins, matching original linear scan semantics.
+            moves.setdefault(ov.prompt_date, ov.replacement_date)
+        elif ov.action == "retain":
+            retained.add(ov.prompt_date)
+        elif ov.action == "exclude":
+            excluded.add(ov.prompt_date)
+    return _IndexedOverrides(
+        moves=moves,
+        retained=frozenset(retained),
+        excluded=frozenset(excluded),
+        has_special=bool(retained or excluded),
+    )
 
 
 def _adj_options(
@@ -241,14 +317,69 @@ def _adj_options(
     return opts
 
 
+def _is_good_business_day_opts(day: date, opts: dict[str, Any]) -> bool:
+    """Check business-day eligibility using a prebuilt options dict."""
+    if opts:
+        res = bd.is_business_day(day, **opts)
+        return getattr(res, "value", res)
+    return bd.is_business_day(day)
+
+
 def _is_good_business_day(
     day: date, calendar: Any, registry: Any, as_of: datetime | UTCTimestamp | None
 ) -> bool:
-    opts = _adj_options(calendar, registry, as_of)
-    if opts:
-        res = bd.is_business_day(day, **opts)
-        return res.value if hasattr(res, "value") else res
-    return bd.is_business_day(day)
+    return _is_good_business_day_opts(day, _adj_options(calendar, registry, as_of))
+
+
+def _adjust_prompt_date_fast(
+    d: date,
+    convention: str,
+    opts: dict[str, Any],
+    indexed: _IndexedOverrides,
+) -> date:
+    """Adjust a single prompt date using prebuilt options and O(1) override indices."""
+    moved = indexed.moves.get(d)
+    if moved is not None:
+        return moved
+    if d in indexed.retained:
+        return d
+
+    # Fast path: no retain/exclude overrides -> delegate directly to adjust_business_date().
+    if not indexed.has_special:
+        if _is_good_business_day_opts(d, opts):
+            return d
+        res = adj.adjust_business_date(d, convention, **opts)
+        return getattr(res, "value", res)
+
+    excluded = indexed.excluded
+    retained = indexed.retained
+    if d not in excluded and _is_good_business_day_opts(d, opts):
+        return d
+
+    # Bounded manual search honouring special prompt exclusions & retentions.
+    d_ord = d.toordinal()
+    d_month = d.month
+    direction = 1 if convention in _FORWARD_CONVENTIONS else -1
+    mod_following = convention == "modified_following"
+
+    for offset in range(1, 32):
+        cand = _DATE_FROMORDINAL(d_ord + direction * offset)
+        if mod_following and cand.month != d_month:
+            break
+        if cand not in excluded and (
+            cand in retained or _is_good_business_day_opts(cand, opts)
+        ):
+            return cand
+    if mod_following:
+        for offset in range(1, 32):
+            cand = _DATE_FROMORDINAL(d_ord - offset)
+            if cand.month == d_month and cand not in excluded and (
+                cand in retained or _is_good_business_day_opts(cand, opts)
+            ):
+                return cand
+    raise PromptDateUnavailableError(
+        f"Cannot find valid LME prompt date near {d.isoformat()}."
+    )
 
 
 def adjust_lme_prompt_date(
@@ -267,52 +398,11 @@ def adjust_lme_prompt_date(
     cfg = (
         _resolve_config(product_id, config, cycle)
         if (config or product_id or cycle)
-        else LMEPromptConfig("LME.GENERIC", max_horizon_months=27)
+        else _GENERIC_LME_CONFIG
     )
-    overrides = _visible_overrides(cfg, as_of)
-
-    for ov in overrides:
-        if (
-            ov.prompt_date == d
-            and ov.action == "move"
-            and ov.replacement_date is not None
-        ):
-            return ov.replacement_date
-    for ov in overrides:
-        if ov.prompt_date == d and ov.action == "retain":
-            return d
-
-    excluded_set = {ov.prompt_date for ov in overrides if ov.action == "exclude"}
+    indexed = _index_overrides(cfg, as_of)
     opts = _adj_options(calendar, registry, as_of)
-
-    def _eligible(cand: date) -> bool:
-        if cand in excluded_set:
-            return False
-        if any(ov.prompt_date == cand and ov.action == "retain" for ov in overrides):
-            return True
-        return _is_good_business_day(cand, calendar, registry, as_of)
-
-    if _eligible(d):
-        return d
-    if not excluded_set and not any(ov.action == "retain" for ov in overrides):
-        res = adj.adjust_business_date(d, convention, **opts)
-        return res.value if hasattr(res, "value") else res
-    # Bounded manual search honoring special prompt exclusions & retentions
-    for offset in range(1, 32):
-        step = offset if convention in {"following", "modified_following"} else -offset
-        cand = d + timedelta(days=step)
-        if convention == "modified_following" and cand.month != d.month:
-            break
-        if _eligible(cand):
-            return cand
-    if convention == "modified_following":
-        for offset in range(1, 32):
-            cand = d - timedelta(days=offset)
-            if cand.month == d.month and _eligible(cand):
-                return cand
-    raise PromptDateUnavailableError(
-        f"Cannot find valid LME prompt date near {d.isoformat()}."
-    )
+    return _adjust_prompt_date_fast(d, convention, opts, indexed)
 
 
 def resolve_cash_prompt(
@@ -330,14 +420,9 @@ def resolve_cash_prompt(
     cfg = _resolve_config(product_id, config, cycle)
     opts = _adj_options(calendar, registry, as_of)
     shifted = bd.add_business_days(ref, cfg.cash_lag_days, **opts)
-    target = shifted.value if hasattr(shifted, "value") else shifted
-    final_d = adjust_lme_prompt_date(
-        target,
-        calendar=calendar,
-        registry=registry,
-        as_of=as_of,
-        convention="following",
-        config=cfg,
+    target = getattr(shifted, "value", shifted)
+    final_d = _adjust_prompt_date_fast(
+        target, "following", opts, _index_overrides(cfg, as_of)
     )
     return PromptDateTenor(
         prompt_date=final_d,
@@ -366,14 +451,9 @@ def resolve_tom_prompt(
     cfg = _resolve_config(product_id, config, cycle)
     opts = _adj_options(calendar, registry, as_of)
     shifted = bd.add_business_days(ref, cfg.tom_lag_days, **opts)
-    target = shifted.value if hasattr(shifted, "value") else shifted
-    final_d = adjust_lme_prompt_date(
-        target,
-        calendar=calendar,
-        registry=registry,
-        as_of=as_of,
-        convention="following",
-        config=cfg,
+    target = getattr(shifted, "value", shifted)
+    final_d = _adjust_prompt_date_fast(
+        target, "following", opts, _index_overrides(cfg, as_of)
     )
     return PromptDateTenor(
         prompt_date=final_d,
@@ -416,13 +496,9 @@ def resolve_rolling_prompt(
         if target_date is not None
         else cd.add_months(ref, months, end_of_month="clamp")
     )
-    final_d = adjust_lme_prompt_date(
-        nominal,
-        calendar=calendar,
-        registry=registry,
-        as_of=as_of,
-        convention=cfg.three_month_convention,
-        config=cfg,
+    opts = _adj_options(calendar, registry, as_of)
+    final_d = _adjust_prompt_date_fast(
+        nominal, cfg.three_month_convention, opts, _index_overrides(cfg, as_of)
     )
     ptype = (
         LMEPromptType.ROLLING_3M
@@ -533,26 +609,28 @@ def generate_daily_prompts(
             config=cfg,
         ).prompt_date
     )
-    overrides = _visible_overrides(cfg, as_of)
-    excluded = {ov.prompt_date for ov in overrides if ov.action == "exclude"}
-    retained = {
-        ov.prompt_date
-        for ov in overrides
-        if ov.action == "retain" and start_p <= ov.prompt_date <= limit_d
-    }
-    base_days = set(
-        _cached_business_range(
-            start_p, limit_d + timedelta(days=1), calendar, registry, as_of
-        )
+    base_days = _cached_business_range(
+        start_p, limit_d + _ONE_DAY, calendar, registry, as_of
     )
-    valid_days = sorted((base_days - excluded) | retained)
+    indexed = _index_overrides(cfg, as_of)
+    if indexed.has_special:
+        retained_in_range = {
+            d for d in indexed.retained if start_p <= d <= limit_d
+        }
+        valid_days: Any = sorted((set(base_days) - indexed.excluded) | retained_in_range)
+    else:
+        # Fast path: business_date_range() is already sorted and unique.
+        valid_days = base_days
+
+    prod_id = cfg.product_id
+    cal_id = cfg.calendar_id
     return tuple(
         PromptDateTenor(
             prompt_date=d,
             prompt_type=LMEPromptType.DAILY,
-            product_id=cfg.product_id,
+            product_id=prod_id,
             is_rolling=False,
-            calendar_id=cfg.calendar_id,
+            calendar_id=cal_id,
             as_of=as_of,
         )
         for d in valid_days
@@ -585,7 +663,7 @@ def generate_weekly_prompts(
             as_of=as_of,
             config=cfg,
         ).prompt_date
-        + timedelta(days=1)
+        + _ONE_DAY
     )
     e_d = (
         end_date
@@ -599,32 +677,34 @@ def generate_weekly_prompts(
             config=cfg,
         ).prompt_date
     )
+
+    # Hoist options and override index once before stepping through weeks.
+    opts = _adj_options(calendar, registry, as_of)
+    indexed = _index_overrides(cfg, as_of)
+    conv = cfg.prompt_convention
+    prod_id = cfg.product_id
+    cal_id = cfg.calendar_id
+
     offset = (cfg.weekly_weekday - s_d.weekday()) % 7
     cur = s_d + timedelta(days=offset)
     seen: set[date] = set()
     out: list[PromptDateTenor] = []
+    append = out.append
     while cur <= e_d:
-        eff = adjust_lme_prompt_date(
-            cur,
-            calendar=calendar,
-            registry=registry,
-            as_of=as_of,
-            convention=cfg.prompt_convention,
-            config=cfg,
-        )
+        eff = _adjust_prompt_date_fast(cur, conv, opts, indexed)
         if eff not in seen:
             seen.add(eff)
-            out.append(
+            append(
                 PromptDateTenor(
                     prompt_date=eff,
                     prompt_type=LMEPromptType.WEEKLY,
-                    product_id=cfg.product_id,
+                    product_id=prod_id,
                     is_rolling=False,
-                    calendar_id=cfg.calendar_id,
+                    calendar_id=cal_id,
                     as_of=as_of,
                 )
             )
-        cur += timedelta(days=7)
+        cur += _SEVEN_DAYS
     return tuple(out)
 
 
@@ -653,29 +733,32 @@ def generate_monthly_prompts(
         raise InvalidPromptHorizonError(
             f"Requested monthly prompt horizon {hi_m}M exceeds {cfg.max_horizon_months}M for {cfg.product_id}."
         )
+
+    # Hoist options, override index, and helpers once before the monthly loop.
+    opts = _adj_options(calendar, registry, as_of)
+    indexed = _index_overrides(cfg, as_of)
+    conv = cfg.prompt_convention
+    prod_id = cfg.product_id
+    cal_id = cfg.calendar_id
+    nth_wd = ord_mod.nth_weekday
+
     base_ym = YearMonth.from_date(ref)
     seen: set[date] = set()
     out: list[PromptDateTenor] = []
+    append = out.append
     for k in range(lo_m, hi_m + 1):
         ym = base_ym.offset(k)
-        third_wed = ord_mod.nth_weekday(ym, 2, 3)  # Wednesday=2, 3rd occurrence
-        eff = adjust_lme_prompt_date(
-            third_wed,
-            calendar=calendar,
-            registry=registry,
-            as_of=as_of,
-            convention=cfg.prompt_convention,
-            config=cfg,
-        )
+        third_wed = nth_wd(ym, 2, 3)  # Wednesday=2, 3rd occurrence
+        eff = _adjust_prompt_date_fast(third_wed, conv, opts, indexed)
         if eff not in seen:
             seen.add(eff)
-            out.append(
+            append(
                 PromptDateTenor(
                     prompt_date=eff,
                     prompt_type=LMEPromptType.MONTHLY,
-                    product_id=cfg.product_id,
+                    product_id=prod_id,
                     is_rolling=False,
-                    calendar_id=cfg.calendar_id,
+                    calendar_id=cal_id,
                     as_of=as_of,
                 )
             )
@@ -706,19 +789,41 @@ def generate_lme_prompt_curve(
             weekly_horizon_months=min(cfg.weekly_horizon_months, max_months),
             daily_horizon_months=min(cfg.daily_horizon_months, max_months),
         )
+
+    # Resolve the shared daily/weekly boundary once instead of twice.
+    daily_end = resolve_rolling_prompt(
+        reference_date,
+        months=cfg.daily_horizon_months,
+        calendar=calendar,
+        registry=registry,
+        as_of=as_of,
+        config=cfg,
+    ).prompt_date
+
     tom = resolve_tom_prompt(
         reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
     )
     daily = generate_daily_prompts(
-        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+        reference_date,
+        end_date=daily_end,
+        calendar=calendar,
+        registry=registry,
+        as_of=as_of,
+        config=cfg,
     )
     weekly = generate_weekly_prompts(
-        reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
+        reference_date,
+        start_date=daily_end + _ONE_DAY,
+        calendar=calendar,
+        registry=registry,
+        as_of=as_of,
+        config=cfg,
     )
     monthly = generate_monthly_prompts(
         reference_date, calendar=calendar, registry=registry, as_of=as_of, config=cfg
     )
-    # Deduplicate overlapping boundary dates preferring finer granularity
+
+    # Deduplicate overlapping boundary dates preferring finer granularity.
     by_date: dict[date, PromptDateTenor] = {}
     for item in (tom, *daily, *weekly, *monthly):
         if item.prompt_date not in by_date:
@@ -745,14 +850,17 @@ def get_tradeable_prompt_dates(
     )
     if calendar is None and registry is None:
         return all_dates
-    return tuple(
-        d for d in all_dates if _is_good_business_day(d, calendar, registry, as_of)
-    )
+    # Build options dict once instead of per date.
+    opts = _adj_options(calendar, registry, as_of)
+    return tuple(d for d in all_dates if _is_good_business_day_opts(d, opts))
 
 
 def is_valid_lme_prompt(prompt_date: date, reference_date: date, **options) -> bool:
     d = _check_date(prompt_date, "prompt_date")
-    return d in set(get_eligible_prompt_dates(reference_date, **options))
+    # Eligible prompt dates are sorted; binary search avoids building a temporary set.
+    dates = get_eligible_prompt_dates(reference_date, **options)
+    idx = bisect_left(dates, d)
+    return idx < len(dates) and dates[idx] == d
 
 
 def get_prompt_horizon(
@@ -777,19 +885,17 @@ def get_prompt_bucket(
 ) -> LMEPromptType:
     d = _check_date(prompt_date, "prompt_date")
     ref = _check_date(reference_date)
-    cfg = _resolve_config(product_id, config, cycle)
-    d3 = cd.add_months(ref, cfg.daily_horizon_months, end_of_month="clamp")
-    d6 = cd.add_months(ref, cfg.weekly_horizon_months, end_of_month="clamp")
-    dmax = cd.add_months(ref, cfg.max_horizon_months, end_of_month="clamp")
     if d <= ref:
         raise InvalidPromptDateError(
             "Prompt date must follow reference_date for forward bucket classification."
         )
-    if d <= d3:
+    cfg = _resolve_config(product_id, config, cycle)
+    # Lazily compute horizon cutoffs so near-term prompts skip far-horizon add_months() calls.
+    if d <= cd.add_months(ref, cfg.daily_horizon_months, end_of_month="clamp"):
         return LMEPromptType.DAILY
-    if d <= d6:
+    if d <= cd.add_months(ref, cfg.weekly_horizon_months, end_of_month="clamp"):
         return LMEPromptType.WEEKLY
-    if d <= dmax:
+    if d <= cd.add_months(ref, cfg.max_horizon_months, end_of_month="clamp"):
         return LMEPromptType.MONTHLY
     raise InvalidPromptHorizonError(
         f"Prompt date {d.isoformat()} exceeds {cfg.max_horizon_months}M horizon."

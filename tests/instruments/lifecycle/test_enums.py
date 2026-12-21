@@ -20,9 +20,9 @@ from commodex.instruments.lifecycle.types import LifecycleEvent, LifecycleTrigge
 
 
 def test_all_event_types_categories_statuses_and_triggers() -> None:
-    # All 20 categories and all 71 event types are accounted for and mapped 1-to-1
+    # Each lifecycle event belongs to one category.
     assert len(LifecycleEventCategory) == 20
-    assert len(LifecycleEventType) == 71
+    assert len(LifecycleEventType) == 77
     assert set(EVENT_TYPE_CATEGORY.keys()) == set(LifecycleEventType)
     assert set(EVENT_TYPE_CATEGORY.values()) == set(LifecycleEventCategory)
 
@@ -40,7 +40,16 @@ def test_all_event_types_categories_statuses_and_triggers() -> None:
 
     assert len(events_in_category(LifecycleEventCategory.POSITION_MANAGEMENT)) == 4
     assert len(events_in_category(LifecycleEventCategory.DELIVERY)) == 5
-    assert len(events_in_category(LifecycleEventCategory.SETTLEMENT)) == 4
+    settlement = events_in_category(LifecycleEventCategory.SETTLEMENT)
+    assert len(settlement) == 10
+    assert {
+        LifecycleEventType.REGISTRY_TRANSFER_INSTRUCTED,
+        LifecycleEventType.REGISTRY_TRANSFER_PENDING,
+        LifecycleEventType.REGISTRY_TRANSFER_CONFIRMED,
+        LifecycleEventType.CERTIFICATE_RETIREMENT,
+        LifecycleEventType.CERTIFICATE_CANCELLATION,
+        LifecycleEventType.CERTIFICATE_SURRENDER,
+    }.issubset(settlement)
 
     # All 14 lifecycle event statuses and terminal/active classification
     assert len(LifecycleEventStatus) == 14

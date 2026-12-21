@@ -22,16 +22,7 @@ SUPPORTED_OPERATIONS = frozenset(
 )
 
 
-def get_calendar(
-    registry: PhysicalMarketRegistry,
-    market_id: str,
-    *,
-    on_date,
-    as_of,
-    scheme_id: str,
-    vintage: int,
-    **query,
-):
+def get_calendar(registry: PhysicalMarketRegistry, market_id: str, *, on_date, as_of, scheme_id: str, vintage: int, **query,):
     """Resolve a dated, scoped market convention using the shared operational engine."""
     if not isinstance(registry, PhysicalMarketRegistry):
         raise TypeError("Supply a caller-owned PhysicalMarketRegistry.")
@@ -50,9 +41,8 @@ def get_calendar(
 
 def rule_id(market_id: str, *, scheme_id: str, vintage: int):
     """Canonical entity identity for caller-supplied reference records."""
-    return market_rule_id(
-        FAMILY_ID, market_id, domain=DOMAIN, scheme_id=scheme_id, vintage=vintage
-    )
+    return market_rule_id(FAMILY_ID, market_id, domain=DOMAIN, scheme_id=scheme_id, vintage=vintage)
+
 
 
 __all__ = ("DOMAIN", "FAMILY_ID", "SUPPORTED_OPERATIONS", "get_calendar", "rule_id")

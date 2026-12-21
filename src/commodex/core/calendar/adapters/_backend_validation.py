@@ -1,26 +1,22 @@
 """Dependency-free validation shared by optional external calendar imports."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable  # noqa: F401  (kept in case callers import it from here)
 from datetime import UTC, date, datetime, time, timedelta
-from unicodedata import name
+from functools import lru_cache
+from itertools import islice
+from operator import lt
 from zoneinfo import ZoneInfo
 
 from ..business_days import BusinessDayCalendar
 from ..exceptions import BackendDataError
 from ..types import UTCTimestamp
 
-from functools import lru_cache
-from zoneinfo import ZoneInfo
-from itertools import islice
-from operator import lt
-
-
 _MAX_DAYS = 36600
-_MSG_TYPE = f"Adapter coverage bounds must be date objects (not datetime)."
+_MSG_TYPE = "Adapter coverage bounds must be date objects (not datetime)."
 _MSG_RANGE = f"Adapter coverage must be a nonempty half-open date range of at most {_MAX_DAYS} days."
 
 def validate_range(start, end):
-    #Checks that a pair of dates formas a valid coverage window and raises "BackendDataError if it doesn't, returning nothing on success."
+    #Checks that a pair of dates forms a valid coverage window and raises "BackendDataError if it doesn't, returning nothing on success."
     if type(start) is not date or type(end) is not date: #Both start and end must be exactly datetime.date objects. Strings, ints, None, and datetime objects (even though datetime is a subclass of date) are rejected.
         raise BackendDataError(_MSG_TYPE)
     n = end.toordinal() - start.toordinal() #The number of days from start to end must be at least 1 and at most 36,600 (roughly 100 years).
@@ -29,11 +25,11 @@ def validate_range(start, end):
 
 _MSG_NAME = "Backend calendar identity must be nonempty text."
 
-def validate_name(name): 
-    """validate_range checks that a pair of dates forms a valid coverage window, and raises BackendDataError if it doesn't. It returns nothing on success.""" 
-    if type(name) is not str or not name or name.isspace(): 
+def validate_name(name):
+    """validate_name checks that a calendar name is a real, non-blank string, and raises BackendDataError if not. It returns nothing on success."""
+    if type(name) is not str or not name or name.isspace():
         #type(name) is not str requires an exact str. None, ints, bytes, and str subclasses are rejected (subclasses fail because type(x) is str is stricter than isinstance)
-        #name.strip() removes leading and trailing whitespace, and an empty result is falsy, so "", "   ", and "\n\t" are all rejected.
+        #"not name" rejects the empty string and name.isspace() rejects whitespace-only text, so "", "   ", and "\n\t" are all rejected. This avoids the allocation that name.strip() would make.
         raise BackendDataError(_MSG_NAME)
 
 _ZERO = timedelta(0)
@@ -82,7 +78,8 @@ def date_label(value):
     if value.hour or value.minute or value.second or value.microsecond:
         # Any nonzero time component means it isn't midnight. Avoids building a time object.
         raise BackendDataError(_MSG_MIDNIGHT)
-    if value.tzinfo is not None and value.utcoffset() != _ZERO:
+    offset = value.utcoffset()  # One call: None for naive values, a timedelta for aware ones.
+    if offset is not None and offset != _ZERO:
         # Timezone-aware values must be at UTC offset zero. Naive values skip this check.
         raise BackendDataError(_MSG_TZ)
     return value.date()  # All checks passed, return the date part.
@@ -192,22 +189,23 @@ def imported_business_calendar(open_dates, start, end):
     Returns (BusinessDayCalendar, tuple_of_closed_weekdays). Assumes open_dates
     are exact dates inside [start, end), as returned by validate_open_dates.
     """
-    opens = frozenset(open_dates)  # Fast membership tests, and reused for weekends below.
-
     # Work in ordinals (plain ints) so the loop allocates no dates or timedeltas.
     start_ord = start.toordinal()
     end_ord = end.toordinal()
-    open_ords = {d.toordinal() for d in opens}  # Int lookups are cheaper than date hashing.
+    open_ords = {d.toordinal() for d in open_dates}  # Int lookups are cheaper than date hashing. Built straight from open_dates, so no intermediate frozenset of dates.
 
     # date.fromordinal(1) is a Monday, so o % 7 is 1..5 for Mon-Fri, 6 for Sat, 0 for Sun.
     # Only closed weekdays survive the filter, and only those get turned into dates.
     closed = tuple(map(date.fromordinal, [o for o in range(start_ord, end_ord) if 1 <= o % 7 <= 5 and o not in open_ords],))  # Already in ascending order because range is ascending.
 
+    # Weekend dates the backend explicitly reports as open: the same modulo test,
+    # inverted, with no weekday() method call per date.
+    working_days = frozenset(map(date.fromordinal, [o for o in open_ords if not 1 <= o % 7 <= 5]))
+
     return (
         BusinessDayCalendar(
             holidays=frozenset(closed),
-            # Weekend dates the backend explicitly reports as open.
-            working_days=frozenset(d for d in opens if d.weekday() >= 5),
+            working_days=working_days,
             valid_from=start,
             valid_to=date.fromordinal(end_ord - 1),  # Last included day, no timedelta needed.
         ),
@@ -224,7 +222,7 @@ def utc_instant(value):
     t = type(value)  # Look up the type once and reuse it.
     if t is datetime:  # Most likely input, so checked first. Skips hasattr entirely.
         pass
-    elif t is UTCTimestamp:  # Exact type is cheaper than isinstance. See note below.
+    elif isinstance(value, UTCTimestamp):  # isinstance (not exact type) so UTCTimestamp subclasses are still accepted. Only reached when the input isn't a plain datetime.
         return value
     elif hasattr(value, "to_pydatetime"):  # Timestamp or similar: convert to datetime.
         value = value.to_pydatetime()

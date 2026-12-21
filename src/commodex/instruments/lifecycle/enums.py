@@ -1,6 +1,6 @@
 """Enumerated vocabularies for Commodex instrument lifecycles.
 
-Defines the 71 independent commodity instrument lifecycle event types across
+Defines the independent commodity instrument lifecycle event types across
 20 categories, the 14 lifecycle event statuses, and the 10 trigger types, while
 mapping cleanly onto Core Calendar's :class:`ContractEventType` codes without
 duplicating Calendar date-generation logic.
@@ -156,6 +156,12 @@ class LifecycleEventType(StrEnum):
     FINAL_SETTLEMENT = "final_settlement"
     CASH_SETTLEMENT = "cash_settlement"
     PHYSICAL_SETTLEMENT = "physical_settlement"
+    REGISTRY_TRANSFER_INSTRUCTED = "registry_transfer_instructed"
+    REGISTRY_TRANSFER_PENDING = "registry_transfer_pending"
+    REGISTRY_TRANSFER_CONFIRMED = "registry_transfer_confirmed"
+    CERTIFICATE_RETIREMENT = "certificate_retirement"
+    CERTIFICATE_CANCELLATION = "certificate_cancellation"
+    CERTIFICATE_SURRENDER = "certificate_surrender"
 
     # Invoicing
     PROVISIONAL_INVOICE = "provisional_invoice"
@@ -315,6 +321,12 @@ EVENT_TYPE_CATEGORY: Mapping[LifecycleEventType, LifecycleEventCategory] = Mappi
         LifecycleEventType.FINAL_SETTLEMENT: LifecycleEventCategory.SETTLEMENT,
         LifecycleEventType.CASH_SETTLEMENT: LifecycleEventCategory.SETTLEMENT,
         LifecycleEventType.PHYSICAL_SETTLEMENT: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.REGISTRY_TRANSFER_INSTRUCTED: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.REGISTRY_TRANSFER_PENDING: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.REGISTRY_TRANSFER_CONFIRMED: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.CERTIFICATE_RETIREMENT: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.CERTIFICATE_CANCELLATION: LifecycleEventCategory.SETTLEMENT,
+        LifecycleEventType.CERTIFICATE_SURRENDER: LifecycleEventCategory.SETTLEMENT,
         # Invoicing
         LifecycleEventType.PROVISIONAL_INVOICE: LifecycleEventCategory.INVOICING,
         LifecycleEventType.FINAL_INVOICE: LifecycleEventCategory.INVOICING,

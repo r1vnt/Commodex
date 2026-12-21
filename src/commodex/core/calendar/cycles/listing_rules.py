@@ -2,34 +2,45 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
-
 from ..exceptions import InvalidListingRuleError
 from ..types import UTCTimestamp
 from .enums import ListingHorizonType
 
+# Pre-validated immutable constants avoid per-instance frozenset allocations
+# and allow O(1) identity fast-paths in _months_set().
+_EMPTY_MONTHS: frozenset[int] = frozenset()
+_QUARTERLY_MONTHS: frozenset[int] = frozenset({3, 6, 9, 12})
+_ANNUAL_MONTHS: frozenset[int] = frozenset({12})
+_PREVALIDATED_MONTH_SETS = (_EMPTY_MONTHS, _QUARTERLY_MONTHS, _ANNUAL_MONTHS)
+
 
 def _pos_int(val: Any, label: str) -> int:
     if type(val) is not int or val <= 0:
-        raise InvalidListingRuleError(
-            f"{label} must be a positive integer, got {val!r}."
-        )
+        raise InvalidListingRuleError(f"{label} must be a positive integer, got {val!r}.")
     return val
 
 
 def _months_set(values: Any, label: str = "months") -> frozenset[int]:
     if values is None:
-        return frozenset()
-    out = frozenset(values)
-    if any(type(m) is not int or not 1 <= m <= 12 for m in out):
-        raise InvalidListingRuleError(f"{label} must contain integers in 1..12.")
+        return _EMPTY_MONTHS
+    # Fast path for module-level pre-validated constants (e.g., default quarterly/annual months).
+    if values is _EMPTY_MONTHS or values is _QUARTERLY_MONTHS or values is _ANNUAL_MONTHS:
+        return values
+    out = values if type(values) is frozenset else frozenset(values)
+    for m in out:
+        if type(m) is not int or not 1 <= m <= 12:
+            raise InvalidListingRuleError(f"{label} must contain integers in 1..12.")
     return out
 
 
 class ListingRule:
     """Marker base class for immutable listing rules."""
+
+    # Required so subclasses with @dataclass(slots=True) do not inherit a __dict__.
+    __slots__ = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,14 +88,15 @@ class EligibleMonthRule(ListingRule):
             raise InvalidListingRuleError(
                 "EligibleMonthRule requires at least one month."
             )
-        object.__setattr__(self, "months", ms)
+        if ms is not self.months:
+            object.__setattr__(self, "months", ms)
         if self.count is not None:
             _pos_int(self.count, "EligibleMonthRule.count")
 
 
 @dataclass(frozen=True, slots=True)
 class QuarterlyCycleRule(ListingRule):
-    months: frozenset[int] = field(default_factory=lambda: frozenset({3, 6, 9, 12}))
+    months: frozenset[int] = _QUARTERLY_MONTHS
     years: int | None = None
     count: int | None = None
     rule_id: str | None = None
@@ -95,7 +107,8 @@ class QuarterlyCycleRule(ListingRule):
             raise InvalidListingRuleError(
                 "QuarterlyCycleRule requires at least one cycle month."
             )
-        object.__setattr__(self, "months", ms)
+        if ms is not self.months:
+            object.__setattr__(self, "months", ms)
         if self.years is not None:
             _pos_int(self.years, "QuarterlyCycleRule.years")
         if self.count is not None:
@@ -104,7 +117,7 @@ class QuarterlyCycleRule(ListingRule):
 
 @dataclass(frozen=True, slots=True)
 class AnnualCycleRule(ListingRule):
-    months: frozenset[int] = field(default_factory=lambda: frozenset({12}))
+    months: frozenset[int] = _ANNUAL_MONTHS
     years: int | None = None
     count: int | None = None
     rule_id: str | None = None
@@ -115,7 +128,8 @@ class AnnualCycleRule(ListingRule):
             raise InvalidListingRuleError(
                 "AnnualCycleRule requires at least one month."
             )
-        object.__setattr__(self, "months", ms)
+        if ms is not self.months:
+            object.__setattr__(self, "months", ms)
         if self.years is not None:
             _pos_int(self.years, "AnnualCycleRule.years")
         if self.count is not None:
@@ -162,7 +176,8 @@ class DeferredListingRule(ListingRule):
             raise InvalidListingRuleError(
                 "DeferredListingRule requires at least one deferred month."
             )
-        object.__setattr__(self, "months", ms)
+        if ms is not self.months:
+            object.__setattr__(self, "months", ms)
         if self.horizon_years is None and self.count is None:
             raise InvalidListingRuleError(
                 "DeferredListingRule requires horizon_years or count."
@@ -183,12 +198,13 @@ class HybridListingRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        items = tuple(self.rules)
+        items = self.rules if type(self.rules) is tuple else tuple(self.rules)
         if not items or any(not isinstance(r, ListingRule) for r in items):
             raise InvalidListingRuleError(
                 "HybridListingRule requires 1+ ListingRule instances."
             )
-        object.__setattr__(self, "rules", items)
+        if items is not self.rules:
+            object.__setattr__(self, "rules", items)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,9 +219,9 @@ class FixedHorizonRule(ListingRule):
                 "FixedHorizonRule.terminal_date must be exact date."
             )
         if self.eligible_months is not None:
-            object.__setattr__(
-                self, "eligible_months", _months_set(self.eligible_months)
-            )
+            ms = _months_set(self.eligible_months)
+            if ms is not self.eligible_months:
+                object.__setattr__(self, "eligible_months", ms)
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,17 +234,28 @@ class RollingHorizonRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "horizon_type", ListingHorizonType.from_wire(self.horizon_type)
-        )
-        if all(v is None for v in (self.count, self.years, self.months, self.days)):
+        if type(self.horizon_type) is not ListingHorizonType:
+            object.__setattr__(
+                self, "horizon_type", ListingHorizonType.from_wire(self.horizon_type)
+            )
+        # Direct checks avoid generator allocation and dynamic getattr() loops.
+        if (
+            self.count is None
+            and self.years is None
+            and self.months is None
+            and self.days is None
+        ):
             raise InvalidListingRuleError(
                 "RollingHorizonRule requires count, years, months, or days."
             )
-        for label in ("count", "years", "months", "days"):
-            v = getattr(self, label)
-            if v is not None:
-                _pos_int(v, f"RollingHorizonRule.{label}")
+        if self.count is not None:
+            _pos_int(self.count, "RollingHorizonRule.count")
+        if self.years is not None:
+            _pos_int(self.years, "RollingHorizonRule.years")
+        if self.months is not None:
+            _pos_int(self.months, "RollingHorizonRule.months")
+        if self.days is not None:
+            _pos_int(self.days, "RollingHorizonRule.days")
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,9 +304,9 @@ class ListingAfterExpiryRule(ListingRule):
             raise InvalidListingRuleError("list_month must lie in 1..12.")
         _pos_int(self.years_forward, "years_forward")
         if self.eligible_months is not None:
-            object.__setattr__(
-                self, "eligible_months", _months_set(self.eligible_months)
-            )
+            ms = _months_set(self.eligible_months)
+            if ms is not self.eligible_months:
+                object.__setattr__(self, "eligible_months", ms)
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,7 +324,9 @@ class AnnualListingEventRule(ListingRule):
             raise InvalidListingRuleError("AnnualListingEventRule date invalid.")
         _pos_int(self.years_forward, "years_forward")
         if self.months is not None:
-            object.__setattr__(self, "months", _months_set(self.months))
+            ms = _months_set(self.months)
+            if ms is not self.months:
+                object.__setattr__(self, "months", ms)
 
 
 @dataclass(frozen=True, slots=True)
@@ -332,7 +361,8 @@ class ExplicitListingRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "tenors", tuple(self.tenors))
+        if type(self.tenors) is not tuple:
+            object.__setattr__(self, "tenors", tuple(self.tenors))
         if self.published_at is not None and not isinstance(
             self.published_at, UTCTimestamp
         ):
@@ -341,7 +371,7 @@ class ExplicitListingRule(ListingRule):
 
 @dataclass(frozen=True, slots=True)
 class ExclusionRule(ListingRule):
-    excluded_months: frozenset[int] = frozenset()
+    excluded_months: frozenset[int] = _EMPTY_MONTHS
     excluded_tenors: tuple[Any, ...] = ()
     effective_from: date | None = None
     effective_to: date | None = None
@@ -349,12 +379,11 @@ class ExclusionRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "excluded_months",
-            _months_set(self.excluded_months, "excluded_months"),
-        )
-        object.__setattr__(self, "excluded_tenors", tuple(self.excluded_tenors))
+        ms = _months_set(self.excluded_months, "excluded_months")
+        if ms is not self.excluded_months:
+            object.__setattr__(self, "excluded_months", ms)
+        if type(self.excluded_tenors) is not tuple:
+            object.__setattr__(self, "excluded_tenors", tuple(self.excluded_tenors))
         if self.effective_from is not None and type(self.effective_from) is not date:
             raise InvalidListingRuleError(
                 "ExclusionRule.effective_from must be exact date or None."
@@ -382,11 +411,19 @@ class SuspensionRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "suspended_tenors", tuple(self.suspended_tenors))
-        for attr in ("effective_from", "effective_to"):
-            val = getattr(self, attr)
-            if val is not None and not isinstance(val, UTCTimestamp):
-                object.__setattr__(self, attr, UTCTimestamp(val))
+        if type(self.suspended_tenors) is not tuple:
+            object.__setattr__(self, "suspended_tenors", tuple(self.suspended_tenors))
+        # Direct checks avoid dynamic getattr() loop overhead.
+        if self.effective_from is not None and not isinstance(
+            self.effective_from, UTCTimestamp
+        ):
+            object.__setattr__(
+                self, "effective_from", UTCTimestamp(self.effective_from)
+            )
+        if self.effective_to is not None and not isinstance(
+            self.effective_to, UTCTimestamp
+        ):
+            object.__setattr__(self, "effective_to", UTCTimestamp(self.effective_to))
 
 
 @dataclass(frozen=True, slots=True)
@@ -397,7 +434,8 @@ class DelistingRule(ListingRule):
     rule_id: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "delisted_tenors", tuple(self.delisted_tenors))
+        if type(self.delisted_tenors) is not tuple:
+            object.__setattr__(self, "delisted_tenors", tuple(self.delisted_tenors))
         if self.delisted_at is not None and not isinstance(
             self.delisted_at, UTCTimestamp
         ):

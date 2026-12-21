@@ -13,7 +13,10 @@ from ...lifecycle.delivery import (
     record_entitlement_transfer, record_risk_transfer, record_title_transfer,
 )
 from ..enums import DeliveryMechanism
-from ..exceptions import MissingSpotInputError, SpotValidationError
+from ..exceptions import (
+    ConflictingDeliveryRecordError, InvalidTransferReferenceError,
+    MissingSpotInputError, SpotValidationError,
+)
 from .delivery_terms import CommercialDeliveryTerms
 from .locations import DeliveryLocations
 from .methods import TRANSFER_KINDS, resolve_delivery_method
@@ -35,6 +38,7 @@ class SpotDeliveryObligation:
     partial_permitted: bool | None
     entitlement_reference: str | None
     receiving_account: str | None
+    title_reference: str | None = None
 
     def record_title(self, *, trigger, payment_reference=None, document_references=(), **evidence):
         rule = self.terms.title
@@ -59,18 +63,18 @@ class SpotDeliveryObligation:
         quantity = _exact_decimal(quantity, "delivered quantity")
         point = self.locations.commercial.location_id
         if any(r.delivery_id == delivery_id for r in state.records):
-            raise SpotValidationError("Duplicate delivery identifier")
+            raise ConflictingDeliveryRecordError("Duplicate delivery identifier")
         if period is not None and state.mode != DeliveryMode.CONTINUOUS:
             raise SpotValidationError("Only metered flows take a delivery interval")
         if entitlement_reference is not None and state.mode != DeliveryMode.ENTITLEMENT:
-            raise SpotValidationError("Unexpected transfer reference")
+            raise InvalidTransferReferenceError("Unexpected transfer reference")
         if document_references and state.mode != DeliveryMode.DISCRETE:
             raise SpotValidationError("Record supporting documents separately for flows and transfers")
         if self.partial_permitted is False and quantity < state.contracted_quantity:
             raise SpotValidationError("Partial performance is not permitted")
         if state.mode == DeliveryMode.ENTITLEMENT:
             if self.entitlement_reference and entitlement_reference not in (None, self.entitlement_reference):
-                raise SpotValidationError("Conflicting entitlement reference")
+                raise InvalidTransferReferenceError("Conflicting entitlement reference")
             reference = self.entitlement_reference or entitlement_reference
             if not reference:
                 raise MissingSpotInputError("A transfer reference is required")
@@ -138,11 +142,11 @@ def create_delivery_obligation(contract: SpotContract, *, obligation_id: str,
     reference = account = None
     if isinstance(transfer, CertificateTransfer):
         if method != DeliveryMechanism.REGISTRY or point != transfer.registry_id:
-            raise SpotValidationError("Incorrect registry transfer")
+            raise InvalidTransferReferenceError("Incorrect registry transfer")
         reference, account = transfer.entitlement_reference, transfer.receiving_account
     elif isinstance(transfer, WarehouseReceiptTransfer):
         if method != DeliveryMechanism.WAREHOUSE_TITLE_TRANSFER or point != transfer.warehouse.location_id:
-            raise SpotValidationError("Incorrect warehouse transfer")
+            raise InvalidTransferReferenceError("Incorrect warehouse transfer")
         reference = transfer.receipt_id
     entitlement = method in TRANSFER_KINDS
     if mode is None:
@@ -169,4 +173,5 @@ def create_delivery_obligation(contract: SpotContract, *, obligation_id: str,
         contract_id=instrument.contract_id, contract_version=contract.version, instalment_id=instalment_id,
         grade_id=grade.grade_id if grade else None, partial_permitted=base.partial_delivery_permitted,
         entitlement_reference=reference, receiving_account=account,
+        title_reference=transfer.title_reference if isinstance(transfer, WarehouseReceiptTransfer) else None,
     )

@@ -46,6 +46,44 @@ from .listing_rules import (
     SuspensionRule,
 )
 
+# Precomputed status/policy sets avoid rebuilding sets inside per-item loops.
+_INACTIVE_STATUSES = frozenset(
+    {
+        ListingStatus.EXPIRED,
+        ListingStatus.SUSPENDED,
+        ListingStatus.DELISTED,
+        ListingStatus.WITHDRAWN,
+    }
+)
+_TRADABLE_STATUSES = frozenset({ListingStatus.ACTIVE, ListingStatus.TRADABLE})
+_PROJECTED_CAL_STATUSES = frozenset(
+    {CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL}
+)
+_ACTIVE_POLICIES = frozenset(
+    {
+        ContractSelectionPolicy.EARLIEST_ACTIVE,
+        ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD,
+        ContractSelectionPolicy.EXCLUDE_NOTICE_PERIOD,
+        ContractSelectionPolicy.MINIMUM_TIME_REMAINING,
+    }
+)
+_ROLLING_CALENDAR_HORIZONS = frozenset(
+    {
+        ListingHorizonType.CALENDAR_MONTHS,
+        ListingHorizonType.CALENDAR_YEARS,
+    }
+)
+
+
+def _cmp_chain_item(a: Any, b: Any) -> int:
+    ta = a.tenor if isinstance(a, ContractListing) else a
+    tb = b.tenor if isinstance(b, ContractListing) else b
+    return compare_tenors(ta, tb)
+
+
+# Hoisted cmp_to_key wrapper avoids allocating a new closure and key class per sort.
+_CHAIN_SORT_KEY = cmp_to_key(_cmp_chain_item)
+
 
 def _anchor_ym(start: Any, reference_date: date | None) -> YearMonth:
     if isinstance(start, YearMonth):
@@ -59,6 +97,97 @@ def _anchor_ym(start: Any, reference_date: date | None) -> YearMonth:
     raise InvalidCycleError(
         "Supply an explicit start YearMonth, date, year, or reference_date."
     )
+
+
+def _build_month_mask(
+    months: frozenset[int] | tuple[int, ...],
+    exclusion_rules: tuple[Any, ...],
+) -> int:
+    """Compute a 12-bit eligibility mask without constructing a temporary ContractCycle."""
+    excluded_all: set[int] = set()
+    for ex in exclusion_rules:
+        if (
+            isinstance(ex, ExclusionRule)
+            and ex.effective_from is None
+            and ex.effective_to is None
+        ):
+            excluded_all.update(ex.excluded_months)
+    mask = 0
+    for m in months:
+        if m not in excluded_all:
+            mask |= 1 << (m - 1)
+    return mask
+
+
+def _generate_months_core(
+    month_mask: int,
+    exclusion_rules: tuple[Any, ...],
+    anchor: YearMonth,
+    target_count: int | None,
+    end_ym: YearMonth | None,
+    max_items: int,
+) -> tuple[YearMonth, ...]:
+    """Fast integer-stepped monthly generator; only allocates YearMonth on eligible months."""
+    if target_count == 0:
+        return ()
+
+    # Pre-filter to ExclusionRule instances once before the loop.
+    excl_rules = tuple(ex for ex in exclusion_rules if isinstance(ex, ExclusionRule))
+
+    out: list[YearMonth] = []
+    append = out.append
+    ym_cls = YearMonth
+
+    y = anchor.year
+    m = anchor.month
+    end_ord = (end_ym.year * 12 + end_ym.month) if end_ym is not None else None
+    max_iters = max_items * 12
+
+    if not excl_rules:
+        # Fast path: no exclusion rules to check per month.
+        for _ in range(max_iters):
+            if end_ord is not None and (y * 12 + m) > end_ord:
+                break
+            if month_mask & (1 << (m - 1)):
+                append(ym_cls(y, m))
+                if target_count is not None and len(out) >= target_count:
+                    break
+            if y == 9999 and m == 12:
+                break
+            if m == 12:
+                y += 1
+                m = 1
+            else:
+                m += 1
+    else:
+        for _ in range(max_iters):
+            if end_ord is not None and (y * 12 + m) > end_ord:
+                break
+            if month_mask & (1 << (m - 1)):
+                cur = ym_cls(y, m)
+                cur_start = cur.start_date
+                excluded = False
+                for ex in excl_rules:
+                    if (
+                        (cur in ex.excluded_tenors or m in ex.excluded_months)
+                        and (ex.effective_from is None or cur_start >= ex.effective_from)
+                        and (ex.effective_to is None or cur_start < ex.effective_to)
+                    ):
+                        excluded = True
+                        break
+                if not excluded:
+                    append(cur)
+                    if target_count is not None and len(out) >= target_count:
+                        break
+            if y == 9999 and m == 12:
+                break
+            if m == 12:
+                y += 1
+                m = 1
+            else:
+                m += 1
+
+    return tuple(out)
 
 
 def generate_contract_months(
@@ -89,29 +218,14 @@ def generate_contract_months(
     ):
         raise InvalidCycleError(f"count must lie in 0..{max_items}.")
 
-    out: list[YearMonth] = []
-    cur = anchor
-    iterations = 0
-    while iterations < max_items * 12:
-        iterations += 1
-        if end_ym is not None and cur > end_ym:
-            break
-        if cyc.is_month_eligible(cur.month):
-            excluded = any(
-                isinstance(ex, ExclusionRule)
-                and (cur in ex.excluded_tenors or cur.month in ex.excluded_months)
-                and (ex.effective_from is None or cur.start_date >= ex.effective_from)
-                and (ex.effective_to is None or cur.start_date < ex.effective_to)
-                for ex in cyc.exclusion_rules
-            )
-            if not excluded:
-                out.append(cur)
-                if target_count is not None and len(out) >= target_count:
-                    break
-        if cur == YearMonth(9999, 12):
-            break
-        cur = cur.offset(1)
-    return tuple(out)
+    return _generate_months_core(
+        cyc._month_mask,
+        cyc.exclusion_rules,
+        anchor,
+        target_count,
+        end_ym,
+        max_items,
+    )
 
 
 def _eval_rule_tenors(
@@ -126,32 +240,27 @@ def _eval_rule_tenors(
         start_ym = anchor_ym if rule.include_current else anchor_ym.offset(1)
         items.extend(start_ym.offset(k) for k in range(rule.count))
     elif isinstance(rule, ConsecutiveDayRule):
-        items.extend(
-            DailyTenor(anchor_date + timedelta(days=k)) for k in range(rule.count)
-        )
+        base_ord = anchor_date.toordinal()
+        from_ord = date.fromordinal
+        items.extend(DailyTenor(from_ord(base_ord + k)) for k in range(rule.count))
     elif isinstance(rule, ConsecutiveWeekRule):
         base_w = ISOWeek.from_date(anchor_date)
         items.extend(base_w.offset(k) for k in range(rule.count))
     elif isinstance(rule, EligibleMonthRule):
-        temp = ContractCycle(
-            cyc.cycle_id,
-            cyc.product_id,
-            cyc.exchange_id,
-            cyc.venue_id,
-            cyc.tenor_type,
-            cyc.cycle_type,
-            rule.months,
-            (),
-            cyc.exclusion_rules,
-            cyc.calendar_id,
-            cyc.effective_from,
-            cyc.effective_to,
-            cyc.version,
-            cyc.provenance,
-        )
+        # Compute month mask directly instead of constructing a temporary ContractCycle.
+        mask = _build_month_mask(rule.months, cyc.exclusion_rules)
+        if mask == 0:
+            raise InvalidCycleError(
+                f"ContractCycle {cyc.cycle_id!r} defines no eligible months."
+            )
         items.extend(
-            generate_contract_months(
-                temp, anchor_ym, count=rule.count or count_limit or 12
+            _generate_months_core(
+                mask,
+                cyc.exclusion_rules,
+                anchor_ym,
+                rule.count or count_limit or 12,
+                None,
+                10000,
             )
         )
     elif isinstance(rule, (QuarterlyCycleRule, AnnualCycleRule)):
@@ -159,23 +268,16 @@ def _eval_rule_tenors(
             rule.months & cyc.eligible_months if cyc.eligible_months else rule.months
         )
         end_y = anchor_ym.offset(12 * rule.years) if rule.years is not None else None
-        cur = anchor_ym
-        while True:
-            if end_y is not None and cur > end_y:
-                break
-            if cur.month in months_sub:
-                items.append(cur)
-                if rule.count is not None and len(items) >= rule.count:
-                    break
-            if (
-                end_y is None
-                and rule.count is None
-                and len(items) >= (count_limit or 12)
-            ):
-                break
-            if cur == YearMonth(9999, 12):
-                break
-            cur = cur.offset(1)
+        limit = rule.count if rule.count is not None else (
+            None if end_y is not None else (count_limit or 12)
+        )
+        mask = 0
+        for m in months_sub:
+            mask |= 1 << (m - 1)
+        if mask:
+            items.extend(
+                _generate_months_core(mask, (), anchor_ym, limit, end_y, 10000)
+            )
     elif isinstance(rule, DeferredListingRule):
         start_ym = anchor_ym.offset(rule.after_month_offset)
         end_ym = (
@@ -186,19 +288,16 @@ def _eval_rule_tenors(
         months_sub = (
             rule.months & cyc.eligible_months if cyc.eligible_months else rule.months
         )
-        cur = start_ym
-        while True:
-            if end_ym is not None and cur > end_ym:
-                break
-            if cur.month in months_sub:
-                items.append(cur)
-                if rule.count is not None and len(items) >= rule.count:
-                    break
-            if end_ym is None and rule.count is None and len(items) >= 12:
-                break
-            if cur == YearMonth(9999, 12):
-                break
-            cur = cur.offset(1)
+        limit = rule.count if rule.count is not None else (
+            None if end_ym is not None else 12
+        )
+        mask = 0
+        for m in months_sub:
+            mask |= 1 << (m - 1)
+        if mask:
+            items.extend(
+                _generate_months_core(mask, (), start_ym, limit, end_ym, 10000)
+            )
     elif isinstance(rule, HybridListingRule):
         seen: set[Any] = set()
         for sub in rule.rules:
@@ -213,10 +312,7 @@ def _eval_rule_tenors(
                     cyc, anchor_ym, count=rule.count or count_limit or 12
                 )
             )
-        elif rule.horizon_type in {
-            ListingHorizonType.CALENDAR_MONTHS,
-            ListingHorizonType.CALENDAR_YEARS,
-        }:
+        elif rule.horizon_type in _ROLLING_CALENDAR_HORIZONS:
             n_m = rule.months or (12 * rule.years if rule.years else rule.count or 12)
             items.extend(
                 generate_contract_months(cyc, anchor_ym, end=anchor_ym.offset(n_m - 1))
@@ -231,27 +327,26 @@ def _eval_rule_tenors(
                 )
             )
     elif isinstance(rule, FixedHorizonRule):
-        sub_cyc = cyc
         if rule.eligible_months:
-            sub_cyc = ContractCycle(
-                cyc.cycle_id,
-                cyc.product_id,
-                cyc.exchange_id,
-                cyc.venue_id,
-                cyc.tenor_type,
-                cyc.cycle_type,
-                rule.eligible_months,
-                (),
-                cyc.exclusion_rules,
-                cyc.calendar_id,
-                cyc.effective_from,
-                cyc.effective_to,
-                cyc.version,
-                cyc.provenance,
+            mask = _build_month_mask(rule.eligible_months, cyc.exclusion_rules)
+            if mask == 0:
+                raise InvalidCycleError(
+                    f"ContractCycle {cyc.cycle_id!r} defines no eligible months."
+                )
+            end_ym = (
+                YearMonth.from_date(rule.terminal_date)
+                if type(rule.terminal_date) is date
+                else rule.terminal_date
             )
-        items.extend(
-            generate_contract_months(sub_cyc, anchor_ym, end=rule.terminal_date)
-        )
+            items.extend(
+                _generate_months_core(
+                    mask, cyc.exclusion_rules, anchor_ym, None, end_ym, 10000
+                )
+            )
+        else:
+            items.extend(
+                generate_contract_months(cyc, anchor_ym, end=rule.terminal_date)
+            )
     elif isinstance(rule, SeasonalCycleRule):
         years_n = rule.years or 2
         cnt = 0
@@ -302,12 +397,10 @@ def generate_contract_tenors(
             )
         )
         n = count or 4
-        out = []
-        for idx in range(n):
-            y = base_y + idx // 2
-            sname = "SUMMER" if idx % 2 == 0 else "WINTER"
-            out.append(Season(y, sname))
-        return tuple(out)
+        return tuple(
+            Season(base_y + idx // 2, "SUMMER" if idx % 2 == 0 else "WINTER")
+            for idx in range(n)
+        )
     if cyc.cycle_type == CycleType.QUARTERLY and cyc.tenor_type.value == "quarterly":
         anchor = _anchor_ym(start, reference_date)
         q = anchor.quarter
@@ -355,11 +448,11 @@ def generate_quarterly_cycle(
 def generate_seasonal_cycle(
     start_year: int, count: int = 4, *, seasons: tuple[str, ...] = ("SUMMER", "WINTER")
 ) -> tuple[Season, ...]:
-    out = []
-    for k in range(count):
-        y = start_year + k // len(seasons)
-        out.append(Season(y, seasons[k % len(seasons)]))
-    return tuple(out)
+    n_seasons = len(seasons)
+    return tuple(
+        Season(start_year + k // n_seasons, seasons[k % n_seasons])
+        for k in range(count)
+    )
 
 
 def generate_custom_cycle(
@@ -367,25 +460,19 @@ def generate_custom_cycle(
     start: YearMonth | date,
     count: int = 12,
 ) -> tuple[YearMonth, ...]:
-    from ..types import CalendarProvenance
-
-    dummy = ContractCycle(
-        "CUSTOM.ADHOC",
-        "ADHOC",
-        "EXCHANGE.ADHOC",
-        None,
-        "monthly",
-        CycleType.CUSTOM_MONTHLY,
-        frozenset(eligible_months),
-        (),
-        (),
-        "BUSINESS.UTC",
-        date(1900, 1, 1),
-        None,
-        "1",
-        CalendarProvenance("Adhoc"),
-    )
-    return generate_contract_months(dummy, start=start, count=count)
+    """Generate months for an ad-hoc eligible month set without constructing a dummy ContractCycle."""
+    months = frozenset(eligible_months)
+    if any(type(m) is not int or not 1 <= m <= 12 for m in months):
+        raise InvalidCycleError("eligible_months must only contain integers in 1..12.")
+    mask = 0
+    for m in months:
+        mask |= 1 << (m - 1)
+    if mask == 0:
+        raise InvalidCycleError("ContractCycle 'CUSTOM.ADHOC' defines no eligible months.")
+    if type(count) is not int or count < 0 or count > 10000:
+        raise InvalidCycleError("count must lie in 0..10000.")
+    anchor = _anchor_ym(start, None)
+    return _generate_months_core(mask, (), anchor, count, None, 10000)
 
 
 def generate_serial_contracts(
@@ -424,6 +511,22 @@ def generate_hybrid_cycle(
     return sort_contract_chain(items)
 
 
+def _extract_status_overrides(
+    cyc: ContractCycle,
+) -> tuple[frozenset[Any], frozenset[Any]]:
+    """Pre-aggregate suspended and delisted tenors once per chain build."""
+    if not cyc.exclusion_rules:
+        return frozenset(), frozenset()
+    suspended: set[Any] = set()
+    delisted: set[Any] = set()
+    for ex in cyc.exclusion_rules:
+        if isinstance(ex, SuspensionRule):
+            suspended.update(ex.suspended_tenors)
+        elif isinstance(ex, DelistingRule):
+            delisted.update(ex.delisted_tenors)
+    return frozenset(suspended), frozenset(delisted)
+
+
 def _make_listing(
     cyc: ContractCycle,
     tenor: Any,
@@ -431,30 +534,30 @@ def _make_listing(
     as_of: UTCTimestamp | None,
     *,
     projected: bool = False,
+    suspended_tenors: frozenset[Any] | None = None,
+    delisted_tenors: frozenset[Any] | None = None,
+    cut_d: date | None = None,
+    cyc_projected: bool | None = None,
 ) -> ContractListing:
-    cut_d = as_of.value.date() if as_of is not None else reference_date
+    if cut_d is None:
+        cut_d = as_of.value.date() if as_of is not None else reference_date
+    if suspended_tenors is None or delisted_tenors is None:
+        suspended_tenors, delisted_tenors = _extract_status_overrides(cyc)
+    if cyc_projected is None:
+        cyc_projected = cyc.status in _PROJECTED_CAL_STATUSES
+
     span = tenor_to_date_range(tenor)
-    suspended = any(
-        isinstance(ex, SuspensionRule) and tenor in ex.suspended_tenors
-        for ex in cyc.exclusion_rules
-    )
-    delisted = any(
-        isinstance(ex, DelistingRule) and tenor in ex.delisted_tenors
-        for ex in cyc.exclusion_rules
-    )
-    if delisted:
+    if tenor in delisted_tenors:
         st = ListingStatus.DELISTED
-    elif suspended:
+    elif tenor in suspended_tenors:
         st = ListingStatus.SUSPENDED
     elif span.end <= cut_d:
         st = ListingStatus.EXPIRED
-    elif projected or cyc.status in {
-        CalendarStatus.PROJECTED,
-        CalendarStatus.PROVISIONAL,
-    }:
+    elif projected or cyc_projected:
         st = ListingStatus.PROJECTED
     else:
         st = ListingStatus.ACTIVE
+
     return ContractListing(
         listing_id=f"{cyc.product_id}:{tenor}",
         product_id=cyc.product_id,
@@ -511,7 +614,23 @@ def get_listed_contracts(
             cyc, start=reference_date, reference_date=reference_date, as_of=cutoff
         )
     )
-    return tuple(_make_listing(cyc, t, reference_date, cutoff) for t in tenors)
+    # Precompute invariant lookup sets and flags once outside the listing comprehension.
+    suspended, delisted = _extract_status_overrides(cyc)
+    cut_d = cutoff.value.date() if cutoff is not None else reference_date
+    cyc_projected = cyc.status in _PROJECTED_CAL_STATUSES
+    return tuple(
+        _make_listing(
+            cyc,
+            t,
+            reference_date,
+            cutoff,
+            suspended_tenors=suspended,
+            delisted_tenors=delisted,
+            cut_d=cut_d,
+            cyc_projected=cyc_projected,
+        )
+        for t in tenors
+    )
 
 
 def get_active_contracts(
@@ -520,7 +639,7 @@ def get_active_contracts(
     return tuple(
         c
         for c in get_listed_contracts(cycle, reference_date=reference_date, as_of=as_of)
-        if c.status in {ListingStatus.ACTIVE, ListingStatus.TRADABLE}
+        if c.status in _TRADABLE_STATUSES
     )
 
 
@@ -552,11 +671,23 @@ def get_projected_contracts(
         reference_date=reference_date,
         as_of=cutoff,
     )
+    suspended, delisted = _extract_status_overrides(cyc)
+    cut_d = cutoff.value.date() if cutoff is not None else reference_date
+    cyc_projected = cyc.status in _PROJECTED_CAL_STATUSES
     return tuple(
-        _make_listing(cyc, t, reference_date, cutoff, projected=(t not in listed_set))
+        _make_listing(
+            cyc,
+            t,
+            reference_date,
+            cutoff,
+            projected=(t not in listed_set),
+            suspended_tenors=suspended,
+            delisted_tenors=delisted,
+            cut_d=cut_d,
+            cyc_projected=cyc_projected,
+        )
         for t in eligible
-        if t not in listed_set
-        or cyc.status in {CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL}
+        if t not in listed_set or cyc_projected
     )
 
 
@@ -597,29 +728,48 @@ def get_previous_eligible_contract(
     )
     cur_ym = YearMonth.from_date(current) if type(current) is date else current
     probe = cur_ym if inclusive else cur_ym.offset(-1)
+    y, m = probe.year, probe.month
+    mask = cyc._month_mask
+    # Step (year, month) integers directly without allocating YearMonth on non-eligible months.
     for _ in range(120):
-        if cyc.is_month_eligible(probe.month):
-            return probe
-        probe = probe.offset(-1)
+        if mask & (1 << (m - 1)):
+            return YearMonth(y, m)
+        if m == 1:
+            y -= 1
+            m = 12
+        else:
+            m -= 1
     raise UnsupportedContractMonthError(f"No eligible month found before {current}.")
 
 
 def get_next_listed_contract(chain: tuple[Any, ...], current: Any) -> Any:
-    ordered = sort_contract_chain(chain)
-    for item in ordered:
+    """O(N) single-pass lookup for the earliest listed contract strictly after *current*."""
+    best: Any = None
+    best_tenor: Any = None
+    _cmp = compare_tenors
+    for item in chain:
         t = item.tenor if isinstance(item, ContractListing) else item
-        if compare_tenors(t, current) > 0:
-            return item
-    raise ListingHorizonExceededError(f"No listed contract follows {current}.")
+        if _cmp(t, current) > 0 and (best is None or _cmp(t, best_tenor) < 0):
+            best = item
+            best_tenor = t
+    if best is None:
+        raise ListingHorizonExceededError(f"No listed contract follows {current}.")
+    return best
 
 
 def get_previous_listed_contract(chain: tuple[Any, ...], current: Any) -> Any:
-    ordered = list(reversed(sort_contract_chain(chain)))
-    for item in ordered:
+    """O(N) single-pass lookup for the latest listed contract strictly before *current*."""
+    best: Any = None
+    best_tenor: Any = None
+    _cmp = compare_tenors
+    for item in chain:
         t = item.tenor if isinstance(item, ContractListing) else item
-        if compare_tenors(t, current) < 0:
-            return item
-    raise ListingHorizonExceededError(f"No listed contract precedes {current}.")
+        if _cmp(t, current) < 0 and (best is None or _cmp(t, best_tenor) > 0):
+            best = item
+            best_tenor = t
+    if best is None:
+        raise ListingHorizonExceededError(f"No listed contract precedes {current}.")
+    return best
 
 
 def build_contract_chain(contracts: tuple[Any, ...] | list[Any]) -> tuple[Any, ...]:
@@ -634,12 +784,7 @@ def build_contract_chain(contracts: tuple[Any, ...] | list[Any]) -> tuple[Any, .
 
 
 def sort_contract_chain(contracts: tuple[Any, ...] | list[Any]) -> tuple[Any, ...]:
-    def cmp_item(a: Any, b: Any) -> int:
-        ta = a.tenor if isinstance(a, ContractListing) else a
-        tb = b.tenor if isinstance(b, ContractListing) else b
-        return compare_tenors(ta, tb)
-
-    return tuple(sorted(contracts, key=cmp_to_key(cmp_item)))
+    return tuple(sorted(contracts, key=_CHAIN_SORT_KEY))
 
 
 def get_contract_chain(
@@ -702,61 +847,49 @@ def filter_contract_chain(
     allowed_tenors: frozenset[Any] | None = None,
 ) -> tuple[Any, ...]:
     pol = ContractSelectionPolicy.from_wire(policy)
+
+    # Hoist policy flags outside the loop.
+    exclude_inactive = pol in _ACTIVE_POLICIES
+    require_tradable = pol == ContractSelectionPolicy.EARLIEST_TRADABLE
+    exclude_delivery = (
+        pol == ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD
+        and reference_date is not None
+    )
+    check_min_days = (
+        pol == ContractSelectionPolicy.MINIMUM_TIME_REMAINING
+        and reference_date is not None
+        and minimum_remaining_days is not None
+    )
+    check_allowed = (
+        pol == ContractSelectionPolicy.EXPLICIT_CONTRACT_SET
+        and allowed_tenors is not None
+    )
+
     out = []
+    append = out.append
     for item in chain:
-        t = item.tenor if isinstance(item, ContractListing) else item
-        st = item.status if isinstance(item, ContractListing) else None
-        inactive = st in {
-            ListingStatus.EXPIRED,
-            ListingStatus.SUSPENDED,
-            ListingStatus.DELISTED,
-            ListingStatus.WITHDRAWN,
-        }
-        if (
-            pol
-            in {
-                ContractSelectionPolicy.EARLIEST_ACTIVE,
-                ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD,
-                ContractSelectionPolicy.EXCLUDE_NOTICE_PERIOD,
-                ContractSelectionPolicy.MINIMUM_TIME_REMAINING,
-            }
-            and inactive
-        ):
+        is_listing = isinstance(item, ContractListing)
+        t = item.tenor if is_listing else item
+        st = item.status if is_listing else None
+        if exclude_inactive and st in _INACTIVE_STATUSES:
             continue
-        if (
-            pol == ContractSelectionPolicy.EARLIEST_TRADABLE
-            and st != ListingStatus.ACTIVE
-            and st != ListingStatus.TRADABLE
-            and st is not None
-        ):
+        if require_tradable and st is not None and st not in _TRADABLE_STATUSES:
             continue
-        if (
-            pol == ContractSelectionPolicy.EXCLUDE_DELIVERY_PERIOD
-            and reference_date is not None
-        ) and tenor_to_date_range(t).contains(reference_date):
+        if exclude_delivery and tenor_to_date_range(t).contains(reference_date):
             continue
-        if (
-            pol == ContractSelectionPolicy.MINIMUM_TIME_REMAINING
-            and reference_date is not None
-            and minimum_remaining_days is not None
-        ):
-            span = tenor_to_date_range(t)
-            if (span.start - reference_date).days < minimum_remaining_days:
+        if check_min_days:
+            if (tenor_to_date_range(t).start - reference_date).days < minimum_remaining_days:  # type: ignore[operator]
                 continue
-        if (
-            pol == ContractSelectionPolicy.EXPLICIT_CONTRACT_SET
-            and allowed_tenors is not None
-        ) and t not in allowed_tenors:
+        if check_allowed and t not in allowed_tenors:  # type: ignore[operator]
             continue
-        out.append(item)
+        append(item)
     return tuple(out)
 
 
 def slice_contract_chain(
     chain: tuple[Any, ...], start: int = 0, stop: int | None = None
 ) -> tuple[Any, ...]:
-    ordered = sort_contract_chain(chain)
-    return ordered[start:stop]
+    return sort_contract_chain(chain)[start:stop]
 
 
 def get_front_contract(
@@ -807,20 +940,23 @@ def get_nth_contract(
 
 
 def get_nearest_contract(chain: tuple[Any, ...], reference_date: date) -> Any:
-    ordered = sort_contract_chain(chain)
-    if not ordered:
+    """O(N) nearest-contract selection using tenor order as the tie-breaker."""
+    if not chain:
         raise ListingHorizonExceededError(
             "Cannot pick nearest contract from empty chain."
         )
     return min(
-        ordered,
-        key=lambda item: abs(
-            (
-                tenor_to_date_range(
-                    item.tenor if isinstance(item, ContractListing) else item
-                ).start
-                - reference_date
-            ).days
+        chain,
+        key=lambda item: (
+            abs(
+                (
+                    tenor_to_date_range(
+                        item.tenor if isinstance(item, ContractListing) else item
+                    ).start
+                    - reference_date
+                ).days
+            ),
+            _CHAIN_SORT_KEY(item),
         ),
     )
 
@@ -847,7 +983,21 @@ def get_contract_position(chain: tuple[Any, ...], target: Any) -> int:
 
 
 def get_contract_distance(chain: tuple[Any, ...], start: Any, end: Any) -> int:
-    return get_contract_position(chain, end) - get_contract_position(chain, start)
+    """Compute signed contract distance with a single sort instead of two."""
+    ordered = sort_contract_chain(chain)
+    start_idx: int | None = None
+    end_idx: int | None = None
+    for idx, item in enumerate(ordered, start=1):
+        t = item.tenor if isinstance(item, ContractListing) else item
+        if start_idx is None and t == start:
+            start_idx = idx
+        if end_idx is None and t == end:
+            end_idx = idx
+        if start_idx is not None and end_idx is not None:
+            return end_idx - start_idx
+    if end_idx is None:
+        raise ContractNotListedError(f"Tenor {end!r} is not present in contract chain.")
+    raise ContractNotListedError(f"Tenor {start!r} is not present in contract chain.")
 
 
 def compare_contract_chains(
@@ -888,14 +1038,10 @@ def validate_contract_listing(
         )
 
     if reference_date is not None:
-        listed = {
-            c.tenor: c
-            for c in get_listed_contracts(
-                cyc, reference_date=reference_date, as_of=as_of
-            )
-        }
-        if tenor in listed:
-            return listed[tenor].status
+        # Linear scan avoids allocating a full {tenor: listing} dict for a single lookup.
+        for c in get_listed_contracts(cyc, reference_date=reference_date, as_of=as_of):
+            if c.tenor == tenor:
+                return c.status
         if require_listed:
             raise ContractNotListedError(
                 f"Eligible tenor {tenor} is not listed as of {reference_date} under {cyc.cycle_id}."
@@ -919,15 +1065,11 @@ def explain_contract_listing(
     listing = None
     status = ListingStatus.ELIGIBLE if eligible else ListingStatus.VALID
     if eligible and reference_date is not None:
-        listed = {
-            c.tenor: c
-            for c in get_listed_contracts(
-                cyc, reference_date=reference_date, as_of=as_of
-            )
-        }
-        listing = listed.get(tenor)
-        if listing is not None:
-            status = listing.status
+        for c in get_listed_contracts(cyc, reference_date=reference_date, as_of=as_of):
+            if c.tenor == tenor:
+                listing = c
+                status = c.status
+                break
     return {
         "cycle_id": cyc.cycle_id,
         "product_id": cyc.product_id,

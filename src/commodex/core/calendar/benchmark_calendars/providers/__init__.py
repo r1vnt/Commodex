@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from dataclasses import field as field
 from dataclasses import replace as replace
 from datetime import date, time, timedelta
+from functools import lru_cache
 from threading import RLock
 from typing import Any
 
@@ -17,8 +18,10 @@ from ...types import CalendarProvenance, UTCTimestamp
 from ..publication_schedules import expected_publication_timestamp
 
 _SUPPORTED_DEFAULT_PROVIDERS = ("PLATTS", "ARGUS", "ICIS", "FASTMARKETS")
+# Reusable zero-duration constant to avoid per-instance timedelta() allocations.
+_ZERO_TIMEDELTA = timedelta(0)
 
-
+Weekmask = tuple[bool, bool, bool, bool, bool, bool, bool]
 @dataclass(frozen=True, slots=True)
 class AssessmentSeriesSpec:
     """Publication calendar specification for an individual PRA series (not merely provider-wide)."""
@@ -30,7 +33,7 @@ class AssessmentSeriesSpec:
     local_publication_time: time
     publication_weekdays: tuple[int, ...] = (0, 1, 2, 3, 4)
     publication_lag_days: int = 0
-    publication_lag: timedelta = timedelta()
+    publication_lag: timedelta = _ZERO_TIMEDELTA
     holidays: frozenset[date] = frozenset()
     calendar_id: str | None = None
     correction_policy: str = "accept_with_audit"
@@ -41,69 +44,90 @@ class AssessmentSeriesSpec:
     effective_to: date | None = None
     provenance: CalendarProvenance | None = None
 
+    # Internal derived slots: excluded from init/repr/compare/hash so dataclasses.replace()
+    # automatically resets and recomputes them when any field changes.
+    _weekmask: Weekmask = field(init=False, repr=False, compare=False, hash=False)
+    _base_calendar: BusinessDayCalendar | None = field(default=None, init=False, repr=False, compare=False, hash=False)
+
     def __post_init__(self) -> None:
-        for attr in ("provider_id", "series_id", "benchmark_id"):
-            val = getattr(self, attr)
-            if type(val) is not str or not val.strip():
-                raise ValueError(
-                    f"AssessmentSeriesSpec.{attr} must be a non-empty string."
-                )
+        # Direct attribute validation avoids dynamic getattr() overhead.
+        if type(self.provider_id) is not str or not self.provider_id.strip():
+            raise ValueError("AssessmentSeriesSpec.provider_id must be a non-empty string.")
+        if type(self.series_id) is not str or not self.series_id.strip():
+            raise ValueError("AssessmentSeriesSpec.series_id must be a non-empty string.")
+        if type(self.benchmark_id) is not str or not self.benchmark_id.strip():
+            raise ValueError("AssessmentSeriesSpec.benchmark_id must be a non-empty string.")
+
         object.__setattr__(self, "provider_id", self.provider_id.strip().upper())
         object.__setattr__(self, "series_id", self.series_id.strip().upper())
+
+        # Validate timezone identifier eagerly at construction time.
         get_timezone(self.timezone)
-        if (
-            type(self.local_publication_time) is not time
-            or self.local_publication_time.tzinfo is not None
-        ):
-            raise TypeError(
-                "local_publication_time must be a timezone-naive datetime.time."
-            )
-        wds = tuple(sorted(set(self.publication_weekdays)))
-        if not wds or any(type(d) is not int or not 0 <= d <= 6 for d in wds):
+
+        if (type(self.local_publication_time) is not time or self.local_publication_time.tzinfo is not None):
+            raise TypeError("local_publication_time must be a timezone-naive datetime.time.")
+
+        # Normalise publication_weekdays to a sorted, deduplicated tuple of ints in 0..6.
+        wd_set = set(self.publication_weekdays)
+        if not wd_set or any(type(d) is not int or not 0 <= d <= 6 for d in wd_set):
             raise ValueError("publication_weekdays must contain integers in 0..6.")
+        wds = tuple(sorted(wd_set))
         object.__setattr__(self, "publication_weekdays", wds)
+
+        # Precompute a 7-bool Mon-Sun mask for O(1) weekday lookups and fast calendar builds.
+        mask: Weekmask = tuple(d in wd_set for d in range(7))  # type: ignore[assignment]
+        object.__setattr__(self, "_weekmask", mask)
+
         if type(self.publication_lag_days) is not int or self.publication_lag_days < 0:
             raise ValueError("publication_lag_days must be non-negative int.")
-        if (
-            not isinstance(self.publication_lag, timedelta)
-            or self.publication_lag < timedelta()
-        ):
+        if (not isinstance(self.publication_lag, timedelta) or self.publication_lag < _ZERO_TIMEDELTA):
             raise ValueError("publication_lag must be non-negative timedelta.")
-        hols = frozenset(self.holidays)
+
+        # Avoid copying if holidays is already a frozenset.
+        hols = (self.holidays if type(self.holidays) is frozenset else frozenset(self.holidays))
         if any(type(d) is not date for d in hols):
             raise TypeError("holidays must contain exact datetime.date items.")
         object.__setattr__(self, "holidays", hols)
-        object.__setattr__(
-            self,
-            "verification_status",
-            VerificationStatus.from_wire(self.verification_status),
-        )
+        object.__setattr__(self, "verification_status", VerificationStatus.from_wire(self.verification_status),)
+
         if type(self.effective_from) is not date:
             raise TypeError("effective_from must be exact datetime.date.")
-        if self.effective_to is not None and (
-            type(self.effective_to) is not date
-            or self.effective_to <= self.effective_from
-        ):
+        if self.effective_to is not None and (type(self.effective_to) is not date or self.effective_to <= self.effective_from):
             raise ValueError("effective_to must follow effective_from.")
 
     def to_calendar(
         self, *, additional_holidays: frozenset[date] = frozenset()
     ) -> BusinessDayCalendar:
-        """Build a concrete :class:`BusinessDayCalendar` honoring series weekdays and holidays."""
-        mask = tuple(d in self.publication_weekdays for d in range(7))
+        """Build a concrete :class:`BusinessDayCalendar` honouring series weekdays and holidays."""
+        # Fast path: lazily construct and cache the base calendar when no extra holidays are passed.
+        if not additional_holidays:
+            cal = self._base_calendar
+            if cal is None:
+                cal = BusinessDayCalendar(
+                    weekmask=self._weekmask,
+                    holidays=self.holidays,
+                )
+                object.__setattr__(self, "_base_calendar", cal)
+            return cal
+
+        extra = (
+            additional_holidays
+            if type(additional_holidays) is frozenset
+            else frozenset(additional_holidays)
+        )
         return BusinessDayCalendar(
-            weekmask=mask,
-            holidays=self.holidays | frozenset(additional_holidays),
+            weekmask=self._weekmask,
+            holidays=self.holidays | extra,
         )
 
     def is_publication_day(
         self, day: date, *, calendar: Any = None, as_of: UTCTimestamp | None = None
     ) -> bool:
+        """Return True if *day* is a valid publication day for this series."""
         if calendar is not None:
             return bool(is_business_day(day, calendar, as_of=as_of))
-        return (day.weekday() in self.publication_weekdays) and (
-            day not in self.holidays
-        )
+        # O(1) direct index into _weekmask + O(1) frozenset membership test.
+        return self._weekmask[day.weekday()] and (day not in self.holidays)
 
     def expected_publication_timestamp(
         self,
@@ -112,6 +136,8 @@ class AssessmentSeriesSpec:
         calendar: Any = None,
         as_of: UTCTimestamp | None = None,
     ) -> UTCTimestamp:
+        """Compute the expected UTC publication timestamp for *reference_date*."""
+        # Reuses the cached base calendar instead of rebuilding one on every call.
         cal = calendar if calendar is not None else self.to_calendar()
         return expected_publication_timestamp(
             reference_date,
@@ -124,8 +150,11 @@ class AssessmentSeriesSpec:
         )
 
 
+@lru_cache(maxsize=1)
 def _default_pra_series() -> tuple[AssessmentSeriesSpec, ...]:
     """Synthetic reference PRA series illustrating provider + series-level schedule diversity."""
+    # Cached because AssessmentSeriesSpec is immutable; avoids re-validating defaults
+    # when multiple registries are created (e.g., across unit tests).
     return (
         AssessmentSeriesSpec(
             provider_id="PLATTS",
@@ -203,6 +232,11 @@ class AssessmentSeriesRegistry:
         self._lock = RLock()
         self._by_series: dict[tuple[str, str], AssessmentSeriesSpec] = {}
         self._by_id_only: dict[str, AssessmentSeriesSpec] = {}
+        # Secondary index and lazily populated sorted tuple caches for O(1) reads.
+        self._by_provider: dict[str, dict[str, AssessmentSeriesSpec]] = {}
+        self._provider_tuple_cache: dict[str, tuple[AssessmentSeriesSpec, ...]] = {}
+        self._all_tuple_cache: tuple[AssessmentSeriesSpec, ...] | None = None
+
         if load_defaults:
             for item in _default_pra_series():
                 self.register(item, overwrite=True)
@@ -210,14 +244,24 @@ class AssessmentSeriesRegistry:
     def register(
         self, spec: AssessmentSeriesSpec, *, overwrite: bool = False
     ) -> AssessmentSeriesSpec:
+        """Register an assessment series spec, invalidating affected read caches."""
         if not isinstance(spec, AssessmentSeriesSpec):
             raise TypeError("Expected AssessmentSeriesSpec.")
+        key = (spec.provider_id, spec.series_id)
         with self._lock:
-            key = (spec.provider_id, spec.series_id)
             if not overwrite and key in self._by_series:
                 raise ValueError(f"Duplicate assessment series registration {key}.")
             self._by_series[key] = spec
             self._by_id_only[spec.series_id] = spec
+
+            # Update per-provider index and invalidate only the affected caches.
+            prov_bucket = self._by_provider.get(spec.provider_id)
+            if prov_bucket is None:
+                self._by_provider[spec.provider_id] = {spec.series_id: spec}
+            else:
+                prov_bucket[spec.series_id] = spec
+            self._provider_tuple_cache.pop(spec.provider_id, None)
+            self._all_tuple_cache = None
             return spec
 
     def get(
@@ -227,42 +271,56 @@ class AssessmentSeriesRegistry:
         provider_id: str | None = None,
         on_date: date | None = None,
     ) -> AssessmentSeriesSpec:
+        """Look up a series by ID (and optional provider), optionally checking effective dates."""
         if type(series_id) is not str or not series_id.strip():
             raise MissingMarketCalendarError("series_id must be a non-empty string.")
         sid = series_id.strip().upper()
+        pid = provider_id.strip().upper() if provider_id is not None else None
+
+        # Hold the lock only for the dictionary lookup; spec itself is immutable.
         with self._lock:
-            if provider_id is not None:
-                pid = provider_id.strip().upper()
+            if pid is not None:
                 spec = self._by_series.get((pid, sid))
             else:
                 spec = self._by_id_only.get(sid)
-            if spec is None:
-                raise MissingMarketCalendarError(
-                    f"Unknown PRA assessment series {series_id!r} (provider={provider_id!r})."
-                )
-            if on_date is not None and not (
-                spec.effective_from <= on_date
-                and (spec.effective_to is None or on_date < spec.effective_to)
-            ):
-                raise MissingMarketCalendarError(
-                    f"Assessment series {series_id!r} is not effective on {on_date.isoformat()}."
-                )
-            return spec
+
+        if spec is None:
+            raise MissingMarketCalendarError(
+                f"Unknown PRA assessment series {series_id!r} (provider={provider_id!r})."
+            )
+        if on_date is not None and not (
+            spec.effective_from <= on_date
+            and (spec.effective_to is None or on_date < spec.effective_to)
+        ):
+            raise MissingMarketCalendarError(
+                f"Assessment series {series_id!r} is not effective on {on_date.isoformat()}."
+            )
+        return spec
 
     def list_provider_series(
         self, provider_id: str
     ) -> tuple[AssessmentSeriesSpec, ...]:
+        """Return all registered series for *provider_id*, sorted by series_id."""
         pid = provider_id.strip().upper()
         with self._lock:
-            return tuple(
-                spec
-                for (prov, _), spec in sorted(self._by_series.items())
-                if prov == pid
-            )
+            cached = self._provider_tuple_cache.get(pid)
+            if cached is not None:
+                return cached
+            bucket = self._by_provider.get(pid)
+            if not bucket:
+                return ()
+            result = tuple(bucket[sid] for sid in sorted(bucket))
+            self._provider_tuple_cache[pid] = result
+            return result
 
     def list_all(self) -> tuple[AssessmentSeriesSpec, ...]:
+        """Return all registered series across all providers, sorted by (provider_id, series_id)."""
         with self._lock:
-            return tuple(self._by_series[k] for k in sorted(self._by_series))
+            if self._all_tuple_cache is None:
+                self._all_tuple_cache = tuple(
+                    self._by_series[k] for k in sorted(self._by_series)
+                )
+            return self._all_tuple_cache
 
 
 _DEFAULT_ASSESSMENT_REGISTRY: AssessmentSeriesRegistry | None = None
@@ -270,7 +328,12 @@ _DEFAULT_ASSESSMENT_LOCK = RLock()
 
 
 def default_assessment_series_registry() -> AssessmentSeriesRegistry:
+    """Return the process-wide default registry using double-checked locking."""
     global _DEFAULT_ASSESSMENT_REGISTRY
+    # Lock-free fast path once the singleton has been initialised.
+    reg = _DEFAULT_ASSESSMENT_REGISTRY
+    if reg is not None:
+        return reg
     with _DEFAULT_ASSESSMENT_LOCK:
         if _DEFAULT_ASSESSMENT_REGISTRY is None:
             _DEFAULT_ASSESSMENT_REGISTRY = AssessmentSeriesRegistry(load_defaults=True)

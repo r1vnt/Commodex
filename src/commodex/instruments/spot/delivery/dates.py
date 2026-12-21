@@ -5,7 +5,10 @@ from datetime import date, datetime
 
 from ....core.calendar.periods.types import PricingPeriod
 from ....core.calendar.types import TimeInterval, UTCTimestamp
-from ..exceptions import SpotValidationError
+from ..exceptions import (
+    InvalidDeliveryWindowError,
+    SpotValidationError,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -48,8 +51,8 @@ class SpotDates:
         start, end = self.delivery_commencement, self.delivery_completion
         if start is not None and end is not None:
             if type(start) is not type(end):
-                raise SpotValidationError("Delivery endpoints require matching precision")
+                raise InvalidDeliveryWindowError("Delivery endpoints require matching precision")
             if isinstance(start, datetime):
                 start, end = UTCTimestamp(start).value, UTCTimestamp(end).value
             if end < start:
-                raise SpotValidationError("Delivery completion precedes commencement")
+                raise InvalidDeliveryWindowError("Delivery completion precedes commencement")

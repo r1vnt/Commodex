@@ -8,7 +8,10 @@ from ....core.conventions.delivery.enums import ToleranceOptionHolder
 from ...cashflows.money import _exact_decimal
 from ...specifications.identifiers import _text
 from ...specifications.quantity.minimum_delivery import DeliveryQuantityLimits
-from ..exceptions import SpotValidationError
+from ..exceptions import (
+    QuantityToleranceError,
+    SpotValidationError,
+)
 from ..references import CommodityReference, GradeReference, LocationReference
 
 
@@ -93,7 +96,7 @@ class PhysicalTerms:
         try:
             self.limits.validate(quantity)
         except ValueError as exc:
-            raise SpotValidationError("Quantity outside contract limits") from exc
+            raise QuantityToleranceError("Quantity outside contract limits") from exc
         if self.instalments and sum(item.quantity for item in self.instalments) != quantity:
             raise SpotValidationError("Instalment quantities must match the elected quantity")
 

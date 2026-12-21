@@ -8,7 +8,8 @@ from ...cashflows.money import _exact_decimal
 from ...observables.enums import ObservationOrigin, ObservationStatus
 from ...observables.quantities.types import QuantityObservation, QuantityStage
 from ...observables.resolution import resolve_observation
-from ...observables.types import ObservableReference, ObservationContext, ObservationKey
+from ...observables.context import as_of_context
+from ...observables.types import ObservableReference, ObservationKey
 from ...payoffs.expressions import (
     Add, Constant, ExpressionNode, Maximum, Minimum, ObservableValue,
     deserialise_expression, partially_evaluate_expression,
@@ -93,6 +94,9 @@ def resolve_spot_price(
     if snapshot is not None and observations is not None:
         raise SpotValidationError("Supply observations or a snapshot")
     cutoffs = []
+    observation_context = context.observation_context if context else None
+    if observation_context and observation_context.as_of is not None:
+        cutoffs.append(observation_context.as_of)
     if as_of is not None:
         cutoffs.append(UTCTimestamp(as_of).value)
     if context is not None and context.as_of is not None:
@@ -167,14 +171,27 @@ def resolve_spot_price(
     if needed and cutoff is None:
         return unresolved("knowledge_time")
     if needed:
+        if observation_context and observation_context.snapshot_id:
+            if snapshot is None:
+                return unresolved("observation_snapshot")
+            if snapshot.snapshot_id != observation_context.snapshot_id:
+                raise SpotValidationError("Conflicting observation snapshot")
+        resolution_context = as_of_context(cutoff, context=observation_context)
         records = None if observations is None else tuple(observations)
         values = {}
         for fixing in fixings:
             if fixing.name not in needed or (fixing.publication and fixing.publication > cutoff):
                 continue
+            candidates = records
+            if (context and context.observation_provider and records is None
+                    and snapshot is None and registry is None):
+                supplied = context.observation_provider.get_observation(
+                    fixing.reference.observable_id, observation_date=fixing.key.observation_date, as_of=cutoff,
+                )
+                candidates = () if supplied is None else (supplied,)
             result = resolve_observation(
-                fixing.requirement(unit, currency), observations=records, snapshot=snapshot, registry=registry,
-                context=ObservationContext(as_of=cutoff), pinned_revision_id=fixing.pinned_revision,
+                fixing.requirement(unit, currency), observations=candidates, snapshot=snapshot, registry=registry,
+                context=resolution_context, pinned_revision_id=fixing.pinned_revision,
                 provider_id=fixing.reference.provider_id,
                 allowed_provider_ids=context.provider_ids if context and context.provider_ids else None,
             )

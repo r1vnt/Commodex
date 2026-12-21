@@ -7,12 +7,20 @@ Unknown formats and unsupported amendment fields fail explicitly.
 """
 
 import json
-from dataclasses import dataclass, replace
+import re
+from dataclasses import dataclass, fields, replace
 from datetime import date, time
 from enum import Enum
 from hashlib import sha256
+from math import isfinite
 
-from ..reference import (NoticeAudit, ReferenceLedger, ReferenceRecord, _instant, load_reference_records,)
+from ..reference import (
+    NoticeAudit,
+    ReferenceLedger,
+    ReferenceRecord,
+    _instant,
+    load_reference_records,
+)
 
 
 class ExchangeNoticeType(str, Enum):
@@ -76,40 +84,62 @@ _SCHEMA = {
     "product_launch": ("product", "calendar_date", {"product_id"}, {"status"}),
     "product_delisting": ("product", "calendar_date", {"product_id"}, {"status"}),
 }
-_ALLOWED_TARGETS = {
-    "exchange_id",
-    "calendar_id",
-    "session_date",
-    "date",
-    "contract_id",
-    "product_id",
-    "segment_id",
-    "scheme_id",
-    "event_id",
+
+# Module-level constants, so freeze them: accidental mutation becomes impossible.
+_SCHEMA = {
+    key: (category, basis, frozenset(required), frozenset(allowed))
+    for key, (category, basis, required, allowed) in _SCHEMA.items()
 }
+
+# Fail at import, not at first use, if the enum and the schema ever drift apart
+# (a new notice type without a schema entry, or a typo in a key).
+if set(_SCHEMA) != {member.value for member in ExchangeNoticeType}:
+    raise RuntimeError("_SCHEMA must define exactly one entry per ExchangeNoticeType.")
+
+_ALLOWED_TARGETS = frozenset(
+    {
+        "exchange_id",
+        "calendar_id",
+        "session_date",
+        "date",
+        "contract_id",
+        "product_id",
+        "segment_id",
+        "scheme_id",
+        "event_id",
+    }
+)
+
+_FLAG_FIELDS = frozenset(("is_business_day", "closed"))  # Payload keys that must be real bools.
+_DATE_TARGETS = ("date", "session_date")  # Target keys holding an ISO date that must sit inside the validity window.
+_DELIVERY_START = "delivery_start"
+_DELIVERY_END = "delivery_end"
 
 
 def validate_amendment(record, notice_type, exchange_id):
-    category, basis, required_targets, allowed_fields = _SCHEMA[
-        ExchangeNoticeType(notice_type).value
-    ]
+    # Normalise once: raises ValueError for an unknown type, and gives one canonical
+    # enum member to compare against below, whether callers pass the member or its raw value.
+    ntype = ExchangeNoticeType(notice_type)
+    category, basis, required_targets, allowed_fields = _SCHEMA[ntype.value]
     if not isinstance(record, ReferenceRecord) or record.role != "override":
-        raise ValueError(
-            "Notices contain target-specific override records, never implicit base rules."
-        )
+        raise ValueError("Notices contain target-specific override records, never implicit base rules.")
     if record.category != category or record.version_basis != basis:
         raise ValueError("Amendment category/applicability disagrees with notice type.")
-    if (
-        not required_targets <= record.targets.keys()
-        or set(record.targets) - _ALLOWED_TARGETS
-    ):
+
+    targets = record.targets  # Bound once; used several times below.
+    payload = record.payload
+    # keys() views support set comparison directly, so no temporary sets are built.
+    if not required_targets <= targets.keys() or not targets.keys() <= _ALLOWED_TARGETS:
         raise ValueError("Amendment needs its declared target-specific identities.")
-    if record.targets.get("exchange_id") != exchange_id:
+    if targets.get("exchange_id") != exchange_id:
         raise ValueError("Each amendment must explicitly target its notice exchange.")
-    if not record.payload or set(record.payload) - allowed_fields:
+    if not payload or not payload.keys() <= allowed_fields:
         raise ValueError("Unsupported amendment fields for this notice type.")
-    for key, value in record.payload.items():
-        if key in ("is_business_day", "closed"):
+
+    # Decided once instead of on every "status" key.
+    expected_status = "active" if ntype is ExchangeNoticeType.PRODUCT_LAUNCH else "delisted"
+    for key, value in payload.items():
+        if key in _FLAG_FIELDS:  # frozenset lookup instead of a tuple scan.
             if type(value) is not bool:
                 raise TypeError("Closure and business-day flags must be Boolean.")
         elif key.endswith("_offset"):
@@ -119,34 +149,56 @@ def validate_amendment(record, notice_type, exchange_id):
             if time.fromisoformat(value).tzinfo is not None:
                 raise ValueError("Session clocks must be timezone-naive.")
         elif key == "status":
-            expected = (
-                "active"
-                if notice_type == ExchangeNoticeType.PRODUCT_LAUNCH
-                else "delisted"
-            )
-            if value != expected:
+            if value != expected_status:
                 raise ValueError("Product status disagrees with notice type.")
         else:
-            date.fromisoformat(value)
-    for key in ("date", "session_date"):
-        if key in record.targets:
-            day = date.fromisoformat(record.targets[key])
-            if (
-                not record.valid_from <= day
-                or record.valid_to is not None
-                and day >= record.valid_to
-            ):
+            date.fromisoformat(value)  # Anything else allowed is an ISO date; raises if malformed.
+
+    # The target date must fall inside the half-open validity window [valid_from, valid_to).
+    for key in _DATE_TARGETS:
+        if key in targets:
+            day = date.fromisoformat(targets[key])
+            valid_to = record.valid_to
+            if day < record.valid_from or (valid_to is not None and day >= valid_to):
                 raise ValueError("Notice target date is outside amendment validity.")
-    if (
-        notice_type == ExchangeNoticeType.EMERGENCY_CLOSURE
-        and record.payload["closed"] is not True
-    ):
+
+    # .get so a payload without "closed" fails with the intended ValueError, not a KeyError.
+    if ntype is ExchangeNoticeType.EMERGENCY_CLOSURE and payload.get("closed") is not True:
         raise ValueError("Emergency closure must close the session.")
-    if {"delivery_start", "delivery_end"} <= record.payload.keys() and record.payload[
-        "delivery_start"
-    ] >= record.payload["delivery_end"]:
-        raise ValueError("Delivery amendment must have a nonempty half-open window.")
+
+    if _DELIVERY_START in payload and _DELIVERY_END in payload:
+        # Compare parsed dates, not the raw strings. On Python 3.11+ fromisoformat accepts
+        # non-canonical forms (e.g. "20240105"), which don't sort correctly as text.
+        if date.fromisoformat(payload[_DELIVERY_START]) >= date.fromisoformat(payload[_DELIVERY_END]):
+            raise ValueError("Delivery amendment must have a nonempty half-open window.")
     return record
+
+
+_SHA256 = re.compile(r"[0-9a-f]{64}")  # Lowercase hex SHA-256 digest, compiled once.
+
+
+def _blank(value):
+    # True for anything that isn't a nonempty, non-whitespace exact str.
+    # "not value or value.isspace()" is equivalent to "not value.strip()"
+    # without allocating a stripped copy.
+    return type(value) is not str or not value or value.isspace()
+
+
+def _checked_review(reviewed_by, reviewed_at, retrieved_at):
+    """Validate a reviewer/timestamp pair and return (reviewed_by, reviewed_at as an instant).
+
+    Shared by __post_init__ and review() so the two can't drift apart.
+    """
+    if (reviewed_by is None) != (reviewed_at is None):
+        raise ValueError("Review requires both a reviewer and timestamp.")
+    if reviewed_by is None:  # Not reviewed: nothing more to check.
+        return None, None
+    if _blank(reviewed_by):
+        raise ValueError("Reviewer identity must be nonempty.")
+    reviewed_at = _instant(reviewed_at)
+    if reviewed_at < retrieved_at:
+        raise ValueError("Review cannot precede retrieval.")
+    return reviewed_by, reviewed_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,66 +214,141 @@ class ExchangeNotice:
     reviewed_at: object = None
 
     def __post_init__(self):
-        if any(
-            type(value) is not str or not value.strip()
-            for value in (self.notice_id, self.exchange_id)
-        ):
+        # Direct checks instead of any(...) over a generator, which costs more than the checks themselves.
+        if _blank(self.notice_id) or _blank(self.exchange_id):
             raise ValueError("Notice and exchange identities must be nonempty strings.")
-        if self.source_url is not None and (
-            type(self.source_url) is not str or not self.source_url.strip()
-        ):
+        if self.source_url is not None and _blank(self.source_url):
             raise ValueError("Notice source URL must be nonempty text or unknown.")
-        if (
-            type(self.document_hash) is not str
-            or len(self.document_hash) != 64
-            or any(c not in "0123456789abcdef" for c in self.document_hash)
-        ):
+
+        # One C-speed regex match replaces the length check plus a Python-level loop over 64 characters.
+        digest = self.document_hash
+        if type(digest) is not str or _SHA256.fullmatch(digest) is None:
             raise ValueError("Source bytes require a lowercase SHA-256 hash.")
-        object.__setattr__(self, "notice_type", ExchangeNoticeType(self.notice_type))
-        object.__setattr__(self, "retrieved_at", _instant(self.retrieved_at))
-        object.__setattr__(self, "amendments", tuple(self.amendments))
-        if not self.amendments:
+
+        # Normalise each field, and only write back when it actually changed. Every
+        # object.__setattr__ call costs something, and replace() re-enters here with
+        # values that are already normalised.
+        notice_type = ExchangeNoticeType(self.notice_type)  # Returns the same member fast if it already is one.
+        if notice_type is not self.notice_type:
+            object.__setattr__(self, "notice_type", notice_type)
+        retrieved_at = _instant(self.retrieved_at)
+        if retrieved_at is not self.retrieved_at:
+            object.__setattr__(self, "retrieved_at", retrieved_at)
+        amendments = self.amendments
+        if type(amendments) is not tuple:
+            amendments = tuple(amendments)
+            object.__setattr__(self, "amendments", amendments)
+        if not amendments:
             raise ValueError("A notice needs at least one supported amendment.")
-        for record in self.amendments:
-            validate_amendment(record, self.notice_type, self.exchange_id)
-            if record.recorded_at != self.retrieved_at:
+
+        # Uses the local, already-normalised values rather than re-reading self.* each pass.
+        for record in amendments:
+            validate_amendment(record, notice_type, self.exchange_id)
+            if record.recorded_at != retrieved_at:
                 raise ValueError("Notice ingestion time must equal retrieval time.")
-        if (self.reviewed_by is None) != (self.reviewed_at is None):
-            raise ValueError("Review requires both a reviewer and timestamp.")
-        if self.reviewed_by is not None:
-            if type(self.reviewed_by) is not str or not self.reviewed_by.strip():
-                raise ValueError("Reviewer identity must be nonempty.")
-            object.__setattr__(self, "reviewed_at", _instant(self.reviewed_at))
-            if self.reviewed_at < self.retrieved_at:
-                raise ValueError("Review cannot precede retrieval.")
+
+        # The reviewer is returned unchanged, so only the normalised timestamp needs writing back.
+        _, reviewed_at = _checked_review(self.reviewed_by, self.reviewed_at, retrieved_at)
+        if reviewed_at is not self.reviewed_at:
+            object.__setattr__(self, "reviewed_at", reviewed_at)
 
     def review(self, reviewer, *, reviewed_at):
-        return replace(self, reviewed_by=reviewer, reviewed_at=reviewed_at)
+        # Only the review fields change, and the amendments were fully validated when
+        # this immutable notice was built. So validate just the new review and copy
+        # the rest, instead of replace(), which re-runs __post_init__ and re-validates
+        # every amendment.
+        reviewer, reviewed_at = _checked_review(reviewer, reviewed_at, self.retrieved_at)
+        new = object.__new__(type(self))
+        for name in _UNCHANGED_BY_REVIEW:
+            object.__setattr__(new, name, getattr(self, name))
+        object.__setattr__(new, "reviewed_by", reviewer)
+        object.__setattr__(new, "reviewed_at", reviewed_at)
+        return new
 
     def apply(self, ledger):
         if self.reviewed_by is None:
             raise ValueError("Notice requires explicit review before ledger ingestion.")
         if not isinstance(ledger, ReferenceLedger):
             raise TypeError("Expected ReferenceLedger.")
+        # Everything shared by every record's audit is read once, outside the loop.
+        notice_id = self.notice_id
+        exchange_id = self.exchange_id
+        notice_type = self.notice_type.value
+        document_hash = self.document_hash
+        notice_url = self.source_url
+        retrieved_at = self.retrieved_at
+        reviewed_by = self.reviewed_by
+        reviewed_at = self.reviewed_at
         records = tuple(
             replace(
                 record,
-                recorded_at=self.reviewed_at,
+                recorded_at=reviewed_at,  # Ledger ingestion time is the review time.
                 notice_audit=NoticeAudit(
-                    notice_id=self.notice_id,
-                    exchange_id=self.exchange_id,
-                    notice_type=self.notice_type.value,
-                    source_document_hash=self.document_hash,
-                    notice_source_url=self.source_url,
-                    record_source_url=record.source.url,
-                    retrieved_at=self.retrieved_at,
-                    reviewed_by=self.reviewed_by,
-                    reviewed_at=self.reviewed_at,
+                    notice_id=notice_id,
+                    exchange_id=exchange_id,
+                    notice_type=notice_type,
+                    source_document_hash=document_hash,
+                    notice_source_url=notice_url,
+                    record_source_url=record.source.url,  # The only per-record audit field.
+                    retrieved_at=retrieved_at,
+                    reviewed_by=reviewed_by,
+                    reviewed_at=reviewed_at,
                 ),
             )
             for record in self.amendments
         )
         return ledger.append(*records)
+
+
+# Every field except the two that review() sets. Derived from the dataclass so it
+# can't drift if fields are added later.
+_UNCHANGED_BY_REVIEW = tuple(
+    f.name for f in fields(ExchangeNotice) if f.name not in ("reviewed_by", "reviewed_at")
+)
+
+_ENVELOPE_KEYS = frozenset(
+    (
+        "schema_version",
+        "notice_id",
+        "exchange_id",
+        "notice_type",
+        "source_url",
+        "records",
+    )
+)  # Built once instead of on every parse.
+_MAX_RECORDS = 10_000
+
+
+def _unique(pairs):
+    # dict(pairs) runs in C. If any key repeated, the dict is shorter than the
+    # pair list, so one length comparison replaces a Python-level loop per object.
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate notice JSON key.")
+    return result
+
+
+def _reject(value):
+    # Called by the decoder for the literals NaN, Infinity and -Infinity.
+    raise ValueError("Nonfinite notice numeric data is forbidden.")
+
+
+def _finite_float(text):
+    # parse_constant never sees numbers like 1e999, which float() turns into inf,
+    # so finite-ness has to be checked on the float path too. Only float tokens pay for this.
+    value = float(text)
+    if not isfinite(value):
+        raise ValueError("Nonfinite notice numeric data is forbidden.")
+    return value
+
+
+# Built once. json.loads with custom hooks would construct a new decoder (and
+# scanner) on every call.
+_DECODER = json.JSONDecoder(
+    object_pairs_hook=_unique,
+    parse_constant=_reject,
+    parse_float=_finite_float,
+)
 
 
 class ExchangeNoticeAdapter:
@@ -236,49 +363,32 @@ class ExchangeNoticeAdapter:
         if type(source_bytes) is not bytes or len(source_bytes) > max_bytes:
             raise ValueError("Notice input must be bounded source bytes.")
 
-        def unique(pairs):
-            result = {}
-            for key, value in pairs:
-                if key in result:
-                    raise ValueError("Duplicate notice JSON key.")
-                result[key] = value
-            return result
-
-        def reject(value):
-            raise ValueError("Nonfinite notice numeric data is forbidden.")
+        # Cheap argument check first, so a bad timestamp fails before up to
+        # max_bytes of JSON is parsed.
+        retrieved = _instant(retrieved_at)
 
         try:
-            data = json.loads(
-                source_bytes.decode("utf-8"),
-                object_pairs_hook=unique,
-                parse_constant=reject,
-            )
+            # Explicit UTF-8 decode (not json.loads on bytes) so UTF-16/32 input is rejected.
+            data = _DECODER.decode(source_bytes.decode("utf-8"))
         except (UnicodeDecodeError, RecursionError) as exc:
             raise ValueError(
                 "Notice must contain bounded UTF-8 structured JSON."
             ) from exc
-        expected = {
-            "schema_version",
-            "notice_id",
-            "exchange_id",
-            "notice_type",
-            "source_url",
-            "records",
-        }
+
+        # keys() views compare directly with a set, so no temporary set(data) is built.
         if (
             not isinstance(data, dict)
-            or set(data) != expected
+            or data.keys() != _ENVELOPE_KEYS
             or data["schema_version"] != "1.0"
         ):
             raise ValueError("Unsupported structured notice envelope.")
-        if (
-            not isinstance(data["records"], list)
-            or not data["records"]
-            or len(data["records"]) > 10_000
-        ):
+
+        rows = data["records"]  # Bound once; used several times below.
+        if not isinstance(rows, list) or not rows or len(rows) > _MAX_RECORDS:
             raise ValueError("Notice amendment count exceeds bounds.")
-        retrieved = _instant(retrieved_at)
-        for row in data["records"]:
+
+        recorded_at = retrieved.isoformat()  # Same string for every row, so computed once, not per row.
+        for row in rows:
             if not isinstance(row, dict):
                 raise TypeError("Notice amendments must be structured records.")
             if row.get("notice_audit") is not None:
@@ -289,9 +399,14 @@ class ExchangeNoticeAdapter:
                 raise ValueError(
                     "Notice import accepts unverified records; source verification is a separate reviewed workflow."
                 )
-            row["recorded_at"] = retrieved.isoformat()
+            row["recorded_at"] = recorded_at
+
+        # Compact separators shrink the re-serialised text, which also keeps it further
+        # from the max_bytes limit that load_reference_records enforces on it.
         records = load_reference_records(
-            json.dumps({"schema_version": "1.0", "records": data["records"]}),
+            json.dumps(
+                {"schema_version": "1.0", "records": rows}, separators=(",", ":")
+            ),
             max_bytes=max_bytes,
         )
         return ExchangeNotice(
@@ -299,7 +414,7 @@ class ExchangeNoticeAdapter:
             data["exchange_id"],
             ExchangeNoticeType(data["notice_type"]),
             data["source_url"],
-            sha256(source_bytes).hexdigest(),
+            sha256(source_bytes).hexdigest(),  # Hash of the original bytes, not the re-serialised text.
             retrieved,
             records,
         )

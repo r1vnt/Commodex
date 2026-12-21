@@ -47,7 +47,11 @@ def trade(instrument, direction="buy"):
 
 
 def test_product_contract_and_execution(product):
+    from commodex.instruments.spot import SpotProductProtocol, SpotPricingProtocol
+
     a = contract(product)
+    assert isinstance(product, SpotProductProtocol)
+    assert isinstance(a.pricing_terms, SpotPricingProtocol)
     b = contract(product, "78", "200")
     assert isinstance(a, InstrumentProtocol)
     assert isinstance(a, SpotInstrumentProtocol)

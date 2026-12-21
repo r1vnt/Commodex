@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import lru_cache
 from importlib.resources import files
 from threading import RLock
-from typing import Any
+from typing import Any, Callable
 
 from ..enums import CalendarStatus, TenorType, VerificationStatus
 from ..exceptions import (
@@ -36,6 +37,23 @@ from .listing_rules import (
     SeasonalCycleRule,
     SerialListingRule,
     SuspensionRule,
+)
+
+_PACKAGED_CYCLE_FILES = (
+    "cme/agriculture.json",
+    "cme/energy.json",
+    "cme/metals.json",
+    "ice/energy.json",
+    "ice/softs.json",
+    "ice/environmental.json",
+    "lme/prompt_rules.json",
+    "energy/cycles.json",
+    "metals/cycles.json",
+    "agriculture/cycles.json",
+    "industrial/cycles.json",
+    "environmental/cycles.json",
+    "electricity/cycles.json",
+    "freight/cycles.json",
 )
 
 
@@ -68,7 +86,7 @@ class ContractCycle:
     lme_weekly_months: int = 6
     season_definitions: tuple[SeasonDefinition, ...] = ()
     status: CalendarStatus = CalendarStatus.CONFIRMED
-    _month_mask: int = field(init=False, repr=False, compare=False)
+    _month_mask: int = field(init=False, repr=False, compare=False, hash=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "cycle_id", _str_req(self.cycle_id, "cycle_id"))
@@ -76,8 +94,10 @@ class ContractCycle:
         object.__setattr__(
             self, "exchange_id", _str_req(self.exchange_id, "exchange_id")
         )
+
         if self.venue_id is not None:
             object.__setattr__(self, "venue_id", _str_req(self.venue_id, "venue_id"))
+
         tt = self.tenor_type
         if isinstance(tt, (TenorType, TenorClassification)):
             pass
@@ -90,19 +110,36 @@ class ContractCycle:
             raise InvalidCycleError(
                 "tenor_type must be TenorType or TenorClassification."
             )
+
         object.__setattr__(self, "tenor_type", tt)
         object.__setattr__(self, "cycle_type", CycleType.from_wire(self.cycle_type))
-        months = frozenset(self.eligible_months)
+
+        # Avoid copying if eligible_months / rules are already the target immutable types.
+        months = (
+            self.eligible_months
+            if type(self.eligible_months) is frozenset
+            else frozenset(self.eligible_months)
+        )
         if any(type(m) is not int or not 1 <= m <= 12 for m in months):
             raise InvalidCycleError(
                 "eligible_months must only contain integers in 1..12."
             )
         object.__setattr__(self, "eligible_months", months)
-        rules = tuple(self.listing_rules)
+
+        rules = (
+            self.listing_rules
+            if type(self.listing_rules) is tuple
+            else tuple(self.listing_rules)
+        )
         if any(not isinstance(r, ListingRule) for r in rules):
             raise InvalidCycleError("listing_rules must contain ListingRule instances.")
         object.__setattr__(self, "listing_rules", rules)
-        excl = tuple(self.exclusion_rules)
+
+        excl = (
+            self.exclusion_rules
+            if type(self.exclusion_rules) is tuple
+            else tuple(self.exclusion_rules)
+        )
         if any(
             not isinstance(r, (ExclusionRule, SuspensionRule, DelistingRule))
             for r in excl
@@ -111,6 +148,7 @@ class ContractCycle:
                 "exclusion_rules must contain ExclusionRule/SuspensionRule/DelistingRule instances."
             )
         object.__setattr__(self, "exclusion_rules", excl)
+
         object.__setattr__(
             self, "calendar_id", _str_req(self.calendar_id, "calendar_id")
         )
@@ -135,7 +173,7 @@ class ContractCycle:
         ):
             raise InvalidCycleError("maximum_prompt_months must be a positive int.")
 
-        # Validate absence of conflicting explicit exclusion on explicitly required months
+        # Validate absence of conflicting explicit exclusion on explicitly required months.
         excluded_all_months: set[int] = set()
         for ex in excl:
             if (
@@ -145,15 +183,18 @@ class ContractCycle:
             ):
                 excluded_all_months.update(ex.excluded_months)
         effective_mask_months = months - excluded_all_months
-        for lr in rules:
-            if (
-                isinstance(lr, EligibleMonthRule)
-                and lr.months
-                and not (lr.months & effective_mask_months)
-            ) and months:
-                raise ConflictingListingRuleError(
-                    "ExclusionRule eliminates all months required by EligibleMonthRule."
-                )
+        if months:
+            for lr in rules:
+                if (
+                    isinstance(lr, EligibleMonthRule)
+                    and lr.months
+                    and not (lr.months & effective_mask_months)
+                ):
+                    raise ConflictingListingRuleError(
+                        "ExclusionRule eliminates all months required by EligibleMonthRule."
+                    )
+
+        # Pack eligible months into a 12-bit integer mask for O(1) bit-test lookups.
         mask = 0
         for m in effective_mask_months:
             mask |= 1 << (m - 1)
@@ -195,11 +236,32 @@ class ContractListing:
         )
         if type(self.is_projected) is not bool:
             raise InvalidCycleError("is_projected must be bool.")
-        for attr in ("first_listing_at", "first_trade_at", "last_trade_at", "as_of"):
-            val = getattr(self, attr)
-            if val is not None and not isinstance(val, UTCTimestamp):
-                object.__setattr__(self, attr, UTCTimestamp(val))
-        provs = tuple(self.provenance)
+
+        # Direct attribute coercion avoids dynamic getattr() loop overhead.
+        if self.first_listing_at is not None and not isinstance(
+            self.first_listing_at, UTCTimestamp
+        ):
+            object.__setattr__(
+                self, "first_listing_at", UTCTimestamp(self.first_listing_at)
+            )
+        if self.first_trade_at is not None and not isinstance(
+            self.first_trade_at, UTCTimestamp
+        ):
+            object.__setattr__(
+                self, "first_trade_at", UTCTimestamp(self.first_trade_at)
+            )
+        if self.last_trade_at is not None and not isinstance(
+            self.last_trade_at, UTCTimestamp
+        ):
+            object.__setattr__(self, "last_trade_at", UTCTimestamp(self.last_trade_at))
+        if self.as_of is not None and not isinstance(self.as_of, UTCTimestamp):
+            object.__setattr__(self, "as_of", UTCTimestamp(self.as_of))
+
+        provs = (
+            self.provenance
+            if type(self.provenance) is tuple
+            else tuple(self.provenance)
+        )
         if any(not isinstance(p, CalendarProvenance) for p in provs):
             raise InvalidCycleError(
                 "ContractListing.provenance must contain CalendarProvenance items."
@@ -207,87 +269,133 @@ class ContractListing:
         object.__setattr__(self, "provenance", provs)
 
 
+# O(1) dispatch builders for deserialising reference-data listing rules.
+def _build_rolling(p: dict[str, Any], rid: Any) -> ListingRule:
+    return RollingHorizonRule(
+        horizon_type=ListingHorizonType.from_wire(
+            p.get("horizon_type", "eligible_contracts")
+        ),
+        count=p.get("count"),
+        years=p.get("years"),
+        months=p.get("months"),
+        days=p.get("days"),
+        rule_id=rid,
+    )
+
+
+def _build_consecutive_month(p: dict[str, Any], rid: Any) -> ListingRule:
+    return ConsecutiveMonthRule(
+        count=int(p["count"]),
+        include_current=bool(p.get("include_current", True)),
+        rule_id=rid,
+    )
+
+
+def _build_consecutive_day(p: dict[str, Any], rid: Any) -> ListingRule:
+    return ConsecutiveDayRule(
+        count=int(p["count"]),
+        business_days_only=bool(p.get("business_days_only", True)),
+        rule_id=rid,
+    )
+
+
+def _build_consecutive_week(p: dict[str, Any], rid: Any) -> ListingRule:
+    return ConsecutiveWeekRule(count=int(p["count"]), rule_id=rid)
+
+
+def _build_serial(p: dict[str, Any], rid: Any) -> ListingRule:
+    return SerialListingRule(
+        count=int(p["count"]),
+        include_current=bool(p.get("include_current", True)),
+        rule_id=rid,
+    )
+
+
+def _build_deferred(p: dict[str, Any], rid: Any) -> ListingRule:
+    return DeferredListingRule(
+        months=frozenset(p["months"]),
+        horizon_years=p.get("horizon_years"),
+        count=p.get("count"),
+        after_month_offset=int(p.get("after_month_offset", 0)),
+        rule_id=rid,
+    )
+
+
+def _build_quarterly(p: dict[str, Any], rid: Any) -> ListingRule:
+    return QuarterlyCycleRule(
+        months=frozenset(p.get("months", (3, 6, 9, 12))),
+        years=p.get("years"),
+        count=p.get("count"),
+        rule_id=rid,
+    )
+
+
+def _build_annual(p: dict[str, Any], rid: Any) -> ListingRule:
+    return AnnualCycleRule(
+        months=frozenset(p.get("months", (12,))),
+        years=p.get("years"),
+        count=p.get("count"),
+        rule_id=rid,
+    )
+
+
+def _build_seasonal(p: dict[str, Any], rid: Any) -> ListingRule:
+    return SeasonalCycleRule(
+        seasons=tuple(p.get("seasons", ("SUMMER", "WINTER"))),
+        count=p.get("count"),
+        years=p.get("years"),
+        rule_id=rid,
+    )
+
+
+def _build_hybrid(p: dict[str, Any], rid: Any) -> ListingRule:
+    return HybridListingRule(
+        rules=tuple(_rule_from_dict(r) for r in p["rules"]), rule_id=rid
+    )
+
+
+def _build_eligible_months(p: dict[str, Any], rid: Any) -> ListingRule:
+    return EligibleMonthRule(
+        months=frozenset(p["months"]), count=p.get("count"), rule_id=rid
+    )
+
+
+def _build_maximum_maturity(p: dict[str, Any], rid: Any) -> ListingRule:
+    return MaximumMaturityRule(
+        max_months=p.get("max_months"),
+        max_days=p.get("max_days"),
+        terminal_date=date.fromisoformat(p["terminal_date"])
+        if p.get("terminal_date")
+        else None,
+        rule_id=rid,
+    )
+
+
+_RULE_BUILDERS: dict[str, Callable[[dict[str, Any], Any], ListingRule]] = {
+    "rolling_eligible_contracts": _build_rolling,
+    "rolling_horizon": _build_rolling,
+    "consecutive_month": _build_consecutive_month,
+    "consecutive_day": _build_consecutive_day,
+    "consecutive_week": _build_consecutive_week,
+    "serial": _build_serial,
+    "deferred": _build_deferred,
+    "quarterly": _build_quarterly,
+    "annual": _build_annual,
+    "seasonal": _build_seasonal,
+    "hybrid": _build_hybrid,
+    "eligible_months": _build_eligible_months,
+    "maximum_maturity": _build_maximum_maturity,
+}
+
+
 def _rule_from_dict(payload: dict[str, Any]) -> ListingRule:
     rtype = str(payload.get("type", "")).strip().lower()
-    rid = payload.get("rule_id")
-    if rtype in {"rolling_eligible_contracts", "rolling_horizon"}:
-        return RollingHorizonRule(
-            horizon_type=ListingHorizonType.from_wire(
-                payload.get("horizon_type", "eligible_contracts")
-            ),
-            count=payload.get("count"),
-            years=payload.get("years"),
-            months=payload.get("months"),
-            days=payload.get("days"),
-            rule_id=rid,
+    builder = _RULE_BUILDERS.get(rtype)
+    if builder is None:
+        raise InvalidCycleError(
+            f"Unsupported reference-data listing rule type {rtype!r}."
         )
-    if rtype == "consecutive_month":
-        return ConsecutiveMonthRule(
-            count=int(payload["count"]),
-            include_current=bool(payload.get("include_current", True)),
-            rule_id=rid,
-        )
-    if rtype == "consecutive_day":
-        return ConsecutiveDayRule(
-            count=int(payload["count"]),
-            business_days_only=bool(payload.get("business_days_only", True)),
-            rule_id=rid,
-        )
-    if rtype == "consecutive_week":
-        return ConsecutiveWeekRule(count=int(payload["count"]), rule_id=rid)
-    if rtype == "serial":
-        return SerialListingRule(
-            count=int(payload["count"]),
-            include_current=bool(payload.get("include_current", True)),
-            rule_id=rid,
-        )
-    if rtype == "deferred":
-        return DeferredListingRule(
-            months=frozenset(payload["months"]),
-            horizon_years=payload.get("horizon_years"),
-            count=payload.get("count"),
-            after_month_offset=int(payload.get("after_month_offset", 0)),
-            rule_id=rid,
-        )
-    if rtype == "quarterly":
-        return QuarterlyCycleRule(
-            months=frozenset(payload.get("months", (3, 6, 9, 12))),
-            years=payload.get("years"),
-            count=payload.get("count"),
-            rule_id=rid,
-        )
-    if rtype == "annual":
-        return AnnualCycleRule(
-            months=frozenset(payload.get("months", (12,))),
-            years=payload.get("years"),
-            count=payload.get("count"),
-            rule_id=rid,
-        )
-    if rtype == "seasonal":
-        return SeasonalCycleRule(
-            seasons=tuple(payload.get("seasons", ("SUMMER", "WINTER"))),
-            count=payload.get("count"),
-            years=payload.get("years"),
-            rule_id=rid,
-        )
-    if rtype == "hybrid":
-        return HybridListingRule(
-            rules=tuple(_rule_from_dict(r) for r in payload["rules"]), rule_id=rid
-        )
-    if rtype == "eligible_months":
-        return EligibleMonthRule(
-            months=frozenset(payload["months"]), count=payload.get("count"), rule_id=rid
-        )
-    if rtype == "maximum_maturity":
-        return MaximumMaturityRule(
-            max_months=payload.get("max_months"),
-            max_days=payload.get("max_days"),
-            terminal_date=date.fromisoformat(payload["terminal_date"])
-            if payload.get("terminal_date")
-            else None,
-            rule_id=rid,
-        )
-    raise InvalidCycleError(f"Unsupported reference-data listing rule type {rtype!r}.")
+    return builder(payload, payload.get("rule_id"))
 
 
 def cycle_from_dict(payload: dict[str, Any]) -> ContractCycle:
@@ -348,80 +456,104 @@ def cycle_from_dict(payload: dict[str, Any]) -> ContractCycle:
     )
 
 
+@lru_cache(maxsize=1)
+def _load_packaged_cycles() -> tuple[tuple[ContractCycle, tuple[str, ...]], ...]:
+    """Parse packaged JSON cycle files once per process and cache immutable specs."""
+    base = files("commodex.core.calendar").joinpath(
+        "reference_data", "contract_cycles"
+    )
+    loaded: list[tuple[ContractCycle, tuple[str, ...]]] = []
+    for rel in _PACKAGED_CYCLE_FILES:
+        node = base.joinpath(*rel.split("/"))
+        try:
+            raw = node.read_text(encoding="utf-8")
+        except (FileNotFoundError, OSError):
+            continue
+        data = json.loads(raw)
+        for item in data.get("cycles", ()):
+            c = cycle_from_dict(item)
+            codes = tuple(str(code).upper() for code in item.get("product_codes", ()))
+            loaded.append((c, codes))
+    return tuple(loaded)
+
+
 class ContractCycleRegistry:
     """Thread-safe explicit registry storing versioned commodity ContractCycle specs."""
 
     def __init__(self, *, load_defaults: bool = False) -> None:
         self._lock = RLock()
-        self._cycles: list[ContractCycle] = []
+        # Primary O(1) store preserving insertion order by (cycle_id, version).
+        self._by_key: dict[tuple[str, str], ContractCycle] = {}
+        # Secondary indices for O(1) candidate lookup by upper-cased cycle_id or product_id.
+        self._by_cycle_id: dict[str, dict[str, ContractCycle]] = {}
+        self._by_product: dict[str, dict[tuple[str, str], ContractCycle]] = {}
         self._aliases: dict[tuple[str, str], str] = {}
+        # Lazily populated tuple cache for list_cycles().
+        self._cycles_tuple_cache: tuple[ContractCycle, ...] | None = None
+
         if load_defaults:
             self._load_packaged_reference_data()
 
     def _load_packaged_reference_data(self) -> None:
-        base = files("commodex.core.calendar").joinpath(
-            "reference_data", "contract_cycles"
-        )
-        for rel in (
-            "cme/agriculture.json",
-            "cme/energy.json",
-            "cme/metals.json",
-            "ice/energy.json",
-            "ice/softs.json",
-            "ice/environmental.json",
-            "lme/prompt_rules.json",
-            "energy/cycles.json",
-            "metals/cycles.json",
-            "agriculture/cycles.json",
-            "industrial/cycles.json",
-            "environmental/cycles.json",
-            "electricity/cycles.json",
-            "freight/cycles.json",
-        ):
-            parts = rel.split("/")
-            node = base.joinpath(*parts)
-            try:
-                raw = node.read_text(encoding="utf-8")
-            except (FileNotFoundError, OSError):
-                continue
-            data = json.loads(raw)
-            for item in data.get("cycles", ()):
-                c = cycle_from_dict(item)
-                self.register_contract_cycle(c, overwrite=True)
-                for code in item.get("product_codes", ()):
-                    self._aliases[(c.exchange_id.upper(), str(code).upper())] = (
-                        c.cycle_id
-                    )
-                    if "." in c.exchange_id:
-                        self._aliases[
-                            (c.exchange_id.split(".")[-1].upper(), str(code).upper())
-                        ] = c.cycle_id
+        for c, codes in _load_packaged_cycles():
+            self.register_contract_cycle(c, overwrite=True)
+            ex_u = c.exchange_id.upper()
+            ex_short = ex_u.rsplit(".", 1)[-1] if "." in ex_u else None
+            for code_u in codes:
+                self._aliases[(ex_u, code_u)] = c.cycle_id
+                if ex_short is not None:
+                    self._aliases[(ex_short, code_u)] = c.cycle_id
 
     def register_contract_cycle(
         self, cycle: ContractCycle, *, overwrite: bool = False
     ) -> ContractCycle:
         if not isinstance(cycle, ContractCycle):
             raise InvalidCycleError("Expected a ContractCycle instance.")
+        key = (cycle.cycle_id, cycle.version)
+        cid_u = cycle.cycle_id.upper()
+        prod_u = cycle.product_id.upper()
+        ex_u = cycle.exchange_id.upper()
+        ex_short = ex_u.rsplit(".", 1)[-1] if "." in ex_u else None
+
         with self._lock:
-            key = (cycle.cycle_id, cycle.version)
-            if not overwrite and any(
-                (c.cycle_id, c.version) == key for c in self._cycles
-            ):
-                raise InvalidCycleError(f"Duplicate cycle registration {key}.")
-            self._cycles = [c for c in self._cycles if (c.cycle_id, c.version) != key]
-            self._cycles.append(cycle)
-            self._aliases[(cycle.exchange_id.upper(), cycle.product_id.upper())] = (
-                cycle.cycle_id
-            )
-            if "." in cycle.exchange_id:
-                self._aliases[
-                    (cycle.exchange_id.split(".")[-1].upper(), cycle.product_id.upper())
-                ] = cycle.cycle_id
+            existing = self._by_key.get(key)
+            if existing is not None:
+                if not overwrite:
+                    raise InvalidCycleError(f"Duplicate cycle registration {key}.")
+                # Clean up stale product index entry if product_id changed on overwrite.
+                old_prod_u = existing.product_id.upper()
+                if old_prod_u != prod_u:
+                    old_bucket = self._by_product.get(old_prod_u)
+                    if old_bucket is not None:
+                        old_bucket.pop(key, None)
+                # Re-insert to preserve original "remove then append" ordering semantics.
+                del self._by_key[key]
+
+            self._by_key[key] = cycle
+            self._cycles_tuple_cache = None
+
+            cid_bucket = self._by_cycle_id.get(cid_u)
+            if cid_bucket is None:
+                self._by_cycle_id[cid_u] = {cycle.version: cycle}
+            else:
+                cid_bucket[cycle.version] = cycle
+
+            prod_bucket = self._by_product.get(prod_u)
+            if prod_bucket is None:
+                self._by_product[prod_u] = {key: cycle}
+            else:
+                prod_bucket[key] = cycle
+
+            self._aliases[(ex_u, prod_u)] = cycle.cycle_id
+            if ex_short is not None:
+                self._aliases[(ex_short, prod_u)] = cycle.cycle_id
             return cycle
 
     def list_cycles(self) -> tuple[ContractCycle, ...]:
         with self._lock:
-            return tuple(self._cycles)
+            if self._cycles_tuple_cache is None:
+                self._cycles_tuple_cache = tuple(self._by_key.values())
+            return self._cycles_tuple_cache
 
     def get_contract_cycle(
         self,
@@ -438,92 +570,93 @@ class ContractCycleRegistry:
             if as_of is None
             else (as_of if isinstance(as_of, UTCTimestamp) else UTCTimestamp(as_of))
         )
+
         with self._lock:
-            target_id = cycle_id
-            if target_id is None and product is not None:
+            candidates: list[ContractCycle]
+            if cycle_id is None and product is not None:
                 prod_u = product.strip().upper()
-                if exchange is not None:
-                    ex_u = exchange.strip().upper()
-                    target_id = self._aliases.get((ex_u, prod_u)) or self._aliases.get(
-                        (f"EXCHANGE.{ex_u}", prod_u)
+                ex_u = exchange.strip().upper() if exchange is not None else None
+                ex_prefixed = f"EXCHANGE.{ex_u}" if ex_u is not None else None
+
+                target_id: str | None = None
+                if ex_u is not None:
+                    target_id = (
+                        self._aliases.get((ex_u, prod_u))
+                        or self._aliases.get((ex_prefixed, prod_u))  # type: ignore[arg-type]
+                        or self._aliases.get((ex_u, f"{ex_u}.{prod_u}"))
                     )
-                    if target_id is None:
-                        target_id = self._aliases.get((ex_u, f"{ex_u}.{prod_u}"))
-                matches = [
-                    c
-                    for c in self._cycles
-                    if (
-                        (
-                            target_id is not None
-                            and c.cycle_id.upper() == target_id.upper()
+
+                # Gather candidates from indexed buckets instead of scanning all cycles.
+                seen: dict[tuple[str, str], ContractCycle] = {}
+                if target_id is not None:
+                    for c in self._by_cycle_id.get(target_id.upper(), {}).values():
+                        seen[(c.cycle_id, c.version)] = c
+                for c in self._by_product.get(prod_u, {}).values():
+                    seen[(c.cycle_id, c.version)] = c
+                if ex_u is not None:
+                    for c in self._by_product.get(f"{ex_u}.{prod_u}", {}).values():
+                        seen[(c.cycle_id, c.version)] = c
+
+                if ex_u is not None:
+                    candidates = [
+                        c
+                        for c in seen.values()
+                        if (
+                            (ce := c.exchange_id.upper()) == ex_u
+                            or ce == ex_prefixed
+                            or ce.rsplit(".", 1)[-1] == ex_u
                         )
-                        or (
-                            c.product_id.upper() == prod_u
-                            or (
-                                exchange is not None
-                                and c.product_id.upper()
-                                == f"{exchange.strip().upper()}.{prod_u}"
-                            )
-                        )
-                    )
-                    and (
-                        exchange is None
-                        or c.exchange_id.upper() == exchange.strip().upper()
-                        or c.exchange_id.upper()
-                        == f"EXCHANGE.{exchange.strip().upper()}"
-                        or c.exchange_id.split(".")[-1].upper()
-                        == exchange.strip().upper()
-                    )
-                ]
-            elif target_id is not None:
-                matches = [
-                    c
-                    for c in self._cycles
-                    if c.cycle_id.upper() == target_id.strip().upper()
-                ]
+                    ]
+                else:
+                    candidates = list(seen.values())
+            elif cycle_id is not None:
+                candidates = list(
+                    self._by_cycle_id.get(cycle_id.strip().upper(), {}).values()
+                )
             else:
                 raise UnknownCycleError(
                     "Supply cycle_id or (exchange, product) selector."
                 )
 
-            if version is not None:
-                matches = [c for c in matches if c.version == version]
-            if effective_date is not None:
-                matches = [
-                    c
-                    for c in matches
-                    if c.effective_from <= effective_date
-                    and (c.effective_to is None or effective_date < c.effective_to)
-                ]
-            if cutoff is not None:
-                matches = [
-                    c
-                    for c in matches
-                    if (
-                        c.provenance.published_at is None
-                        or c.provenance.published_at <= cutoff
-                    )
-                    and c.status != CalendarStatus.WITHDRAWN
-                ]
-            else:
-                matches = [c for c in matches if c.status != CalendarStatus.WITHDRAWN]
+        # Single-pass filtering outside the lock (ContractCycle instances are immutable).
+        matches: list[ContractCycle] = []
+        for c in candidates:
+            if c.status == CalendarStatus.WITHDRAWN:
+                continue
+            if version is not None and c.version != version:
+                continue
+            if effective_date is not None and not (
+                c.effective_from <= effective_date
+                and (c.effective_to is None or effective_date < c.effective_to)
+            ):
+                continue
+            if (
+                cutoff is not None
+                and c.provenance.published_at is not None
+                and c.provenance.published_at > cutoff
+            ):
+                continue
+            matches.append(c)
 
-            if not matches:
-                raise UnknownCycleError(
-                    f"No ContractCycle found for cycle_id={cycle_id!r}, exchange={exchange!r}, product={product!r}, as_of={as_of!r}."
-                )
-            matches.sort(
-                key=lambda c: (
-                    c.effective_from,
-                    c.provenance.published_at.value
-                    if c.provenance.published_at
-                    else datetime.min.replace(
-                        tzinfo=cutoff.value.tzinfo if cutoff else None
-                    ),
-                    c.version,
-                )
+        if not matches:
+            raise UnknownCycleError(
+                f"No ContractCycle found for cycle_id={cycle_id!r}, exchange={exchange!r}, product={product!r}, as_of={as_of!r}."
             )
-            return matches[-1]
+        # Fast path: skip sort-key allocation when only one version matches.
+        if len(matches) == 1:
+            return matches[0]
+
+        min_dt = datetime.min.replace(tzinfo=cutoff.value.tzinfo if cutoff else None)
+        return max(
+            matches,
+            key=lambda c: (
+                c.effective_from,
+                c.provenance.published_at.value
+                if c.provenance.published_at
+                else min_dt,
+                c.version,
+            ),
+        )
 
 
 _DEFAULT_REGISTRY: ContractCycleRegistry | None = None
@@ -531,19 +664,18 @@ _DEFAULT_REGISTRY_LOCK = RLock()
 
 
 def default_cycle_registry() -> ContractCycleRegistry:
+    """Return the process-wide default registry using double-checked locking."""
     global _DEFAULT_REGISTRY
+    reg = _DEFAULT_REGISTRY
+    if reg is not None:
+        return reg
     with _DEFAULT_REGISTRY_LOCK:
         if _DEFAULT_REGISTRY is None:
             _DEFAULT_REGISTRY = ContractCycleRegistry(load_defaults=True)
         return _DEFAULT_REGISTRY
 
 
-def register_contract_cycle(
-    cycle: ContractCycle,
-    *,
-    registry: ContractCycleRegistry | None = None,
-    overwrite: bool = False,
-) -> ContractCycle:
+def register_contract_cycle(cycle: ContractCycle, *, registry: ContractCycleRegistry | None = None, overwrite: bool = False,) -> ContractCycle:
     reg = default_cycle_registry() if registry is None else registry
     return reg.register_contract_cycle(cycle, overwrite=overwrite)
 

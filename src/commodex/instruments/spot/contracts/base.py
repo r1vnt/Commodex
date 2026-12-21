@@ -10,8 +10,12 @@ from ...cashflows.money import Money, _exact_decimal
 from ...lifecycle.termination import TerminationState
 from ...specifications.identifiers import _text
 from ..base import SpotInstrument, SpotTrade
+from ..generation import SpotGenerationMixin
 from ..enums import ExecutionMethod, MarketType, SettlementMethod, SpotContractType, TradeDirection
-from ..exceptions import MissingSpotInputError, SpotValidationError
+from ..exceptions import (
+    InvalidTransferReferenceError, IncompatibleCommodityGradeError, InvalidDeliveryWindowError,
+    MissingSpotInputError, SpotValidationError,
+)
 from ..references import InstrumentReference
 from .auction import AuctionResult
 from .bilateral import BilateralTerms
@@ -26,7 +30,7 @@ from .warehouse_receipt import WarehouseReceiptTransfer
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SpotContract:
+class SpotContract(SpotGenerationMixin):
     """Commercial details bound to one instrument. Operational performance stays external."""
 
     instrument: SpotInstrument
@@ -84,17 +88,17 @@ class SpotContract:
         method = instrument.settlement_terms.settlement_method
         if instrument.contract_type == SpotContractType.CERTIFICATE:
             if not isinstance(self.transfer, CertificateTransfer) or method != SettlementMethod.REGISTRY_TRANSFER:
-                raise SpotValidationError("Certificate contracts require registry transfer terms")
+                raise InvalidTransferReferenceError("Certificate contracts require registry transfer terms")
         elif instrument.contract_type == SpotContractType.WAREHOUSE_RECEIPT:
             if not isinstance(self.transfer, WarehouseReceiptTransfer) or method not in (
                 SettlementMethod.TITLE_TRANSFER, SettlementMethod.WAREHOUSE_TRANSFER,
             ):
-                raise SpotValidationError("Warehouse contracts require title or warehouse transfer terms")
+                raise InvalidTransferReferenceError("Warehouse contracts require title or warehouse transfer terms")
             location = instrument.delivery_terms.location_reference
             if location and location != self.transfer.warehouse:
-                raise SpotValidationError("Receipt warehouse differs from delivery point")
+                raise InvalidTransferReferenceError("Receipt warehouse differs from delivery point")
         elif self.transfer is not None:
-            raise SpotValidationError("Transfer and contract type conflict")
+            raise InvalidTransferReferenceError("Transfer and contract type conflict")
 
     def _validate_quantity(self):
         if self.elected_quantity is not None or self.elected_by is not None:
@@ -115,12 +119,12 @@ class SpotContract:
         terms = self.instrument.delivery_terms
         for item in self.physical.instalments:
             if item.grade.commodity_id not in (None, self.instrument.commodity.commodity_id):
-                raise SpotValidationError("Grade does not apply to the contracted commodity")
+                raise IncompatibleCommodityGradeError("Grade does not apply to the contracted commodity")
             if ((terms.delivery_start and item.delivery_date < terms.delivery_start)
                     or (terms.delivery_end and item.delivery_date > terms.delivery_end)):
-                raise SpotValidationError("Instalment outside the delivery window")
+                raise InvalidDeliveryWindowError("Instalment outside the delivery window")
             if terms.grade_reference and terms.grade_reference != item.grade:
-                raise SpotValidationError("Instalment conflicts with the contractual grade")
+                raise IncompatibleCommodityGradeError("Instalment conflicts with the contractual grade")
             if terms.location_reference and terms.location_reference != item.location:
                 raise SpotValidationError("Instalment conflicts with the contractual delivery point")
 

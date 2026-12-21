@@ -53,12 +53,10 @@ class SpotConventions:
         ref = self.calendar_reference
         if ref is None:
             return trade_date + timedelta(days=self.prompt_days)
-        if context.calendar_resolver is None:
-            raise MissingSpotInputError("A prompt calendar resolver is required")
         try:
-            calendar = context.calendar_resolver.resolve(
-                ref.calendar_id, version=ref.version, effective_date=trade_date, as_of=context.as_of,
-            )
+            calendar = context.resolve_calendar(ref, trade_date)
+        except (MissingSpotInputError, SpotValidationError):
+            raise
         except (LookupError, ValueError) as exc:
             raise SpotResolutionError("Cannot resolve prompt calendar") from exc
         if calendar is None:

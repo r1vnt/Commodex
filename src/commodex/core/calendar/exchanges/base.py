@@ -1,37 +1,64 @@
 """Product-specific calendar resolution; generic exchange fallback is forbidden."""
 
-from dataclasses import dataclass, field, replace
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from hashlib import sha256
 from types import MappingProxyType
 
 from .. import sessions as engine
-from ..enums import CalendarStatus
+from ..enums import CalendarStatus, VerificationStatus
+from ..types import CalendarProvenance
 from .registry import (
     MarketCalendarError,
     MissingMarketCalendarError,
+    UnknownTradingPermissionError,
     require_reference,
     select_record,
     snapshot,
 )
 from .types import civil, stamp
 
+# Reusable immutable defaults and lookup tables to avoid per-call allocations.
+_EMPTY_MAPPING = MappingProxyType({})
+_PROJECTED_STATUSES = frozenset(
+    {CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL}
+)
+_CONFIRMED_STATUSES = frozenset({CalendarStatus.CONFIRMED, CalendarStatus.REVISED})
+_VERIFIED_TIERS = frozenset(
+    {
+        VerificationStatus.INDEPENDENTLY_VERIFIED,
+        VerificationStatus.OFFICIAL_REFERENCE_VERIFIED,
+    }
+)
+_VERIFICATION_RANKING = {
+    VerificationStatus.UNVERIFIED: 0,
+    VerificationStatus.SYNTHETIC: 0,
+    VerificationStatus.INDEPENDENTLY_VERIFIED: 1,
+    VerificationStatus.OFFICIAL_REFERENCE_VERIFIED: 2,
+}
+
 
 def resolve_identity(state, value, field):
+    """Resolve an exchange/venue alias or short code to its canonical identifier."""
     if value is None:
         return None
-    matches = {
-        getattr(item, field)
-        for item in state.markets
-        if getattr(item, field) is not None
-        and (
-            value == getattr(item, field)
+    found = None
+    for item in state.markets:
+        ident = getattr(item, field)
+        if ident is None:
+            continue
+        if (
+            value == ident
             or value == item.name
             or value in item.aliases
-            or value == getattr(item, field).split(".")[-1]
-        )
-    }
-    if len(matches) > 1:
-        raise MarketCalendarError("Ambiguous market/venue identity.")
-    return next(iter(matches)) if matches else value
+            or value == ident.rsplit(".", 1)[-1]
+        ):
+            # Fail fast as soon as a second distinct canonical identity matches.
+            if found is not None and ident != found:
+                raise MarketCalendarError("Ambiguous market/venue identity.")
+            found = ident
+    return found if found is not None else value
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +70,7 @@ class ResolvedProductCalendar:
     as_of: object
     trace: tuple
     applied_overrides: tuple[str, ...]
-    permission_overrides: object = field(default_factory=lambda: MappingProxyType({}))
+    permission_overrides: object = _EMPTY_MAPPING
 
 
 def _visible_notice(item, cutoff, strict):
@@ -71,47 +98,59 @@ def resolve_product_calendar(
     civil(day)
     if type(strict) is not bool:
         raise TypeError("strict must be a bool.")
-    exchange, venue = (
-        resolve_identity(state, exchange, "exchange_id"),
-        resolve_identity(state, venue, "venue_id"),
-    )
-    rows = tuple(
-        item
-        for item in state.products
+
+    exchange = resolve_identity(state, exchange, "exchange_id")
+    venue = resolve_identity(state, venue, "venue_id")
+
+    # Pass 1: find all product_ids that ever match the requested product or native_code.
+    products = state.products
+    identifiers = {
+        item.product_id
+        for item in products
         if item.product_id == product or item.native_code == product
-    )
-    identifiers = {item.product_id for item in rows}
+    }
+    if not identifiers:
+        raise MissingMarketCalendarError(
+            "A unique effective product/venue mapping is required; no exchange-wide fallback is permitted."
+        )
+
+    # Pass 2: group all versions of matching product_ids in a single scan.
+    products_by_id: dict[str, list] = {pid: [] for pid in identifiers}
+    for item in products:
+        bucket = products_by_id.get(item.product_id)
+        if bucket is not None:
+            bucket.append(item)
+
+    allowed_set = frozenset(allowed_market_ids) if allowed_market_ids else None
     selected = []
-    for identifier in identifiers:
+    for rows in products_by_id.values():
         try:
-            candidate = select_record(
-                tuple(item for item in state.products if item.product_id == identifier),
-                day,
-                cutoff,
-                strict=strict,
-            )
+            candidate = select_record(tuple(rows), day, cutoff, strict=strict)
         except MissingMarketCalendarError:
             continue
-        if product not in (candidate.product_id, candidate.native_code):
+        if product != candidate.product_id and product != candidate.native_code:
             continue
-        if allowed_market_ids and candidate.market_id not in allowed_market_ids:
+        if allowed_set is not None and candidate.market_id not in allowed_set:
             continue
         if (
             exchange is None
             or candidate.exchange_id == exchange
-            or candidate.exchange_id.split(".")[-1] == exchange
+            or candidate.exchange_id.rsplit(".", 1)[-1] == exchange
         ) and (
             venue is None
             or candidate.venue_id == venue
-            or candidate.venue_id.split(".")[-1] == venue
+            or candidate.venue_id.rsplit(".", 1)[-1] == venue
         ):
             selected.append(candidate)
+
     if len(selected) != 1:
         raise MissingMarketCalendarError(
             "A unique effective product/venue mapping is required; no exchange-wide fallback is permitted."
         )
     product = selected[0]
     require_reference(product.metadata, day, cutoff, strict)
+
+    # Build ordered hierarchy of assignment scopes for this product.
     targets = []
     if product.exchange_group_id is not None:
         targets.append(("exchange_group", product.exchange_group_id))
@@ -123,6 +162,7 @@ def resolve_product_calendar(
     targets.append(("product", product.product_id))
     if contract_id is not None:
         targets.append(("contract", contract_id))
+
     trace = [
         {
             "stage": "product_identity",
@@ -133,27 +173,41 @@ def resolve_product_calendar(
             "recorded_at": product.metadata.recorded_at,
         }
     ]
+
+    # Group all relevant trading assignments in a single pass over state.assignments.
+    target_set = set(targets)
+    assignments_by_target: dict[tuple[str, str], dict[str, list]] = {}
+    for item in state.assignments:
+        if item.activity != "trading":
+            continue
+        tkey = (item.target_type, item.target_id)
+        if tkey not in target_set:
+            continue
+        by_id = assignments_by_target.get(tkey)
+        if by_id is None:
+            assignments_by_target[tkey] = {item.assignment_id: [item]}
+        else:
+            bucket = by_id.get(item.assignment_id)
+            if bucket is None:
+                by_id[item.assignment_id] = [item]
+            else:
+                bucket.append(item)
+
     active = []
-    for scope, identifier in targets:
-        rows = tuple(
-            item
-            for item in state.assignments
-            if item.target_type == scope
-            and item.target_id == identifier
-            and item.activity == "trading"
-        )
-        for assignment_id in sorted({item.assignment_id for item in rows}):
+    for tkey in targets:
+        by_id = assignments_by_target.get(tkey)
+        if not by_id:
+            continue
+        for assignment_id in sorted(by_id):
             try:
                 assignment = select_record(
-                    tuple(item for item in rows if item.assignment_id == assignment_id),
-                    day,
-                    cutoff,
-                    strict=strict,
+                    tuple(by_id[assignment_id]), day, cutoff, strict=strict
                 )
             except MissingMarketCalendarError:
                 continue
             require_reference(assignment.metadata, day, cutoff, strict)
             active.append(assignment)
+
     bases = [
         item
         for item in active
@@ -164,7 +218,8 @@ def resolve_product_calendar(
         bases = [
             item
             for item in active
-            if (item.target_type, item.target_id) == (scope, identifier)
+            if item.target_type == scope
+            and item.target_id == identifier
             and item.calendar_id is not None
         ]
         trace.append(
@@ -174,6 +229,7 @@ def resolve_product_calendar(
         raise MissingMarketCalendarError(
             "Product requires one dedicated assignment or an explicit, unique inheritance mapping."
         )
+
     base = bases[0]
     view = state.calendars.get_calendar(
         base.calendar_id,
@@ -196,6 +252,7 @@ def resolve_product_calendar(
             "source_hash": base.metadata.source_content_hash,
         }
     )
+
     available = [
         item
         for item in calendar.overrides
@@ -207,12 +264,11 @@ def resolve_product_calendar(
     scope_rank = {scope: position for position, (scope, _) in enumerate(targets)}
     applied, seen, permissions, permission_pins = [], {}, {}, {}
     relative_ids = ()
+
     if current is not None:
         if current.provenance.status == CalendarStatus.WITHDRAWN:
             current = None
         else:
-            from hashlib import sha256
-
             from ..serialisation import dumps
 
             identifier = (
@@ -227,8 +283,8 @@ def resolve_product_calendar(
                     "document_title": current.provenance.document_title,
                 }
             )
-    for assignment in sorted(
-        active,
+
+    active.sort(
         key=lambda item: (
             scope_rank[item.target_type],
             item.priority,
@@ -236,46 +292,50 @@ def resolve_product_calendar(
             if item.metadata.published_at is None
             else item.metadata.published_at.isoformat(),
             item.assignment_id,
-        ),
-    ):
+        )
+    )
+
+    cal_id = calendar.calendar_id
+    for assignment in active:
+        a_id = assignment.assignment_id
+        a_scope = assignment.target_type
+        a_prio = assignment.priority
+        a_meta = assignment.metadata
+
         if assignment.relative_template_ids:
             relative_ids = assignment.relative_template_ids
-            applied.append(assignment.assignment_id)
-        for segment, value in assignment.permission_overrides.items():
-            key = (
-                assignment.target_type,
-                assignment.priority,
-                assignment.metadata.published_at,
-                segment,
-            )
-            if key in permission_pins and permission_pins[key] != value:
-                raise MarketCalendarError("Equally ranked permission notices conflict.")
-            permission_pins[key] = value
-            permissions[segment] = value
-            applied.append(assignment.assignment_id)
-            trace.append(
-                {
-                    "stage": "permissions",
-                    "assignment_id": assignment.assignment_id,
-                    "segment": segment,
-                    "version": assignment.metadata.calendar_version,
-                    "published_at": assignment.metadata.published_at,
-                }
-            )
+            applied.append(a_id)
+
+        if assignment.permission_overrides:
+            for segment, value in assignment.permission_overrides.items():
+                key = (a_scope, a_prio, a_meta.published_at, segment)
+                if key in permission_pins and permission_pins[key] != value:
+                    raise MarketCalendarError(
+                        "Equally ranked permission notices conflict."
+                    )
+                permission_pins[key] = value
+                permissions[segment] = value
+                applied.append(a_id)
+                trace.append(
+                    {
+                        "stage": "permissions",
+                        "assignment_id": a_id,
+                        "segment": segment,
+                        "version": a_meta.calendar_version,
+                        "published_at": a_meta.published_at,
+                    }
+                )
+
         for override in assignment.overrides:
             if override.trade_date != day or not _visible_notice(
                 override, cutoff, strict
             ):
                 continue
-            if override.calendar_id != calendar.calendar_id:
+            if override.calendar_id != cal_id:
                 raise MarketCalendarError(
                     "Product override references a different calendar."
                 )
-            key = (
-                assignment.target_type,
-                assignment.priority,
-                override.provenance.published_at,
-            )
+            key = (a_scope, a_prio, override.provenance.published_at)
             if key in seen and seen[key] != override:
                 raise MarketCalendarError(
                     "Conflicting official notices have equal scope, priority and publication time."
@@ -291,7 +351,7 @@ def resolve_product_calendar(
                 trace.append(
                     {
                         "stage": "override",
-                        "assignment_id": assignment.assignment_id,
+                        "assignment_id": a_id,
                         "decision": "closure_preserved",
                     }
                 )
@@ -313,34 +373,31 @@ def resolve_product_calendar(
                     ),
                     provenance=override.provenance,
                 )
-            applied.append(assignment.assignment_id)
+            applied.append(a_id)
             trace.append(
                 {
                     "stage": "override",
-                    "assignment_id": assignment.assignment_id,
-                    "scope": assignment.target_type,
-                    "version": assignment.metadata.calendar_version,
-                    "published_at": assignment.metadata.published_at,
+                    "assignment_id": a_id,
+                    "scope": a_scope,
+                    "version": a_meta.calendar_version,
+                    "published_at": a_meta.published_at,
                     "decision": "applied",
                 }
             )
+
     if relative_ids and not (current is not None and current.closed):
-        from ..enums import VerificationStatus
-        from ..types import CalendarProvenance
         from .session_templates import materialise_session_template
 
+        # Group matching relative templates in a single pass over state.relative_templates.
+        rel_buckets: dict[str, list] = {rid: [] for rid in relative_ids}
+        for item in state.relative_templates:
+            bucket = rel_buckets.get(item.template_id)
+            if bucket is not None:
+                bucket.append(item)
+
         records = [
-            select_record(
-                tuple(
-                    item
-                    for item in state.relative_templates
-                    if item.template_id == identifier
-                ),
-                day,
-                cutoff,
-                strict=strict,
-            )
-            for identifier in relative_ids
+            select_record(tuple(rel_buckets[rid]), day, cutoff, strict=strict)
+            for rid in relative_ids
         ]
         if cutoff is not None and any(
             item.metadata.published_at is None for item in records
@@ -355,7 +412,7 @@ def resolve_product_calendar(
                 registry=state,
                 as_of=cutoff,
                 strict=strict,
-                current_calendar_id=calendar.calendar_id,
+                current_calendar_id=cal_id,
             )
             for item in records
         ]
@@ -375,15 +432,11 @@ def resolve_product_calendar(
                 ),
             )
             original = None if schedule is None else schedule.provenance
-        tiers = [item.metadata.verification_status for item in records] + (
-            [] if original is None else [original.verification_status]
-        )
-        ranking = {
-            VerificationStatus.UNVERIFIED: 0,
-            VerificationStatus.SYNTHETIC: 0,
-            VerificationStatus.INDEPENDENTLY_VERIFIED: 1,
-            VerificationStatus.OFFICIAL_REFERENCE_VERIFIED: 2,
-        }
+
+        tiers = [item.metadata.verification_status for item in records]
+        if original is not None:
+            tiers.append(original.verification_status)
+
         publications = [
             item.metadata.published_at
             for item in records
@@ -391,18 +444,16 @@ def resolve_product_calendar(
         ]
         if original is not None and original.published_at is not None:
             publications.append(original.published_at)
-        projected = (
-            any(item.is_projected for item in results)
-            or original is not None
-            and original.status
-            in {CalendarStatus.PROJECTED, CalendarStatus.PROVISIONAL}
+
+        projected = any(item.is_projected for item in results) or (
+            original is not None and original.status in _PROJECTED_STATUSES
         )
         provenance = CalendarProvenance(
             "Derived relative session templates",
             source_id="COMMODEX.RELATIVE_SESSION_TEMPLATES",
             published_at=max(publications) if publications else None,
             status=CalendarStatus.PROJECTED if projected else CalendarStatus.CONFIRMED,
-            verification_status=min(tiers, key=ranking.get),
+            verification_status=min(tiers, key=_VERIFICATION_RANKING.get),
             notes=(
                 "Verification tier describes input references, not independent certification of this calculation.",
             ),
@@ -410,7 +461,7 @@ def resolve_product_calendar(
         templates = tuple(item.template for item in results)
         current = (
             engine.SessionOverride(
-                calendar.calendar_id, day, templates=templates, provenance=provenance
+                cal_id, day, templates=templates, provenance=provenance
             )
             if current is None
             else replace(current, templates=templates, provenance=provenance)
@@ -427,6 +478,7 @@ def resolve_product_calendar(
                     "warnings": result.warnings,
                 }
             )
+
     if current is not None:
         calendar = replace(
             calendar,
@@ -435,6 +487,7 @@ def resolve_product_calendar(
             )
             + (current,),
         )
+
     return ResolvedProductCalendar(
         product,
         base,
@@ -443,7 +496,7 @@ def resolve_product_calendar(
         cutoff,
         tuple(MappingProxyType(item) for item in trace),
         tuple(dict.fromkeys(applied)),
-        MappingProxyType(permissions),
+        MappingProxyType(permissions) if permissions else _EMPTY_MAPPING,
     )
 
 
@@ -459,18 +512,22 @@ class ProductCalendarHandle:
     allowed_market_ids: tuple[str, ...] = ()
 
     def __post_init__(self):
-        object.__setattr__(self, "registry", snapshot(self.registry))
+        state = snapshot(self.registry)
+        object.__setattr__(self, "registry", state)
         object.__setattr__(self, "as_of", stamp(self.as_of))
-        object.__setattr__(self, "allowed_market_ids", tuple(self.allowed_market_ids))
-        if any(
-            type(value) is not str or not value for value in self.allowed_market_ids
-        ):
+        allowed = (
+            self.allowed_market_ids
+            if type(self.allowed_market_ids) is tuple
+            else tuple(self.allowed_market_ids)
+        )
+        object.__setattr__(self, "allowed_market_ids", allowed)
+        if any(type(value) is not str or not value for value in allowed):
             raise ValueError("Market scope requires explicit identifiers.")
         if type(self.strict) is not bool:
             raise TypeError("strict must be a bool.")
         if not any(
             item.product_id == self.product or item.native_code == self.product
-            for item in self.registry.products
+            for item in state.products
         ):
             raise MissingMarketCalendarError(
                 "Product is not registered; a discovery identity does not establish a listed schedule."
@@ -478,11 +535,14 @@ class ProductCalendarHandle:
 
     def _at(self, as_of):
         cutoff = stamp(as_of)
-        if self.as_of is not None and cutoff is not None and self.as_of != cutoff:
+        # Fast path: avoid replace() and full __post_init__ re-validation when cutoff is unchanged.
+        if cutoff is None or cutoff == self.as_of:
+            return self
+        if self.as_of is not None:
             raise MarketCalendarError(
                 "Product-calendar cutoff conflicts with its snapshot."
             )
-        return replace(self, as_of=self.as_of if cutoff is None else cutoff)
+        return replace(self, as_of=cutoff)
 
     def resolve(self, day, *, as_of=None):
         handle = self._at(as_of)
@@ -501,42 +561,35 @@ class ProductCalendarHandle:
     def session_for_date(self, day, *, as_of=None):
         resolved = self.resolve(day, as_of=as_of)
         if self.strict:
-            from ..enums import VerificationStatus
             from ..exchange_calendars import _source_provenance
 
             source = _source_provenance(resolved, day)
-            if source.status not in {
-                CalendarStatus.CONFIRMED,
-                CalendarStatus.REVISED,
-            } or source.verification_status not in {
-                VerificationStatus.INDEPENDENTLY_VERIFIED,
-                VerificationStatus.OFFICIAL_REFERENCE_VERIFIED,
-            }:
+            if (
+                source.status not in _CONFIRMED_STATUSES
+                or source.verification_status not in _VERIFIED_TIERS
+            ):
                 raise MissingMarketCalendarError(
                     "Underlying product session source is unconfirmed or unverified."
                 )
         session = engine.get_session(resolved.calendar, day, as_of=resolved.as_of)
         if session is not None and resolved.permission_overrides:
-            from .registry import UnknownTradingPermissionError
-
+            perm_map = resolved.permission_overrides
             intervals = []
+            append = intervals.append
             for item in session.intervals:
-                permissions = resolved.permission_overrides.get(item.segment)
+                permissions = perm_map.get(item.segment)
                 if permissions is None:
-                    intervals.append(item)
+                    append(item)
                     continue
-                if any(
-                    value is None
-                    for value in (
-                        permissions.trade_execution,
-                        permissions.order_entry,
-                        permissions.order_cancellation,
-                    )
+                if (
+                    permissions.trade_execution is None
+                    or permissions.order_entry is None
+                    or permissions.order_cancellation is None
                 ):
                     raise UnknownTradingPermissionError(
                         "The scalar session protocol cannot collapse unknown permissions; query the exchange facade for the tri-state record."
                     )
-                intervals.append(
+                append(
                     replace(
                         item,
                         execution_allowed=permissions.trade_execution,

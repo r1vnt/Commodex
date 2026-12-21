@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from ..base.base import BaseInstrument
 from ..base.direction import get_cashflow_direction, get_physical_direction, normalise_trade_direction, reverse_direction
@@ -14,19 +14,25 @@ from ..base.terms import PricingTerms
 from ..base.types import InstrumentDependency, InstrumentMetadata, InstrumentTerms, InstrumentVersion
 from ..cashflows.money import _exact_decimal
 from .context import SpotContext
+from .generation import SpotGenerationMixin
 from .conventions import SpotConvention, SpotConventions
 from .delivery import DeliveryRule, SpotDates
 from .dependencies import SpotDependencies
 from .enums import CommoditySector, ExecutionMethod, PaymentMethod, PriceType, SpotContractType, SpotSector, TradeDirection
-from .exceptions import SpotValidationError
+from .exceptions import (
+    InvalidQuantityTermsError, InvalidPricingTermsError,
+    SpotValidationError,
+)
 from .identifiers import ContractId, InstrumentId, ProductId, TradeId, TransactionId
 from .references import CommodityReference, MarketReference, PartyReference, SpecificationReference
 from .requirements import SpotRequirements
-from .resolution import SpotDateResolution, resolve_spot_dates
 from .terms import (
     QuantityTerms, SpotDeliveryTerms, SpotPaymentTerms, SpotPricingTerms, SpotSettlementTerms,
     quantity_definition, validate_terms,
 )
+
+if TYPE_CHECKING:
+    from .resolution import SpotDateResolution
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -72,7 +78,7 @@ class SpotProduct(_Definition):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SpotInstrument(_Definition):
+class SpotInstrument(_Definition, SpotGenerationMixin):
     """Structural implementation of Base's InstrumentProtocol."""
 
     instrument_type: ClassVar[InstrumentType] = InstrumentType.SPOT
@@ -163,6 +169,8 @@ class SpotInstrument(_Definition):
     def resolve_dates(self, context: SpotContext, *, conventions=None, convention_id=None,
                       version=None, cycle=0, payment_triggers=None) -> SpotDateResolution:
         """Scope supplied market rules to this contract without changing its recorded dates."""
+        from .resolution import SpotDateResolution, resolve_spot_dates
+
         scope = {
             "commodity_id": self.commodity.commodity_id, "product_id": self.product_id,
             "contract_id": self.contract_id, "instrument_id": self.instrument_id,
@@ -172,6 +180,10 @@ class SpotInstrument(_Definition):
             if value is not None and getattr(context, name) not in (None, value):
                 raise SpotValidationError(f"Context conflicts with instrument {name}")
         context = replace(context, **{k: v for k, v in scope.items() if v is not None})
+        if (conventions is None and context.convention_provider is not None
+                and isinstance(self.conventions, SpotConventions)
+                and self.conventions.delivery_timing.value == "prompt" and self.conventions.prompt_days is None):
+            conventions = context.convention_provider.get_conventions(self, context=context)
         if conventions is None:
             rule = self.conventions
             if isinstance(rule, SpotConventions):
@@ -259,10 +271,10 @@ class SpotTrade:
         except (ArithmeticError, ValueError, TypeError) as exc:
             raise SpotValidationError("Invalid execution terms") from exc
         if qty <= 0:
-            raise SpotValidationError("Execution quantity must be positive")
+            raise InvalidQuantityTermsError("Execution quantity must be positive")
         pricing = self.instrument.pricing_terms
         if pricing.price_type == PriceType.FIXED and price != pricing.fixed_price:
-            raise SpotValidationError("Execution price must match the fixed contractual price")
+            raise InvalidPricingTermsError("Execution price must match the fixed contractual price")
         object.__setattr__(self, "quantity", qty)
         object.__setattr__(self, "execution_price", price)
 

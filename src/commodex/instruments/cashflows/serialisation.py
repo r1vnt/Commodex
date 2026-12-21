@@ -148,23 +148,13 @@ def _deser_party(d: Mapping[str, Any] | None) -> PartyReference | None:
 def _ser_payoff_ref(r: PayoffReference | None) -> dict[str, Any] | None:
     if r is None:
         return None
-    return {
-        "payoff_id": r.payoff_id,
-        "payoff_type": r.payoff_type,
-        "version": r.version,
-        "currency": r.currency,
-    }
+    return r.to_dict()
 
 
 def _deser_payoff_ref(d: Mapping[str, Any] | None) -> PayoffReference | None:
     if d is None:
         return None
-    return PayoffReference(
-        payoff_id=d["payoff_id"],
-        payoff_type=d.get("payoff_type"),
-        version=d.get("version"),
-        currency=d.get("currency"),
-    )
+    return PayoffReference.from_dict(d)
 
 
 def _ser_date_window(w: DateWindow | None) -> dict[str, str] | None:
