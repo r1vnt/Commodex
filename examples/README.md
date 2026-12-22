@@ -29,3 +29,30 @@ The printed amounts are contractual cashflows. A fully resolved contract has eno
 - The partial delivery leaves payment and delivery balances open. The rejected delivery records a replacement reference and blocks payment until acceptance.
 
 All figures and eligibility rules are synthetic. The examples use local records and make no external requests. The independent expected outcomes are in [the integration tests](../tests/instruments/spot/test_synthetic_examples.py).
+
+## Importing offline spot records
+
+Install the `schemas` extra for the external record adapters. The [sample documents](../src/commodex/instruments/spot/reference_data/examples/) use decimal strings, explicit offsets on timestamps and synthetic source labels. The following example settles the price on the recorded payable quantity.
+
+```python
+from datetime import UTC, datetime
+from importlib.resources import files
+
+from commodex.instruments.spot import PayableQuantityRule, SpotContext
+from commodex.instruments.spot.adapters import SpotRecordProvider, load_record
+
+energy = files("commodex.instruments.spot").joinpath("reference_data", "examples", "energy")
+contract = load_record(energy.joinpath("spot_contract.json").read_bytes()).value
+measurement = load_record(energy.joinpath("measurement_record.json").read_bytes())
+context = SpotContext(
+    as_of=datetime(2027, 1, 10, 14, tzinfo=UTC),
+    measurement_provider=SpotRecordProvider([measurement]),
+)
+rule = PayableQuantityRule(source_stage="payable", unit="bbl", rule_reference="GAUGE")
+result = contract.resolve(context, payable_rule=rule, strict=True)
+print(result.cashflows[0].amount.value)  # USD 74,887.50
+```
+
+Use `adapt_record(mapping)` for parsed dictionaries and `get_schema(record_type)` for standalone JSON Schemas. Keep the returned record for source attribution. The provider filters evidence by event, publication and recording times. Delivery and inspection evidence still require explicit lifecycle recording.
+
+Version 1 covers fixed unit prices, dated physical and service contracts, bilateral, exchange and broker executions, and single-allocation uniform-price auction results. Use Spot's native serialisation for the full internal model.

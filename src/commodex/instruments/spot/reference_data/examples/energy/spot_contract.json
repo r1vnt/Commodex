@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "spot_contract",
+  "source_type": "synthetic",
+  "source_id": "DEMO.ENERGY",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "contract_id": "C1",
+    "instrument_id": "OIL",
+    "product": {
+      "product_id": "DEMO.CRUDE",
+      "commodity_id": "CRUDE",
+      "specification_id": "DEMO.SPEC",
+      "specification_version": "1",
+      "contract_type": "physical"
+    },
+    "buyer": "DEMO.BUY",
+    "seller": "DEMO.SELL",
+    "trade_date": "2027-01-09",
+    "delivery_date": "2027-01-10",
+    "payment_due_date": "2027-01-14",
+    "quantity_terms": {
+      "quantity": "1000",
+      "unit": "bbl",
+      "basis": "fixed"
+    },
+    "pricing_terms": {
+      "currency": "USD",
+      "quotation_unit": "USD/bbl",
+      "fixed_price": "75.00"
+    },
+    "delivery_terms": {
+      "delivery_mechanism": "cargo",
+      "location_id": "PORT"
+    }
+  }
+}

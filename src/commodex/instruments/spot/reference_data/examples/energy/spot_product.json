@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "spot_product",
+  "source_type": "synthetic",
+  "source_id": "DEMO.ENERGY",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "product_id": "DEMO.CRUDE",
+    "commodity_id": "CRUDE",
+    "specification_id": "DEMO.SPEC",
+    "specification_version": "1",
+    "contract_type": "physical"
+  }
+}

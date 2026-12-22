@@ -37,7 +37,17 @@ def _resolve(convention, registry, context, options):
         convention = "ACT/N"
     if isinstance(convention, str):
         convention = registry.get(convention)
+    # Business-day conventions take their calendar from the context when not given.
+    if context is not None and context.calendar is not None and _accepts_calendar(convention):
+        options.setdefault("calendar", context.calendar)
     return convention
+
+
+def _accepts_calendar(definition: DayCountConvention) -> bool:
+    try:
+        return "calendar" in signature(definition.year_fraction).parameters
+    except (TypeError, ValueError):  # uninspectable callable: never inject a calendar
+        return False
 
 
 def _calculate(function, start, end, options):
@@ -97,9 +107,13 @@ def exposure(
     labels. Aware datetimes denote exact instants. Explicit inputs override context.
     """
     if basis is None:
-        if calendar is not None or profile is not None:
-            raise ValueError("Calendar and profile require an exposure basis")
+        if profile is not None:
+            raise ValueError("A delivery profile requires an exposure basis")
         definition = _resolve(convention, registry, context, options)
+        if calendar is not None:
+            if not _accepts_calendar(definition):
+                raise ValueError("Calendar requires an exposure basis or a business-day convention")
+            options["calendar"] = calendar
         return DayCountResult(
             definition.convention_id, start, end,
             actual_days=actual_days(start, end),

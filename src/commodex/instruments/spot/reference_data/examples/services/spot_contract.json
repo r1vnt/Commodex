@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "spot_contract",
+  "source_type": "synthetic",
+  "source_id": "DEMO.SERVICES",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "contract_id": "C.FREIGHT",
+    "instrument_id": "FREIGHT",
+    "product": {
+      "product_id": "DEMO.FREIGHT",
+      "commodity_id": "FREIGHT",
+      "specification_id": "DEMO.FREIGHT.SPEC",
+      "specification_version": "1",
+      "contract_type": "service"
+    },
+    "buyer": "DEMO.BUY",
+    "seller": "DEMO.SELL",
+    "trade_date": "2027-01-09",
+    "delivery_date": "2027-01-10",
+    "payment_due_date": "2027-01-14",
+    "quantity_terms": {
+      "quantity": "400",
+      "unit": "tonne",
+      "basis": "fixed"
+    },
+    "pricing_terms": {
+      "currency": "USD",
+      "quotation_unit": "USD/tonne",
+      "fixed_price": "15"
+    },
+    "delivery_terms": {
+      "delivery_mechanism": "service",
+      "location_id": "DEMO.SITE"
+    }
+  }
+}

@@ -6,6 +6,9 @@ recursive-include tests *.py *.json
 include tests/core/units/reference_data/standards/NIST-LICENSE.txt
 recursive-include src/commodex/core/units/reference_data *.json *.xml
 recursive-include src/commodex/instruments/observables/reference_data *.json
+recursive-include src/commodex/instruments/payoffs/reference_data *.json
+recursive-include src/commodex/instruments/specifications/reference_data *.json
+recursive-include src/commodex/core/conventions/reference_data *.json *.csv
 prune artifacts
 prune build
 prune .git

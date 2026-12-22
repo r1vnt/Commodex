@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot registry transfer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "registry_transfer"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id",
+        "transfer_id",
+        "entitlement_reference",
+        "registry_reference",
+        "entitlement_kind",
+        "unit",
+        "transferred_at",
+        "from_account_reference",
+        "to_account_reference",
+        "transferred_quantity"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "transfer_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "entitlement_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "registry_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "entitlement_kind": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "transferred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "from_account_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "to_account_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "transferred_quantity": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    }
+  }
+}

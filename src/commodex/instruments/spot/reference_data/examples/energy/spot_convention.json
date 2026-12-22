@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "spot_convention",
+  "source_type": "synthetic",
+  "source_id": "DEMO.ENERGY",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "convention_id": "DEMO.NEXT",
+    "version": "1",
+    "timing": "next_day",
+    "effective_from": "2027-01-01",
+    "contract_id": "C1"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "registry_transfer",
+  "source_type": "synthetic",
+  "source_id": "DEMO.ENVIRONMENTAL",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "instrument_id": "GREEN",
+    "transfer_id": "R1",
+    "entitlement_reference": "CERT",
+    "registry_reference": "DEMO.REG",
+    "entitlement_kind": "renewable_certificate",
+    "unit": "REC",
+    "transferred_at": "2027-01-10T12:00:00Z",
+    "from_account_reference": "ORIGIN",
+    "to_account_reference": "DEST",
+    "transferred_quantity": "100"
+  }
+}

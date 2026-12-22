@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot delivery record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "delivery_record"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delivery_id",
+        "instrument_id",
+        "quantity",
+        "quantity_unit",
+        "delivered_at",
+        "delivery_location",
+        "mechanism"
+      ],
+      "properties": {
+        "delivery_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quantity": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "quantity_unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "delivered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "delivery_location": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "mechanism": {
+          "enum": [
+            "pipeline_delivery",
+            "grid_delivery",
+            "warehouse_warrant_transfer",
+            "vault_or_account_transfer",
+            "warehouse_receipt",
+            "shipping_certificate",
+            "vessel_loading",
+            "vessel_discharge",
+            "truck_delivery",
+            "rail_delivery",
+            "terminal_transfer",
+            "book_transfer",
+            "registry_transfer",
+            "bilateral_title_transfer",
+            "custom_mechanism"
+          ]
+        }
+      }
+    }
+  }
+}

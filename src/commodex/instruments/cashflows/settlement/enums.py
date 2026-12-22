@@ -8,6 +8,7 @@ __all__ = (
     "PaymentEventKind",
     "AllocationStrategy",
     "ReconciliationClassification",
+    "PaymentLifecycleState",
 )
 
 
@@ -69,4 +70,15 @@ class ReconciliationClassification(StrEnum):
     DATE_MISMATCH = "date_mismatch"
     COUNTERPARTY_MISMATCH = "counterparty_mismatch"
     DISPUTED = "disputed"
+    REVERSED = "reversed"
+
+
+class PaymentLifecycleState(StrEnum):
+    """Where one payment (all events sharing a payment id) stands after its events are replayed."""
+
+    PENDING = "pending"
+    PARTIALLY_SETTLED = "partially_settled"
+    SETTLED = "settled"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
     REVERSED = "reversed"

@@ -25,7 +25,27 @@ from .actual import (
     actual_days,
 )
 from .base import day_count, exposure, year_fraction
+from .batch import day_count_batch, exposure_batch, year_fraction_batch
+from .business import bus_252, bus_custom, business_days, business_period_fraction
 from .enums import CountBasis
+from .protocols import (
+    DayCountCalculator,
+    DayCountDefinition,
+    DayCountRegistryProtocol,
+    DayCountResolver,
+    YearFractionCalculator,
+)
+from .serialisation import DayCountSerialisationError
+from .validation import (
+    DayCountIssue,
+    DayCountValidationError,
+    check_calculator,
+    validate_context,
+    validate_definition,
+    validate_options,
+    validate_period,
+    validate_registry,
+)
 from .registry import DayCountRegistry
 from .types import DayCountContext, DayCountConvention, DayCountResult
 
@@ -134,6 +154,13 @@ from .weighting import (
 __all__ = [
     "DayCountConvention", "DayCountContext", "DayCountResult", "DayCountRegistry",
     "CountBasis", "day_count", "exposure",
+    "year_fraction_batch", "day_count_batch", "exposure_batch",
+    "business_days", "bus_252", "bus_custom", "business_period_fraction",
+    "YearFractionCalculator", "DayCountCalculator", "DayCountDefinition",
+    "DayCountResolver", "DayCountRegistryProtocol",
+    "DayCountSerialisationError",
+    "DayCountIssue", "DayCountValidationError", "check_calculator", "validate_context",
+    "validate_definition", "validate_options", "validate_period", "validate_registry",
     "date_schedule",
     "business_day_schedule",
     "period_date_schedule",

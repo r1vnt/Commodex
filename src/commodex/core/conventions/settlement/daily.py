@@ -25,6 +25,7 @@ from decimal import Decimal
 from ...calendar.types import UTCTimestamp
 from ..enums import RoundingMode
 from .cash import CashReferencePrice, PositionSide
+from .adjustments import total_cash_adjustments
 from .enums import SettlementEvent, SettlementMethod
 from .types import (
     CashObligation,
@@ -488,20 +489,9 @@ def _evaluate_variation_event(
     )
 
     adjustment_tuple = tuple(adjustments)
-    adjustment_total = Decimal(0)
-    for adj in adjustment_tuple:
-        if not isinstance(adj, SettlementAdjustment):
-            raise TypeError("adjustments must contain SettlementAdjustment instances")
-        if adj.amount is None or adj.currency is None:
-            raise ValueError(
-                "Variation settlement adjustments must carry a monetary amount and currency"
-            )
-        if adj.currency != resolved_currency:
-            raise ValueError(
-                f"Adjustment currency {adj.currency!r} does not match settlement currency "
-                f"{resolved_currency!r}"
-            )
-        adjustment_total += adj.amount
+    adjustment_total = total_cash_adjustments(
+        adjustment_tuple, currency=resolved_currency, label="Variation settlement"
+    )
 
     unrounded_total = unrounded_vm + adjustment_total
     signed_total = _round_decimal(unrounded_total, eff_mode, eff_places)

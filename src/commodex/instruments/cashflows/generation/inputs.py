@@ -11,6 +11,7 @@ from typing import Any
 
 from ...payoffs.types import PayoffResult
 from ...specifications.identifiers import _text
+from ..amounts import AmountAssumption
 from ..enums import (
     AmountCertainty,
     CashFlowType,
@@ -126,6 +127,7 @@ class ScheduledPaymentInput:
     accrual_end: date | None = None
     amount: Decimal | None = None
     certainty: AmountCertainty = AmountCertainty.KNOWN
+    assumptions: tuple[AmountAssumption, ...] = ()
     outstanding_inputs: tuple[str, ...] = ()
     unresolved_date_reason: str | None = None
     obligation_id: ObligationId | str | None = None
@@ -139,6 +141,16 @@ class ScheduledPaymentInput:
         object.__setattr__(self, "certainty", c)
         if self.amount is not None:
             object.__setattr__(self, "amount", _exact_decimal(self.amount, "ScheduledPaymentInput.amount"))
+        assumptions = tuple(self.assumptions)
+        for a in assumptions:
+            if not isinstance(a, AmountAssumption):
+                raise TypeError(f"assumptions must contain AmountAssumption instances, got {type(a).__name__}")
+        object.__setattr__(self, "assumptions", assumptions)
+        if c is AmountCertainty.ESTIMATED and self.amount is not None and not assumptions:
+            raise ValueError(
+                f"Schedule entry {self.schedule_key!r} has an estimated amount but no assumptions; "
+                "an estimate must declare what it assumes"
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

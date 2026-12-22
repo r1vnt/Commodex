@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "spot_trade",
+  "source_type": "synthetic",
+  "source_id": "DEMO.METALS",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "trade_id": "T1",
+    "contract": {
+      "contract_id": "C.COPPER",
+      "instrument_id": "COPPER",
+      "product": {
+        "product_id": "DEMO.COPPER",
+        "commodity_id": "COPPER",
+        "specification_id": "DEMO.COPPER.SPEC",
+        "specification_version": "1",
+        "contract_type": "physical"
+      },
+      "buyer": "DEMO.BUY",
+      "seller": "DEMO.SELL",
+      "trade_date": "2027-01-09",
+      "delivery_date": "2027-01-10",
+      "payment_due_date": "2027-01-14",
+      "quantity_terms": {
+        "quantity": "25",
+        "unit": "tonne",
+        "basis": "fixed"
+      },
+      "pricing_terms": {
+        "currency": "USD",
+        "quotation_unit": "USD/tonne",
+        "fixed_price": "8000"
+      },
+      "delivery_terms": {
+        "delivery_mechanism": "warehouse_collection",
+        "location_id": "DEMO.SITE"
+      }
+    },
+    "direction": "buy",
+    "execution_method": "exchange",
+    "venue_id": "DEMO.VENUE",
+    "rulebook_reference": "DEMO.RULE",
+    "executed_at": "2027-01-09T12:00:00Z"
+  }
+}

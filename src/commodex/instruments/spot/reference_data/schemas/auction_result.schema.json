@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot auction result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "auction_result"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auction_id",
+        "award_id",
+        "lot_id",
+        "trade_id",
+        "contract",
+        "organiser",
+        "direction",
+        "auction_format",
+        "lot_quantity",
+        "awarded_at"
+      ],
+      "properties": {
+        "auction_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "award_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "lot_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "trade_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contract_id",
+            "instrument_id",
+            "product",
+            "buyer",
+            "seller",
+            "trade_date",
+            "delivery_date",
+            "payment_due_date",
+            "quantity_terms",
+            "pricing_terms",
+            "delivery_terms"
+          ],
+          "properties": {
+            "contract_id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "instrument_id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "product": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "product_id",
+                "commodity_id",
+                "specification_id",
+                "specification_version",
+                "contract_type"
+              ],
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "commodity_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "specification_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "specification_version": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "contract_type": {
+                  "enum": [
+                    "physical",
+                    "service"
+                  ]
+                }
+              }
+            },
+            "buyer": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "seller": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "trade_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "delivery_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "payment_due_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "quantity_terms": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quantity",
+                "unit",
+                "basis"
+              ],
+              "properties": {
+                "quantity": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "basis": {
+                  "enum": [
+                    "fixed",
+                    "measured",
+                    "metered",
+                    "nominated",
+                    "accepted",
+                    "delivered",
+                    "payable"
+                  ]
+                }
+              }
+            },
+            "pricing_terms": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "currency",
+                "quotation_unit",
+                "fixed_price"
+              ],
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "quotation_unit": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "fixed_price": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                }
+              }
+            },
+            "delivery_terms": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "delivery_mechanism",
+                "location_id"
+              ],
+              "properties": {
+                "delivery_mechanism": {
+                  "enum": [
+                    "cargo_loading",
+                    "cargo_discharge",
+                    "cargo",
+                    "pipeline",
+                    "grid",
+                    "truck",
+                    "rail",
+                    "warehouse",
+                    "service",
+                    "registry",
+                    "book_entry",
+                    "direct_handover",
+                    "warehouse_collection",
+                    "warehouse_title_transfer",
+                    "terminal_transfer",
+                    "tank_to_tank",
+                    "custom",
+                    "allocated_bullion",
+                    "unallocated_bullion"
+                  ]
+                },
+                "location_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "grade_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              }
+            }
+          }
+        },
+        "organiser": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "direction": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "auction_format": {
+          "enum": [
+            "ascending",
+            "descending",
+            "sealed_bid"
+          ]
+        },
+        "lot_quantity": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "awarded_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

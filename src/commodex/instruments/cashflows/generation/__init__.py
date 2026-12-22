@@ -11,6 +11,16 @@ from .enums import (
     NonMonetaryOutcomeKind,
     RevisionHandlingMode,
 )
+from .from_delivery import delivery_metadata, generate_from_deliveries
+from .from_formulas import generate_from_formulas
+from .from_lifecycle import generate_from_lifecycle_events
+from .from_obligations import (
+    SettlementObligationHandler,
+    generate_from_settlement_obligations,
+    match_payment_evidence,
+)
+from .from_payoffs import generate_from_exercises, generate_from_payoffs
+from .from_schedules import generate_from_schedules
 from .incremental import (
     are_economically_equivalent,
     reconcile_incremental_generation,
@@ -27,6 +37,7 @@ from .inputs import (
     ScheduledPaymentInput,
 )
 from .protocols import CashFlowGenerator, SourceCashFlowHandler
+from .sources import GenerationScope, SourceOutput
 from .result import (
     CashFlowGenerationResult,
     GenerationDiagnostic,
@@ -60,6 +71,19 @@ __all__ = (
     "CashFlowGenerator",
     "SourceCashFlowHandler",
     "CashFlowGenerationEngine",
+    # per-source generators
+    "GenerationScope",
+    "SourceOutput",
+    "generate_from_payoffs",
+    "generate_from_exercises",
+    "generate_from_lifecycle_events",
+    "generate_from_schedules",
+    "generate_from_deliveries",
+    "delivery_metadata",
+    "generate_from_formulas",
+    "generate_from_settlement_obligations",
+    "SettlementObligationHandler",
+    "match_payment_evidence",
     # incremental reconciliation
     "stable_cashflow_id",
     "are_economically_equivalent",

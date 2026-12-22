@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "inspection_record",
+  "source_type": "synthetic",
+  "source_id": "DEMO.ENERGY",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "inspection_id": "I1",
+    "instrument_id": "OIL",
+    "delivery_id": "D1",
+    "inspector_id": "DEMO.LAB",
+    "inspected_at": "2027-01-10T13:00:00Z",
+    "location": "PORT",
+    "passed": true,
+    "certificate_reference": "DEMO.DOC"
+  }
+}

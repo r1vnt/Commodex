@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot spot convention",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "spot_convention"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention_id",
+        "version",
+        "timing",
+        "effective_from",
+        "contract_id"
+      ],
+      "properties": {
+        "convention_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "timing": {
+          "enum": [
+            "same_day",
+            "next_day",
+            "prompt"
+          ]
+        },
+        "offset_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_to": {
+          "type": "string",
+          "format": "date"
+        },
+        "contract_id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "if": {
+        "properties": {
+          "timing": {
+            "const": "prompt"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "offset_days"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "offset_days"
+          ]
+        }
+      }
+    }
+  }
+}

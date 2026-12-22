@@ -2,7 +2,7 @@
 
 from threading import RLock
 
-from . import actual, actual_actual, no_leap, thirty_360 as thirty
+from . import actual, actual_actual, business, no_leap, thirty_360 as thirty
 from .types import DayCountConvention
 
 
@@ -30,6 +30,8 @@ _BUILTINS = (
     DayCountConvention("30/360 NASD", thirty.thirty_360_nasd, thirty._thirty_360_nasd_days),
     DayCountConvention("30/360 PSA", thirty.thirty_360_psa, thirty._thirty_360_psa_days),
     DayCountConvention("30E/365", thirty.thirty_e_365, thirty._thirty_e_365_days),
+    DayCountConvention("BUS/252", business.bus_252, business.business_days),
+    DayCountConvention("BUS/N", business.bus_custom, business.business_days),
 )
 _ALIASES = {"ACT/365 FIXED": ("ACT/365F",), "ACT/365 ACTUAL": ("ACT/365A",)}
 

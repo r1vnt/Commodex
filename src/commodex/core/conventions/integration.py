@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any
 
 from ..calendar.adjustments import adjust_business_date
-from ..calendar.business_days import add_business_days, business_days_between
+from ..calendar.business_days import add_business_days
 from ..calendar.delivery_periods import DeliverySchedule, delivery_schedule, parse_period
 from ..calendar.registry import CalendarRegistry
 from ..calendar.timezones import get_timezone
@@ -23,6 +23,7 @@ from ..units.conversions import convert
 from ..units.registry import Q_, Quantity, is_currency, parse_unit
 from ..units.temporal import power_to_energy
 from .collateral.remuneration import CashCollateralRemunerationRule
+from .day_count.business import bus_custom
 from .contract.enums import ExpiryRuleType, NoticeDayCountUnit
 from .contract.expiry_style import ExpiryTreatmentConvention
 from .contract.notice_terms import NoticeRule
@@ -82,12 +83,7 @@ def bus_252_year_fraction(
     e = _exact_date(end, "end")
     if isinstance(denominator, bool) or not isinstance(denominator, int) or denominator <= 0:
         raise ValueError("denominator must be a positive integer")
-    if e == s:
-        return Decimal("0")
-    sign = Decimal("1") if e > s else Decimal("-1")
-    lo, hi = (s, e) if e > s else (e, s)
-    bdays = business_days_between(lo, hi, calendar=calendar)
-    return sign * (Decimal(bdays) / Decimal(denominator))
+    return bus_custom(s, e, calendar=calendar, denominator=denominator)
 
 
 def resolve_option_expiry_date(

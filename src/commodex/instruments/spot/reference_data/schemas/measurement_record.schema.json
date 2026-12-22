@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot measurement record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "measurement_record"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id",
+        "record_id",
+        "commodity",
+        "value",
+        "unit",
+        "stage",
+        "method",
+        "basis",
+        "observed_at"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "commodity": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "stage": {
+          "enum": [
+            "confirmed",
+            "delivered",
+            "metered",
+            "loaded",
+            "discharged",
+            "accepted",
+            "payable",
+            "inspected"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "basis": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

@@ -35,6 +35,47 @@ from .substitution import (
     substitute_cashflow_currency,
 )
 
+from .conversion import (
+    ConversionBatch,
+    ConversionDateRule,
+    ConversionPolicy,
+    conversion_date_for,
+    convert_cashflows,
+    fx_requirement_for,
+    requirements_for,
+)
+from .fx_fixings import (
+    FXFixingPool,
+    PendingFixing,
+    fixing_date,
+    pending_fixings,
+)
+from .multi_currency import (
+    CurrencyValuationLine,
+    ReportingValuation,
+    currencies_of,
+    currency_exposure,
+    require_single_currency,
+    split_by_currency,
+    value_in_reporting_currency,
+)
+from .settlement_currency import (
+    SettlementCurrencyDecision,
+    SettlementCurrencyResult,
+    SettlementCurrencySource,
+    convert_to_settlement_currency,
+    resolve_settlement_currency,
+)
+from .triangulation import (
+    CrossRate,
+    TriangularInconsistency,
+    check_triangular_consistency,
+    cross_rate,
+    cross_rate_matrix,
+    find_conversion_path,
+    path_rate,
+)
+
 __all__ = (
     # roles
     "CurrencyRole",
@@ -64,4 +105,39 @@ __all__ = (
     "CurrencySubstitutionRule",
     "CurrencySubstitutionOutcome",
     "substitute_cashflow_currency",
+    # fixing pool
+    "FXFixingPool",
+    "PendingFixing",
+    "fixing_date",
+    "pending_fixings",
+    # triangulation
+    "CrossRate",
+    "TriangularInconsistency",
+    "find_conversion_path",
+    "path_rate",
+    "cross_rate",
+    "cross_rate_matrix",
+    "check_triangular_consistency",
+    # batch conversion
+    "ConversionDateRule",
+    "ConversionPolicy",
+    "ConversionBatch",
+    "conversion_date_for",
+    "fx_requirement_for",
+    "requirements_for",
+    "convert_cashflows",
+    # multi-currency views
+    "CurrencyValuationLine",
+    "ReportingValuation",
+    "currencies_of",
+    "split_by_currency",
+    "require_single_currency",
+    "currency_exposure",
+    "value_in_reporting_currency",
+    # settlement currency
+    "SettlementCurrencySource",
+    "SettlementCurrencyDecision",
+    "SettlementCurrencyResult",
+    "resolve_settlement_currency",
+    "convert_to_settlement_currency",
 )

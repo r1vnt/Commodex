@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot delivery terms",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "delivery_terms"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delivery_mechanism",
+        "location_id"
+      ],
+      "properties": {
+        "delivery_mechanism": {
+          "enum": [
+            "cargo_loading",
+            "cargo_discharge",
+            "cargo",
+            "pipeline",
+            "grid",
+            "truck",
+            "rail",
+            "warehouse",
+            "service",
+            "registry",
+            "book_entry",
+            "direct_handover",
+            "warehouse_collection",
+            "warehouse_title_transfer",
+            "terminal_transfer",
+            "tank_to_tank",
+            "custom",
+            "allocated_bullion",
+            "unallocated_bullion"
+          ]
+        },
+        "location_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "grade_id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

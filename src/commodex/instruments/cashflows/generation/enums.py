@@ -24,6 +24,7 @@ class CashFlowGenerationSource(StrEnum):
     CONTRACTUAL_FORMULA = "contractual_formula"
     EXTERNAL_PAYMENT_RECORD = "external_payment_record"
     REVISED_OBSERVATION = "revised_observation"
+    SETTLEMENT_OBLIGATION = "settlement_obligation"
 
 
 class IncrementalChangeKind(StrEnum):

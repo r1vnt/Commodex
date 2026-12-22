@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "pricing_terms",
+  "source_type": "synthetic",
+  "source_id": "DEMO.INDUSTRIAL",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "currency": "USD",
+    "quotation_unit": "USD/tonne",
+    "fixed_price": "300"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "delivery_terms",
+  "source_type": "synthetic",
+  "source_id": "DEMO.METALS",
+  "recorded_at": "2027-01-10T14:00:00Z",
+  "data": {
+    "delivery_mechanism": "warehouse_collection",
+    "location_id": "DEMO.SITE"
+  }
+}

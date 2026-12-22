@@ -46,6 +46,8 @@ def test_coupon_context_and_registered_names():
             options["frequency"] = 2
         if name == "ACT/ACT ICMA":
             options["context"] = ctx
+        if name.startswith("BUS/"):
+            options["calendar"] = BusinessDayCalendar()
         result = exposure(START, END, convention=name, **options)
         assert result.convention_days == day_count(START, END, name, **options)
         assert result.year_fraction == year_fraction(START, END, name, **options)

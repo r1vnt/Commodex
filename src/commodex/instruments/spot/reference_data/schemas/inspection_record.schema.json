@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spot inspection record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "inspection_record"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inspection_id",
+        "instrument_id",
+        "delivery_id",
+        "inspector_id",
+        "inspected_at",
+        "location",
+        "passed"
+      ],
+      "properties": {
+        "inspection_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "delivery_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "inspector_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "inspected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "location": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "certificate_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}
