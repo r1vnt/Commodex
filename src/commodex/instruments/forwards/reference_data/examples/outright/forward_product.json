@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_product",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.OUTRIGHT",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "product_id": "SYNTHETIC.CRUDE.FWD",
+    "commodity_id": "CRUDE_OIL",
+    "specification_id": "SYNTHETIC.CRUDE_OIL.SPEC",
+    "specification_version": "1",
+    "contract_type": "outright"
+  }
+}

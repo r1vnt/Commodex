@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_leg",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.INDUSTRIAL",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "leg_id": "PURCHASE",
+    "buyer": "SYNTHETIC.PLANT",
+    "seller": "SYNTHETIC.SUPPLIER",
+    "role": "purchase",
+    "contract": {
+      "instrument_id": "SYN-UREA-Q2",
+      "commodity_id": "UREA",
+      "specification_id": "SYNTHETIC.UREA.SPEC",
+      "trade_date": "2027-01-04",
+      "maturity_date": "2027-06-30",
+      "direction": "buy",
+      "quantity": {
+        "quantity": "2000",
+        "unit": "t"
+      },
+      "pricing": {
+        "method": "fixed",
+        "currency": "USD",
+        "quotation_unit": "USD/t",
+        "price": "345"
+      },
+      "settlement": {
+        "method": "physical",
+        "currency": "USD"
+      },
+      "delivery": {
+        "start": "2027-04-01",
+        "end": "2027-06-30",
+        "location_id": "SYNTHETIC.UREA.HUB"
+      }
+    }
+  }
+}

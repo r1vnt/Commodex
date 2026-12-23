@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "curve_assignment",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.CASH_SETTLED",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "instrument_id": "SYN-OIL-CASH",
+    "commodity_id": "CRUDE_OIL",
+    "quotation_unit": "USD/bbl",
+    "quotation_currency": "USD",
+    "delivery_start": "2027-04-01",
+    "delivery_end": "2027-04-30",
+    "forward_curve_id": "SYNTHETIC.CURVE.BRENT",
+    "discount_curve_id": "SYNTHETIC.CURVE.USD_OIS"
+  }
+}

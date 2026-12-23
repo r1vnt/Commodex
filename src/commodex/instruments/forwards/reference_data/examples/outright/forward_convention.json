@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_convention",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.OUTRIGHT",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "agreement_id": "SYNTHETIC.MASTER.1",
+    "agreement_type": "master",
+    "execution": "bilateral",
+    "clearing": "uncleared",
+    "effective_from": "2026-01-01"
+  }
+}

@@ -13,6 +13,7 @@ from datetime import datetime
 
 from ...lifecycle.enums import LifecycleEventStatus
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from ..references import PartyReference
 from .definitions import ForwardEventType, forward_event
@@ -24,12 +25,6 @@ __all__ = [
     "confirmation_state",
     "schedule_events",
 ]
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

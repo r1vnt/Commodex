@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from ...lifecycle.delivery import DeliveryWindowSpec
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 
 __all__ = [
@@ -32,12 +33,6 @@ class WindowKind(StrEnum):
     LAYCAN = "laycan"
     TRANSFER = "transfer"
     NOMINATED = "nominated"
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

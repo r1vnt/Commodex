@@ -28,6 +28,7 @@ from ....core.conventions.delivery import (
 )
 from ...lifecycle.nominations import QuantityLedger, QuantityStage
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from ..quantities.fixed import FlowRate, QuantityAmount
 from ..quantities.flow_based import interval_deliveries
@@ -47,12 +48,6 @@ __all__ = [
 
 _OUTCOME_STAGES = (QuantityStage.NOMINATED, QuantityStage.CONFIRMED, QuantityStage.SCHEDULED,
                    QuantityStage.METERED, QuantityStage.ALLOCATED)
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 def _key(interval: TimeInterval):

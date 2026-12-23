@@ -37,9 +37,11 @@ class EmbeddedOptionKind(StrEnum):
     MAKE_UP = "make_up"
     CANCELLATION = "cancellation"
     EXTENSION = "extension"
+    PRICE = "price"
 
 
-_NON_LINEAR = {EmbeddedOptionKind.SWING, EmbeddedOptionKind.VOLUME, EmbeddedOptionKind.MAKE_UP}
+_NON_LINEAR = {EmbeddedOptionKind.SWING, EmbeddedOptionKind.VOLUME, EmbeddedOptionKind.MAKE_UP,
+               EmbeddedOptionKind.PRICE}
 
 
 @dataclass(frozen=True, slots=True)

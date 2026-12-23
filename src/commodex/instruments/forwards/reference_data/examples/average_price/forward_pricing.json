@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_pricing",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.AVERAGE_PRICE",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "method": "average",
+    "currency": "USD",
+    "quotation_unit": "USD/bbl",
+    "weights": [
+      "1",
+      "2"
+    ],
+    "fixings": [
+      {
+        "name": "SYN-W1",
+        "observable_id": "SYNTHETIC.BRENT.DATED",
+        "observation_date": "2027-04-12"
+      },
+      {
+        "name": "SYN-W2",
+        "observable_id": "SYNTHETIC.BRENT.DATED",
+        "observation_date": "2027-04-13"
+      }
+    ]
+  }
+}

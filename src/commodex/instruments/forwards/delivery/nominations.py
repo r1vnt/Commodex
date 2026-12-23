@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 from ...lifecycle.nominations import NominationStatus
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from ..quantities.fixed import QuantityAmount
 from ..quantities.tolerances import ToleranceBand
@@ -30,12 +31,6 @@ __all__ = [
 ]
 
 _FIELDS = ("quantity", "timing", "location", "vessel", "terminal")
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

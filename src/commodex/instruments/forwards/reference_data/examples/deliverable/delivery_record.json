@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "delivery_record",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.DELIVERABLE",
+  "recorded_at": "2027-04-10T16:00:00Z",
+  "data": {
+    "delivery_id": "SYNTHETIC.DEL.1",
+    "instrument_id": "SYN-OIL-APR27",
+    "quantity": "5000",
+    "unit": "bbl",
+    "delivered_at": "2027-04-10T16:00:00Z",
+    "location_id": "SYNTHETIC.CRUDE_OIL.HUB",
+    "status": "completed"
+  }
+}

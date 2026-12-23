@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.ENVIRONMENTAL",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "instrument_id": "SYN-EUA-DEC27",
+    "commodity_id": "EU_ALLOWANCE",
+    "specification_id": "SYNTHETIC.EU_ALLOWANCE.SPEC",
+    "trade_date": "2027-01-04",
+    "maturity_date": "2027-12-15",
+    "direction": "buy",
+    "quantity": {
+      "quantity": "50000",
+      "unit": "tCO2e"
+    },
+    "pricing": {
+      "method": "fixed",
+      "currency": "EUR",
+      "quotation_unit": "EUR/tCO2e",
+      "price": "88.20"
+    },
+    "settlement": {
+      "method": "registry",
+      "currency": "EUR"
+    }
+  }
+}

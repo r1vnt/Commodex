@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_strip",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.STRIPS",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "strip_id": "SYN-GAS-Q2",
+    "commodity_id": "NATURAL_GAS",
+    "specification_id": "SYNTHETIC.NATURAL_GAS.SPEC",
+    "trade_date": "2027-01-04",
+    "quantity": {
+      "quantity": "31000",
+      "unit": "MWh"
+    },
+    "pricing": {
+      "method": "fixed",
+      "currency": "EUR",
+      "quotation_unit": "EUR/MWh",
+      "price": "32.10"
+    },
+    "settlement": {
+      "method": "physical",
+      "currency": "EUR"
+    },
+    "periods": [
+      {
+        "start": "2027-04-01",
+        "end": "2027-04-30"
+      },
+      {
+        "start": "2027-05-01",
+        "end": "2027-05-31"
+      },
+      {
+        "start": "2027-06-01",
+        "end": "2027-06-30"
+      }
+    ]
+  }
+}

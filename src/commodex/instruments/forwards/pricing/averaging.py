@@ -207,6 +207,11 @@ def _weighted_fixings(terms):
     return tuple((f, w.value.value) for f, w in zip(get_fixings(terms), mean.weights, strict=True))
 
 
+def weighted_fixings(terms):
+    """``(fixing, weight)`` pairs of an average-price rule, in contractual order."""
+    return _weighted_fixings(terms)
+
+
 def _observed(result, unit):
     values = {}
     for item in result.resolutions:

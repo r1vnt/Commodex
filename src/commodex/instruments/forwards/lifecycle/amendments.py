@@ -21,6 +21,7 @@ from enum import StrEnum
 from ...base.types import InstrumentObligation
 from ...lifecycle.amendments import Amendment, AmendmentKind
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..base import ForwardInstrument
 from ..exceptions import ForwardValidationError
 from ..quantities.adjustments import QuantityAmendment
@@ -53,12 +54,6 @@ _SHARED = {
     ForwardAmendmentKind.QUANTITY: AmendmentKind.QUANTITY_CHANGE,
     ForwardAmendmentKind.PERIOD: AmendmentKind.DELIVERY_CHANGE,
 }
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 def _texts(values, name):

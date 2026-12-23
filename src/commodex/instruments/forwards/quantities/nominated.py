@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from .fixed import QuantityAmount
 from .variable import QuantityRange
@@ -25,12 +26,6 @@ __all__ = [
     "NominationTerms",
     "resolve_nominations",
 ]
-
-
-def _aware(value: datetime, name: str) -> datetime:
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

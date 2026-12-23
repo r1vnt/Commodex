@@ -1,0 +1,506 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/forwards/forward_amendment.schema.json",
+  "title": "Forwards forward amendment record",
+  "description": "Version 1 external record. Values that are exact (prices, quantities) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "forward_amendment"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amendment_id",
+        "kind",
+        "reason",
+        "effective_date",
+        "recorded_at",
+        "amended_contract"
+      ],
+      "properties": {
+        "amendment_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "quantity",
+            "price",
+            "period",
+            "terms"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "amended_contract": {
+          "$ref": "#/$defs/contract"
+        },
+        "affected_periods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "affected_legs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "fixing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "observable_id",
+        "observation_date"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observation_date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantity",
+        "unit"
+      ],
+      "properties": {
+        "quantity": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "basis": {
+          "enum": [
+            "fixed",
+            "variable",
+            "nominated",
+            "scheduled",
+            "metered"
+          ]
+        }
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "currency",
+        "quotation_unit"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "fixed",
+            "floating",
+            "differential",
+            "indexed",
+            "average",
+            "basis"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "quotation_unit": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}\\s*/\\s*\\S+$"
+        },
+        "price": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "differential": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "multiplier": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "fixing": {
+          "$ref": "#/$defs/fixing"
+        },
+        "fixings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fixing"
+          }
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "receive": {
+          "$ref": "#/$defs/fixing"
+        },
+        "pay": {
+          "$ref": "#/$defs/fixing"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "fixed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "price"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "floating"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fixing"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "differential"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fixing",
+              "differential"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "indexed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fixing"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "average"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fixings"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "basis"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "receive",
+              "pay"
+            ]
+          }
+        }
+      ]
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        },
+        "location_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "grade_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "mechanism": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "incoterm": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "settlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "physical",
+            "cash",
+            "non_deliverable",
+            "registry"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "flexibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "firm",
+            "conditional",
+            "interruptible",
+            "elective"
+          ]
+        },
+        "rule_reference": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "convention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "agreement_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "agreement_type": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "execution": {
+          "enum": [
+            "bilateral",
+            "brokered",
+            "electronic",
+            "organised_market"
+          ]
+        },
+        "clearing": {
+          "enum": [
+            "uncleared",
+            "centrally_cleared"
+          ]
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_to": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id",
+        "commodity_id",
+        "specification_id",
+        "trade_date",
+        "direction",
+        "quantity",
+        "pricing",
+        "settlement"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "direction": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "settlement_reference": {
+          "$ref": "#/$defs/fixing"
+        },
+        "commodity_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "specification_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "specification_version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "trade_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "maturity_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "contract_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quantity": {
+          "$ref": "#/$defs/quantity"
+        },
+        "pricing": {
+          "$ref": "#/$defs/pricing"
+        },
+        "settlement": {
+          "$ref": "#/$defs/settlement"
+        },
+        "flexibility": {
+          "$ref": "#/$defs/flexibility"
+        },
+        "convention": {
+          "$ref": "#/$defs/convention"
+        }
+      }
+    }
+  }
+}

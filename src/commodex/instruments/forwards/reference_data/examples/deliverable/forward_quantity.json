@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_quantity",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.DELIVERABLE",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "quantity": "10000",
+    "unit": "bbl",
+    "basis": "fixed"
+  }
+}

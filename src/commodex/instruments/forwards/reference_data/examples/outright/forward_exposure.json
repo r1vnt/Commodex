@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_exposure",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.OUTRIGHT",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "instrument_id": "SYN-OIL-APR27",
+    "exposure_type": "delivery",
+    "direction": "buy",
+    "commodity_id": "CRUDE_OIL",
+    "calculation_status": "determined",
+    "physical": true,
+    "quantity": {
+      "quantity": "10000",
+      "unit": "bbl"
+    },
+    "delivery_start": "2027-04-01",
+    "delivery_end": "2027-04-30",
+    "location_id": "SYNTHETIC.CRUDE_OIL.HUB"
+  }
+}

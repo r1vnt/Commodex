@@ -16,6 +16,7 @@ from datetime import datetime
 from enum import Enum
 
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from .fixed import QuantityAmount
 from .variable import QuantityRange
@@ -28,12 +29,6 @@ __all__ = [
     "QuantityElectionRight",
     "resolve_quantity_election",
 ]
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

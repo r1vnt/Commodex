@@ -260,6 +260,41 @@ class ForwardContract:
         """Return contractual transfers without executing delivery or payment."""
         return settle_forward(self, context, buyer=buyer, seller=seller, payment_date=payment_date, **inputs)
 
+    # Section 24: the shared-infrastructure API. ``resolve`` above keeps its meaning (one
+    # contractual determination); ``resolution`` gives the full dependency-driven resolution.
+
+    def _api(self):
+        from ..generation.api import Forward
+
+        return Forward(self)
+
+    def resolution(self, context: ForwardContext, inputs=None):
+        return self._api().resolve(context, inputs)
+
+    def required_observables(self, context: ForwardContext, inputs=None):
+        return self._api().required_observables(context, inputs)
+
+    def required_inputs(self, context: ForwardContext, inputs=None):
+        return self._api().required_inputs(context, inputs)
+
+    def generate_lifecycle(self, context: ForwardContext, inputs=None):
+        return self._api().generate_lifecycle(context, inputs)
+
+    def generate_obligations(self, context: ForwardContext, inputs=None):
+        return self._api().generate_obligations(context, inputs)
+
+    def generate_payoffs(self, context: ForwardContext, inputs=None):
+        return self._api().generate_payoffs(context, inputs)
+
+    def generate_cashflows(self, context: ForwardContext, inputs=None):
+        return self._api().generate_cashflows(context, inputs)
+
+    def generate_projections(self, context: ForwardContext, inputs=None, *, allocation=None):
+        return self._api().generate_projections(context, inputs, allocation=allocation)
+
+    def generate_exposures(self, context: ForwardContext, inputs=None):
+        return self._api().generate_exposures(context, inputs)
+
 
 def outright(instrument, *, direction, **terms):
     if instrument.contract_type != ForwardContractType.OUTRIGHT:

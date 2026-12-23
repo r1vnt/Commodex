@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "broker_record",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.METALS",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "broker_id": "SYNTHETIC.BROKER",
+    "broker_reference": "SYN-BRK-42",
+    "trade": {
+      "trade_id": "SYNTHETIC.TRADE.CU",
+      "party": "SYNTHETIC.FABRICATOR",
+      "counterparty": "SYNTHETIC.MINER",
+      "executed_at": "2027-01-04T11:00:00Z",
+      "contract": {
+        "instrument_id": "SYN-CU-JUN27",
+        "commodity_id": "COPPER",
+        "specification_id": "SYNTHETIC.COPPER.SPEC",
+        "trade_date": "2027-01-04",
+        "maturity_date": "2027-06-30",
+        "direction": "buy",
+        "quantity": {
+          "quantity": "25",
+          "unit": "t"
+        },
+        "pricing": {
+          "method": "fixed",
+          "currency": "USD",
+          "quotation_unit": "USD/t",
+          "price": "9400"
+        },
+        "settlement": {
+          "method": "physical",
+          "currency": "USD"
+        },
+        "delivery": {
+          "start": "2027-06-01",
+          "end": "2027-06-30",
+          "location_id": "SYNTHETIC.COPPER.HUB"
+        }
+      }
+    }
+  }
+}

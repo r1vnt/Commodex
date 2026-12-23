@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_amendment",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.OUTRIGHT",
+  "recorded_at": "2027-01-20T12:00:00Z",
+  "data": {
+    "amendment_id": "SYNTHETIC.AMEND.1",
+    "kind": "quantity",
+    "reason": "Synthetic volume increase",
+    "effective_date": "2027-02-01",
+    "recorded_at": "2027-01-20T12:00:00Z",
+    "affected_periods": [
+      "2027-04"
+    ],
+    "amended_contract": {
+      "instrument_id": "SYN-OIL-APR27",
+      "commodity_id": "CRUDE_OIL",
+      "specification_id": "SYNTHETIC.CRUDE_OIL.SPEC",
+      "trade_date": "2027-01-04",
+      "maturity_date": "2027-04-30",
+      "direction": "buy",
+      "quantity": {
+        "quantity": "12000",
+        "unit": "bbl"
+      },
+      "pricing": {
+        "method": "fixed",
+        "currency": "USD",
+        "quotation_unit": "USD/bbl",
+        "price": "75.50"
+      },
+      "settlement": {
+        "method": "physical",
+        "currency": "USD"
+      },
+      "delivery": {
+        "start": "2027-04-01",
+        "end": "2027-04-30",
+        "location_id": "SYNTHETIC.CRUDE_OIL.HUB"
+      }
+    }
+  }
+}

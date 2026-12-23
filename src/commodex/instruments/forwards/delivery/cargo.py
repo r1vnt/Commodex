@@ -18,6 +18,7 @@ from enum import StrEnum
 from ....core.conventions.delivery import PhysicalDeliveryMechanism
 from ....core.conventions.quantity.tolerances import QuantityToleranceRule
 from ...specifications.identifiers import _text
+from .._checks import aware as _aware
 from ..exceptions import ForwardValidationError
 from ..quantities.fixed import QuantityAmount
 from ..quantities.tolerances import ToleranceBand, tolerance_band
@@ -40,12 +41,6 @@ __all__ = [
     "notice_deadline",
     "resolve_cargo_nominations",
 ]
-
-
-def _aware(value, name):
-    if not isinstance(value, datetime) or value.tzinfo is None:
-        raise ForwardValidationError(f"{name} must be a timezone-aware datetime")
-    return value
 
 
 @dataclass(frozen=True, slots=True)

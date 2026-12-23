@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "forward_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FORWARDS.FLEXIBLE",
+  "recorded_at": "2027-01-04T09:00:00Z",
+  "data": {
+    "instrument_id": "SYN-OIL-FLEX",
+    "commodity_id": "CRUDE_OIL",
+    "specification_id": "SYNTHETIC.CRUDE_OIL.SPEC",
+    "trade_date": "2027-01-04",
+    "maturity_date": "2027-04-30",
+    "direction": "buy",
+    "quantity": {
+      "quantity": "10000",
+      "unit": "bbl"
+    },
+    "pricing": {
+      "method": "fixed",
+      "currency": "USD",
+      "quotation_unit": "USD/bbl",
+      "price": "75.50"
+    },
+    "settlement": {
+      "method": "physical",
+      "currency": "USD"
+    },
+    "delivery": {
+      "start": "2027-04-01",
+      "end": "2027-04-30",
+      "location_id": "SYNTHETIC.CRUDE_OIL.HUB"
+    },
+    "flexibility": {
+      "mode": "elective",
+      "rule_reference": "SYNTHETIC.RULE.VOLUME"
+    }
+  }
+}
