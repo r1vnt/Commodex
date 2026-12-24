@@ -17,6 +17,7 @@ from typing import Any, Self
 from ...core.calendar.types import UTCTimestamp
 from ...core.conventions.types import ConventionReference, ConventionVersion
 from ..lifecycle.types import LifecycleReference
+from ..specifications.enums import MarketType
 from ..specifications.identifiers import (
     CommodityId,
     GradeId,
@@ -24,6 +25,7 @@ from ..specifications.identifiers import (
     ProductId,
     SpecificationId,
     SpecificationVersion,
+    VenueId,
     _text,
 )
 from ..specifications.types import SpecificationReference
@@ -38,7 +40,7 @@ from .context import (
 )
 from .enums import ReferencePolicy, ValidationSeverity
 from .exceptions import (
-    IncompatibleReferenceVersionError, InstrumentReferenceError,
+    IncompatibleReferenceVersionError, InstrumentReferenceError, InstrumentValidationError,
     UnresolvedInstrumentReferenceError, _chain_errors,
 )
 from .types import (
@@ -71,6 +73,7 @@ __all__ = (
     "LocationReference",
     "GradeReference",
     "PartyReference",
+    "MarketReference",
     "ReferenceType",
     # Section 9.2 — Policy enum & resolution records
     "ReferencePolicy",
@@ -984,3 +987,23 @@ def resolve_reference_chain(
             )
 
     raise ValueError(f"Reference chain exceeded max_depth={max_depth}")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MarketReference:
+    """The market (and optionally the venue) an instrument trades on.
+
+    Shared by every instrument family; Spot re-exports it.
+    """
+
+    market_id: str
+    market_type: MarketType
+    venue_id: VenueId | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.market_id, str) or not self.market_id.strip():
+            raise InstrumentValidationError("A market identifier is required")
+        object.__setattr__(self, "market_id", self.market_id.strip())
+        object.__setattr__(self, "market_type", MarketType(self.market_type))
+        if self.venue_id is not None:
+            object.__setattr__(self, "venue_id", VenueId(self.venue_id))
