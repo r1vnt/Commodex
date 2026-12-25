@@ -1,17 +1,19 @@
 """Versioned SHA-256 digests of canonical spot definitions and resolved outcomes."""
 
-from hashlib import sha256
-
+from ..base.support.fingerprints import Fingerprinter
 from .base import SpotInstrument, SpotProduct, SpotTrade
 from .contracts import SpotContract
 from .results import ResolvedSpotInstrument
 
 
-def _digest(kind, value):
+def _dumps(value) -> str:
     from .serialisation import to_json
 
-    domain = f"commodex.spot/{kind}/1".encode("ascii")
-    return sha256(domain + b"\0" + to_json(value).encode("utf-8")).hexdigest()
+    return to_json(value)
+
+
+FINGERPRINTER = Fingerprinter("spot", "1", _dumps)
+_digest = FINGERPRINTER.digest
 
 
 def fingerprint_spot(value):

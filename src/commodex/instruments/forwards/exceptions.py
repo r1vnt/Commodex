@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from ..base.support.registry import DuplicateRegistrationError
 from ..base.exceptions import (
     IncompatibleInstrumentLegError,
     InstrumentError,
@@ -145,7 +146,8 @@ class InvalidForwardTerminationError(ForwardValidationError):
     category = "lifecycle"
 
 
-class DuplicateForwardRegistrationError(ForwardValidationError, InstrumentIdentityConflictError):
+class DuplicateForwardRegistrationError(ForwardValidationError, InstrumentIdentityConflictError,
+                                        DuplicateRegistrationError):
     """An entry with the same key, or a clashing alias, already exists."""
 
     default_code = "FWD_DUPLICATE_REGISTRATION"

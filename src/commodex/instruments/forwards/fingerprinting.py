@@ -10,28 +10,32 @@
   two bookings of the same commitment get the same identity even when their
   booking identifiers, versions or metadata differ.
 
-Digests are SHA-256 over the canonical serialised text, prefixed with a
-domain string so that different kinds of fingerprint never collide.
+Digests use the shared domain-separated
+:class:`~commodex.instruments.base.support.Fingerprinter` over the canonical
+serialised text, so different kinds of fingerprint never collide.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
-from hashlib import sha256
 
+from ..base.support.fingerprints import Fingerprinter
 from .base import ForwardInstrument
 from .exceptions import UnsupportedForwardTypeError
 
-__all__ = ["BOOKING_FIELDS", "FINGERPRINT_VERSION", "economic_identity", "fingerprint_forward", "fingerprint_result"]
+__all__ = ["BOOKING_FIELDS", "FINGERPRINTER", "FINGERPRINT_VERSION", "economic_identity", "fingerprint_forward", "fingerprint_result"]
 
 FINGERPRINT_VERSION = "1"
 
 
-def _digest(kind: str, value) -> str:
+def _dumps(value) -> str:
     from .serialisation import dumps_value
 
-    domain = f"commodex.forwards/{kind}/{FINGERPRINT_VERSION}".encode("ascii")
-    return sha256(domain + b"\0" + dumps_value(value).encode("utf-8")).hexdigest()
+    return dumps_value(value)
+
+
+FINGERPRINTER = Fingerprinter("forwards", FINGERPRINT_VERSION, _dumps)
+_digest = FINGERPRINTER.digest
 
 
 def fingerprint_forward(value) -> str:
@@ -84,4 +88,4 @@ def economic_identity(item, *, ignore: tuple[str, ...] | None = None, include: t
         raise UnsupportedForwardTypeError(f"Only booking fields can be ignored, not {sorted(unknown)}")
     bare = replace(instrument, **{name: BOOKING_FIELDS[name] for name in left_out if name not in include})
     value = bare if contract is None else replace(contract, instrument=bare)
-    return "FWD-" + _digest("economics" if contract is None else "economics-contract", value)[:24].upper()
+    return FINGERPRINTER.identity("FWD", "economics" if contract is None else "economics-contract", value)

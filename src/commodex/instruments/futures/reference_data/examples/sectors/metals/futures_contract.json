@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/METALS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-GC",
+      "kind": "physical",
+      "specification_id": "SYNTHETIC.SYN-GC",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.GOLD",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "100",
+        "size_unit": "ozt",
+        "currency": "USD",
+        "quotation_unit": "USD/ozt",
+        "tick_size": "0.10"
+      },
+      "delivery": {
+        "delivery_style": "warrant_transfer",
+        "locations": [
+          "SYNTHETIC.VAULT"
+        ],
+        "warrant_system": "SYNTHETIC.VAULT.WARRANTS"
+      },
+      "assignment_method": "oldest_long"
+    },
+    "maturity": "2027-04",
+    "events": {
+      "FTD": "2025-04-01",
+      "FND": "2027-03-31",
+      "LTD": "2027-04-28",
+      "FDD": "2027-04-01",
+      "LDD": "2027-04-30"
+    },
+    "sector": "metals.precious",
+    "sector_terms": {
+      "minimum_fineness": "0.995",
+      "bar_unit": "ozt",
+      "vault_locations": [
+        "SYNTHETIC.VAULT"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Evaluated futures state: resolved contracts, settlement and delivery results.
+"""Evaluated futures state: resolved contracts, settlement, margin and delivery results, and diagnostics.
 
 Every public name of the package's modules is available here and is
 loaded from its defining module on first access, so importing the
@@ -14,17 +14,41 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from .delivery_result import (
+        FuturesDeliveryResult,
+    )
+    from .diagnostics import (
+        ComponentStatus,
+        Diagnostic,
+        Severity,
+    )
     from .resolved_future import (
         ResolvedFuture,
     )
+    from .settlement_result import (
+        MarginResult,
+        SettlementChainResult,
+    )
 
 _EXPORTS = {
+    "FuturesDeliveryResult": ".delivery_result",
+    "ComponentStatus": ".diagnostics",
+    "Diagnostic": ".diagnostics",
+    "Severity": ".diagnostics",
     "ResolvedFuture": ".resolved_future",
+    "MarginResult": ".settlement_result",
+    "SettlementChainResult": ".settlement_result",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "ComponentStatus",
+    "Diagnostic",
+    "FuturesDeliveryResult",
+    "MarginResult",
     "ResolvedFuture",
+    "SettlementChainResult",
+    "Severity",
 ]
 
 

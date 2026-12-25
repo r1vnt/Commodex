@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/POWER_AND_GAS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-PWR-Y",
+      "kind": "delivery_period",
+      "specification_id": "SYNTHETIC.SYN-PWR-Y",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.POWER",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "1",
+        "size_unit": "MWh",
+        "currency": "EUR",
+        "quotation_unit": "EUR/MWh",
+        "tick_size": "0.01"
+      },
+      "maturity_type": "annual",
+      "final_settlement": "cash",
+      "final_price": {
+        "source": "exchange_settlement"
+      },
+      "delivery_period": {
+        "rate": "1",
+        "rate_unit": "MW",
+        "interval": "hour",
+        "quantity_unit": "MWh",
+        "timezone": "Europe/Berlin"
+      }
+    },
+    "maturity": "Cal-2027",
+    "events": {
+      "FTD": "2024-01-02",
+      "LTD": "2026-12-28",
+      "FSD": "2026-12-28"
+    },
+    "sector": "power_and_gas.power",
+    "sector_terms": {
+      "load": "base",
+      "load_source": "SYNTHETIC market definition"
+    }
+  }
+}

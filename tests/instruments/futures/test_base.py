@@ -248,9 +248,16 @@ class TestBoundaries:
                      if pattern.search(p.read_text(encoding="utf-8"))]
         assert offenders == []
 
+    def test_forwards_and_spot_never_import_futures(self) -> None:
+        root = Path(fu.__file__).parent.parent
+        pattern = re.compile(r"^\s*(from|import)\s+[.\w]*\bfutures\b", re.MULTILINE)
+        offenders = [str(p.relative_to(root)) for family in ("forwards", "spot")
+                     for p in (root / family).rglob("*.py") if pattern.search(p.read_text(encoding="utf-8"))]
+        assert offenders == []
+
     def test_context_and_conventions(self) -> None:
         context = fu.FuturesContext(as_of=datetime(2027, 3, 1, tzinfo=UTC))
-        assert context.effective_at == context.as_of and context.knows(datetime(2027, 2, 28, tzinfo=UTC))
+        assert context.effective_at == context.cutoff and context.knows(datetime(2027, 2, 28, tzinfo=UTC))
         with pytest.raises(fu.FuturesValidationError, match="after the knowledge cutoff"):
             fu.FuturesContext(as_of=datetime(2027, 3, 1, tzinfo=UTC), effective_at=datetime(2027, 3, 2, tzinfo=UTC))
         with pytest.raises(fu.FuturesValidationError, match="time zone"):

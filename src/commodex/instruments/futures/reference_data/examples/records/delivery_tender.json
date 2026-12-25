@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "delivery_tender",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "tender_id": "SYN-TN-1",
+    "contract": {
+      "product": {
+        "product_id": "SYN-ZC",
+        "kind": "physical",
+        "specification_id": "SYNTHETIC.SYN-ZC",
+        "specification_version": "1",
+        "commodity_id": "SYNTHETIC.CORN",
+        "market_id": "SYNTHETIC.EXCHANGE",
+        "economics": {
+          "contract_size": "5000",
+          "size_unit": "bu",
+          "currency": "USD",
+          "quotation_unit": "USc/bu",
+          "tick_size": "0.25",
+          "price_scale": "0.01"
+        },
+        "delivery": {
+          "delivery_style": "single_window",
+          "locations": [
+            "SYNTHETIC.ILLINOIS"
+          ],
+          "grades": [
+            "SYNTHETIC.NO2.YELLOW"
+          ]
+        },
+        "assignment_method": "oldest_long",
+        "price_limits": {
+          "absolute_move": "30",
+          "expansions": [
+            "45"
+          ]
+        }
+      },
+      "maturity": "2027-03",
+      "events": {
+        "FTD": "2025-12-15",
+        "FND": "2027-02-26",
+        "LTD": "2027-03-12",
+        "FSD": "2027-03-12",
+        "FDD": "2027-03-01",
+        "LDD": "2027-03-16"
+      },
+      "sector": "agriculture.grains",
+      "sector_terms": {
+        "crop_year": {
+          "start_month": 9,
+          "source": "SYNTHETIC product rule 2"
+        },
+        "delivery_document": "shipping_certificate"
+      }
+    },
+    "account_id": "SYN-S1",
+    "contracts": 5,
+    "submitted_at": "2027-02-25T22:00:00Z"
+  }
+}

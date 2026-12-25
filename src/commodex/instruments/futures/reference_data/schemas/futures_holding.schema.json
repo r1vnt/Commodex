@@ -1,0 +1,584 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/futures/futures_holding.schema.json",
+  "title": "Futures futures holding record",
+  "description": "Version 1 external record. Exact values (prices, sizes, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "futures_holding"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement_id",
+        "account_id",
+        "instrument_id",
+        "session",
+        "net_contracts",
+        "received_at"
+      ],
+      "properties": {
+        "statement_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "account_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "session": {
+          "type": "string",
+          "format": "date"
+        },
+        "net_contracts": {
+          "type": "integer"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "variation": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "economics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_size",
+        "size_unit",
+        "currency",
+        "quotation_unit",
+        "tick_size"
+      ],
+      "properties": {
+        "contract_size": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "size_unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "quotation_unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "tick_size": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "price_scale": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    },
+    "final_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "exchange_settlement",
+            "index_fixing",
+            "period_average",
+            "auction"
+          ]
+        },
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "window_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "window_end": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delivery_style"
+      ],
+      "properties": {
+        "delivery_style": {
+          "enum": [
+            "single_window",
+            "full_period",
+            "warrant_transfer",
+            "registry_transfer"
+          ]
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "grades": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "delivery_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "delivery_end": {
+          "type": "string",
+          "format": "date"
+        },
+        "warrant_system": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "registry_id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "kind",
+        "specification_id",
+        "commodity_id",
+        "market_id",
+        "economics"
+      ],
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "average_price",
+            "cash",
+            "daily_prompt",
+            "delivery_period",
+            "differential",
+            "physical"
+          ]
+        },
+        "specification_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "specification_version": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "commodity_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "market_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "venue_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "maturity_type": {
+          "enum": [
+            "monthly",
+            "quarterly",
+            "seasonal",
+            "annual",
+            "weekly",
+            "daily",
+            "daily_prompt"
+          ]
+        },
+        "economics": {
+          "$ref": "#/$defs/economics"
+        },
+        "final_price": {
+          "$ref": "#/$defs/final_price"
+        },
+        "final_settlement": {
+          "enum": [
+            "physical",
+            "cash",
+            "elective"
+          ]
+        },
+        "reference_product": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "observable_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "assignment_method": {
+          "enum": [
+            "pro_rata",
+            "oldest_long",
+            "random",
+            "clearing_house_allocation"
+          ]
+        },
+        "settlement_currency": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "settlement_precision": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "increment",
+            "source"
+          ],
+          "properties": {
+            "increment": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        "price_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "absolute_move": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "fraction": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "floor": {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            "expansions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              }
+            }
+          }
+        },
+        "basis": {
+          "enum": [
+            "location",
+            "grade",
+            "time",
+            "pricing_method"
+          ]
+        },
+        "benchmark_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "benchmark_product": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "delivery_period": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rate",
+            "rate_unit",
+            "interval",
+            "quantity_unit",
+            "timezone"
+          ],
+          "properties": {
+            "rate": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "rate_unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "interval": {
+              "enum": [
+                "hour",
+                "day"
+              ]
+            },
+            "quantity_unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "timezone": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "day_start_hour": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23
+            },
+            "shape": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "hours": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  }
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6
+                  }
+                },
+                "excluded_dates": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "conventions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "clearing_house_id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "timezone": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "trading_day_close": {
+              "type": "string",
+              "pattern": "^\\d\\d:\\d\\d(:\\d\\d)?$"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "physical"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "delivery",
+              "assignment_method"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "differential"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "basis",
+              "final_price"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "delivery_period"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "delivery_period"
+            ]
+          }
+        }
+      ]
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "maturity",
+        "events"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "maturity": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "sector": {
+          "enum": [
+            "agriculture.grains",
+            "agriculture.softs",
+            "energy.biofuels",
+            "energy.coal",
+            "energy.crude_oil",
+            "energy.lng",
+            "energy.refined_products",
+            "environmental.carbon_allowances",
+            "environmental.offsets",
+            "freight.freight",
+            "industrial.industrial",
+            "livestock_and_dairy.dairy",
+            "livestock_and_dairy.livestock",
+            "metals.base",
+            "metals.battery",
+            "metals.ferrous",
+            "metals.precious",
+            "power_and_gas.gas",
+            "power_and_gas.power"
+          ]
+        },
+        "sector_terms": {
+          "type": "object"
+        },
+        "events": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            ]
+          },
+          "propertyNames": {
+            "pattern": "^[A-Z]{2,4}$"
+          }
+        }
+      }
+    }
+  }
+}

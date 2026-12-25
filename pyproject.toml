@@ -33,6 +33,7 @@ namespaces = false
 [tool.setuptools.package-data]
 "commodex.instruments.spot" = ["reference_data/schemas/*.json", "reference_data/examples/*/*.json"]
 "commodex.instruments.forwards" = ["reference_data/schemas/*.json", "reference_data/examples/*/*.json"]
+"commodex.instruments.futures" = ["reference_data/schemas/*.json", "reference_data/examples/*/*.json", "reference_data/examples/*/*/*.json"]
 "commodex.instruments.cashflows" = ["reference_data/*/*.json"]
 "commodex.instruments.payoffs" = ["reference_data/*/*.json"]
 "commodex.instruments.observables" = ["reference_data/*/*.json"]

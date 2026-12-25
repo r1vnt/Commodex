@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/ENVIRONMENTAL",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-EUA",
+      "kind": "physical",
+      "specification_id": "SYNTHETIC.SYN-EUA",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.ALLOWANCE",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "1000",
+        "size_unit": "t",
+        "currency": "EUR",
+        "quotation_unit": "EUR/t",
+        "tick_size": "0.01"
+      },
+      "delivery": {
+        "delivery_style": "registry_transfer",
+        "locations": [
+          "SYNTHETIC.REGISTRY"
+        ],
+        "registry_id": "SYNTHETIC.UNION.REGISTRY"
+      },
+      "assignment_method": "pro_rata"
+    },
+    "maturity": "2027-12",
+    "events": {
+      "FTD": "2024-12-16",
+      "LTD": "2027-12-20",
+      "FDD": "2027-12-23",
+      "LDD": "2027-12-23"
+    },
+    "sector": "environmental.carbon_allowances",
+    "sector_terms": {
+      "eligibility": {
+        "first_vintage": 2021,
+        "programmes": [
+          "SYNTHETIC.ETS"
+        ]
+      }
+    }
+  }
+}

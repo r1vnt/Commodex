@@ -7,6 +7,7 @@ from enum import StrEnum
 from ..base.enums import InstrumentType
 
 __all__ = [
+    "AccountType",
     "AdjustmentMethod",
     "AssignmentMethod",
     "ContractSizeClass",
@@ -19,9 +20,14 @@ __all__ = [
     "FuturesStructure",
     "HoldingStatus",
     "InstrumentType",
+    "LimitMeasure",
+    "LimitScope",
     "ListingStatus",
+    "LotMethod",
     "MaturityType",
     "PinnedPrice",
+    "PositionEffect",
+    "PositionEventKind",
     "TradeSide",
     "VariationFrequency",
     "VariationTreatment",
@@ -163,3 +169,46 @@ class DifferentialBasis(StrEnum):
     GRADE = "grade"
     TIME = "time"
     PRICING_METHOD = "pricing_method"
+
+
+class AccountType(StrEnum):
+    NET = "net"  # a purchase offsets an open short, and vice versa
+    GROSS = "gross"  # long and short contracts are held together until explicitly offset
+
+
+class PositionEventKind(StrEnum):
+    TRADE = "trade"
+    REVERSAL = "reversal"  # undoes an earlier event (bust, or the first half of a correction)
+    TRANSFER_OUT = "transfer_out"
+    TRANSFER_IN = "transfer_in"
+    EXCHANGE_FOR_RELATED = "exchange_for_related"
+    OFFSET = "offset"  # gross account: long and short closed together
+    DELIVERY_ASSIGNMENT = "delivery_assignment"
+    OPTION_EXERCISE = "option_exercise"
+    CASH_EXPIRY = "cash_expiry"
+    CASCADE_OUT = "cascade_out"  # parent contracts closed at expiry by a cascade
+    CASCADE_IN = "cascade_in"  # child contracts opened by a cascade, at the parent's final price
+    EARLY_TERMINATION = "early_termination"  # closed before expiry at a supplied price
+
+
+class PositionEffect(StrEnum):
+    OPEN = "open"
+    CLOSE = "close"
+
+
+class LotMethod(StrEnum):
+    FIFO = "fifo"
+    LIFO = "lifo"
+    AVERAGE = "average"
+    SPECIFIED = "specified"
+
+
+class LimitScope(StrEnum):
+    SPOT_MONTH = "spot_month"
+    SINGLE_MONTH = "single_month"
+    ALL_MONTHS = "all_months"
+
+
+class LimitMeasure(StrEnum):
+    NET = "net"  # |long - short|
+    EACH_SIDE = "each_side"  # long and short compared separately

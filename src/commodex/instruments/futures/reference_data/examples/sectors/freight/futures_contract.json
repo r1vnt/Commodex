@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/FREIGHT",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-C5",
+      "kind": "average_price",
+      "specification_id": "SYNTHETIC.SYN-C5",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.ROUTE.C5",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "1000",
+        "size_unit": "t",
+        "currency": "USD",
+        "quotation_unit": "USD/t",
+        "tick_size": "0.005"
+      },
+      "observable_id": "SYNTHETIC.ROUTE.C5.INDEX"
+    },
+    "maturity": "2027-04",
+    "events": {
+      "FTD": "2025-01-02",
+      "LTD": "2027-04-30",
+      "FSD": "2027-04-30"
+    },
+    "sector": "freight.freight",
+    "sector_terms": {
+      "routes": [
+        {
+          "route_id": "SYNTHETIC.ROUTE.C5"
+        }
+      ],
+      "route_source": "SYNTHETIC index methodology"
+    }
+  }
+}

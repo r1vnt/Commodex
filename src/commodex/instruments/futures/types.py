@@ -96,6 +96,12 @@ class FuturesMaturity:
                    contract_month=YearMonth(year, start.month), label=f"Q{quarter}-{year}")
 
     @classmethod
+    def annual(cls, year: int) -> FuturesMaturity:
+        """A calendar-year maturity (1 January to 31 December)."""
+        return cls(maturity_type=MaturityType.ANNUAL, start=date(year, 1, 1), end=date(year, 12, 31),
+                   contract_month=YearMonth(year, 1), label=f"Cal-{year}")
+
+    @classmethod
     def daily(cls, day: date, *, prompt: bool = False) -> FuturesMaturity:
         return cls(maturity_type=MaturityType.DAILY_PROMPT if prompt else MaturityType.DAILY, start=day, end=day)
 

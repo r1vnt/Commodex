@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/LIVESTOCK_AND_DAIRY",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-DA",
+      "kind": "cash",
+      "specification_id": "SYNTHETIC.SYN-DA",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.MILK",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "200000",
+        "size_unit": "lb",
+        "currency": "USD",
+        "quotation_unit": "USD/cwt",
+        "tick_size": "0.01",
+        "price_scale": "0.01"
+      },
+      "final_price": {
+        "source": "index_fixing",
+        "observable_id": "SYNTHETIC.ANNOUNCED.MILK.PRICE"
+      }
+    },
+    "maturity": "2027-03",
+    "events": {
+      "FTD": "2025-04-01",
+      "LTD": "2027-03-30",
+      "FSD": "2027-03-31"
+    },
+    "sector": "livestock_and_dairy.dairy",
+    "sector_terms": {
+      "announced_price": "SYNTHETIC.ANNOUNCED.MILK.PRICE",
+      "announcement": "SYNTHETIC: announced monthly"
+    }
+  }
+}

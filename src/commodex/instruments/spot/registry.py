@@ -7,15 +7,25 @@ An unpinned lookup must identify a unique applicable entry.
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
-from threading import RLock
 
 from ...core.calendar.types import UTCTimestamp
-from ...core.conventions.types import EffectivePeriod
+from ..base.support.registry import DuplicatePolicy, InstrumentRegistry, RegistryEntry  # noqa: F401 - re-exported
 from ..base.terms import PricingTerms, QuantityTerms
 from ..specifications.identifiers import _text
 from .conventions import SpotConvention
-from .enums import CommoditySector, DeliveryMechanism, SettlementMethod, SpotContractType, SpotSector
-from .exceptions import DuplicateSpotRegistrationError, MissingSpotInputError, SpotResolutionError, SpotValidationError
+from .enums import (
+    CommoditySector,
+    DeliveryMechanism,
+    SettlementMethod,
+    SpotContractType,
+    SpotSector,
+)
+from .exceptions import (
+    DuplicateSpotRegistrationError,
+    MissingSpotInputError,
+    SpotResolutionError,
+    SpotValidationError,
+)
 from .protocols import SpotProductProtocol, SpotResolver
 from .terms import SpotDeliveryTerms, SpotSettlementTerms
 
@@ -31,12 +41,6 @@ class SpotEntryKind(StrEnum):
     RESOLVER = "resolver"
     GENERATOR = "generator"
     EXTENSION = "extension"
-
-
-class DuplicatePolicy(StrEnum):
-    ERROR = "error"
-    KEEP = "keep"
-    REPLACE = "replace"
 
 
 DuplicateSpotEntryError = DuplicateSpotRegistrationError
@@ -58,19 +62,10 @@ class SpotFamily:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SpotRegistryEntry:
-    namespace: str
-    kind: SpotEntryKind
-    identifier: str
-    version: str
-    value: object
-    period: EffectivePeriod
+class SpotRegistryEntry(RegistryEntry):
+    """A registry entry; conventions also need to have been published by the knowledge cutoff."""
 
-    @property
-    def key(self):
-        return self.namespace, self.kind, self.identifier, self.version
-
-    def applies(self, day: date | None, as_of: datetime | UTCTimestamp | None) -> bool:
+    def applies(self, day: date | None, as_of: datetime | UTCTimestamp | None = None) -> bool:
         if day is not None and not self.period.contains(day):
             return False
         if self.kind == SpotEntryKind.CONVENTION:
@@ -113,43 +108,44 @@ def _validate(kind, identifier, value):
         raise SpotValidationError(f"Registry identifier must match {identity}")
 
 
-class SpotRegistry:
-    """Thread-safe registry. Use a separate default namespace per convention provider."""
+class SpotRegistry(InstrumentRegistry):
+    """Thread-safe registry. Use a separate default namespace per convention provider.
+
+    The registry machinery is the shared
+    :class:`~commodex.instruments.base.support.InstrumentRegistry`; Spot
+    supplies its entry kinds, value checks and the knowledge-cutoff rule for
+    conventions.
+    """
+
+    entry_kinds = SpotEntryKind
+    default_namespace = "spot"
+    entry_class = SpotRegistryEntry
+    validation_error = SpotValidationError
+    duplicate_error = DuplicateSpotEntryError
+    missing_error = MissingSpotInputError
+    ambiguous_error = SpotResolutionError
+    replace_needs_override = False
 
     def __init__(self, *, namespace="spot"):
-        self._namespace = _text(namespace, "namespace")
-        self._entries: dict[tuple[str, SpotEntryKind, str], dict[str, SpotRegistryEntry]] = {}
-        self._lock = RLock()
+        super().__init__(namespace=namespace)
 
-    def _scope(self, namespace):
-        return self._namespace if namespace is None else _text(namespace, "namespace")
-
-    def register(self, kind, identifier, value, *, namespace=None, version=None,
-                 effective_from=None, effective_to=None, on_duplicate=DuplicatePolicy.ERROR):
-        kind = SpotEntryKind(kind)
-        identifier = _text(identifier, "identifier")
-        policy = DuplicatePolicy(on_duplicate)
+    def check_value(self, kind, identifier, value, validator):
         _validate(kind, identifier, value)
+        if validator is not None:
+            validator(value)
+
+    def prepare(self, kind, identifier, value, version, effective_from, effective_to):
         if kind == SpotEntryKind.CONVENTION:
             if (version not in (None, value.version) or effective_from not in (None, value.effective_from)
                     or effective_to not in (None, value.effective_to)):
                 raise SpotValidationError("Registry metadata conflicts with the convention")
-            version, effective_from, effective_to = value.version, value.effective_from, value.effective_to
-        entry = SpotRegistryEntry(
-            namespace=self._scope(namespace), kind=kind, identifier=identifier, value=value,
-            version="1" if version is None else _text(version, "version"),
-            period=EffectivePeriod(start=effective_from, end=effective_to),
-        )
-        with self._lock:
-            versions = self._entries.setdefault(entry.key[:3], {})
-            previous = versions.get(entry.version)
-            if previous is not None:
-                if policy == DuplicatePolicy.ERROR:
-                    raise DuplicateSpotEntryError(f"Duplicate spot registration {entry.key}")
-                if policy == DuplicatePolicy.KEEP:
-                    return previous
-            versions[entry.version] = entry
-        return entry
+            return value.version, value.effective_from, value.effective_to
+        return version, effective_from, effective_to
+
+    def applies(self, entry, effective_date, *, as_of=None, **selection):
+        if selection:
+            raise TypeError(f"Unknown selection {', '.join(sorted(selection))}")
+        return entry.applies(effective_date, as_of)
 
     def register_product(self, product: SpotProductProtocol, **options):
         return self.register(SpotEntryKind.PRODUCT, product.product_id, product, **options)
@@ -159,46 +155,6 @@ class SpotRegistry:
 
     def register_convention(self, convention: SpotConvention, **options):
         return self.register(SpotEntryKind.CONVENTION, convention.convention_id, convention, **options)
-
-    def list_entries(self, kind=None, *, namespace=None):
-        scope = self._scope(namespace)
-        kind = SpotEntryKind(kind) if kind is not None else None
-        with self._lock:
-            return tuple(versions[version] for key, versions in sorted(self._entries.items())
-                         if key[0] == scope and (kind is None or key[1] == kind)
-                         for version in sorted(versions))
-
-    def resolve_entry(self, kind, identifier, *, namespace=None, version=None, effective_date=None, as_of=None):
-        kind, identifier = SpotEntryKind(kind), _text(identifier, "identifier")
-        scope = self._scope(namespace)
-        with self._lock:
-            versions = self._entries.get((scope, kind, identifier), {})
-            if version is None:
-                candidates = tuple(versions.values())
-            else:
-                entry = versions.get(_text(version, "version"))
-                candidates = (entry,) if entry else ()
-        matches = [entry for entry in candidates if entry.applies(effective_date, as_of)]
-        if not matches:
-            raise MissingSpotInputError(f"No eligible {kind} for {scope}:{identifier}")
-        if len(matches) > 1:
-            raise SpotResolutionError(f"Ambiguous {kind} for {scope}:{identifier}, specify a version")
-        return matches[0]
-
-    def get(self, kind, identifier, **selection):
-        return self.resolve_entry(kind, identifier, **selection).value
-
-    def unregister(self, kind, identifier, *, version, namespace=None):
-        key = self._scope(namespace), SpotEntryKind(kind), _text(identifier, "identifier"), _text(version, "version")
-        with self._lock:
-            try:
-                versions = self._entries[key[:3]]
-                removed = versions.pop(key[3])
-                if not versions:
-                    del self._entries[key[:3]]
-                return removed
-            except KeyError as exc:
-                raise MissingSpotInputError(f"Unknown spot registration {key}") from exc
 
     def get_conventions(self, instrument, *, context) -> tuple[SpotConvention, ...]:
         """Supply candidates to Spot's existing market and contract precedence rules."""

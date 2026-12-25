@@ -27,6 +27,7 @@ from .enums import (
     VariationTreatment,
 )
 from .exceptions import FuturesValidationError
+from .quotation.settlement_precision import SettlementPrecision
 from .references import (
     CalendarReference,
     ConventionReference,
@@ -108,9 +109,12 @@ class FuturesSettlementTerms:
     elective_default: FinalSettlementStyle | None = None
     calendar_reference: CalendarReference | None = None
     convention_reference: ConventionReference | None = None
+    settlement_precision: SettlementPrecision | None = None  # the settlement price grid, apart from the tick
 
     def __post_init__(self):
         object.__setattr__(self, "final_settlement", FinalSettlementStyle(self.final_settlement))
+        if self.settlement_precision is not None and not isinstance(self.settlement_precision, SettlementPrecision):
+            raise FuturesValidationError("settlement_precision must be a SettlementPrecision")
         object.__setattr__(self, "variation", VariationTreatment(self.variation))
         if not isinstance(self.final_price, FinalPriceTerms):
             raise FuturesValidationError("Supply the final price terms")

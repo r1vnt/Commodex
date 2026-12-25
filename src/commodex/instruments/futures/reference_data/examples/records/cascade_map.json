@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "cascade_map",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "rules": [
+      {
+        "rule_id": "SYN-PWR-Y-CASCADE",
+        "parent_product_id": "SYN-PWR-Y",
+        "source": "SYNTHETIC product rule 4",
+        "steps": [
+          {
+            "child_product": {
+              "product_id": "SYN-PWR-M",
+              "kind": "delivery_period",
+              "specification_id": "SYNTHETIC.SYN-PWR-M",
+              "specification_version": "1",
+              "commodity_id": "SYNTHETIC.POWER",
+              "market_id": "SYNTHETIC.EXCHANGE",
+              "economics": {
+                "contract_size": "1",
+                "size_unit": "MWh",
+                "currency": "EUR",
+                "quotation_unit": "EUR/MWh",
+                "tick_size": "0.01"
+              },
+              "maturity_type": "monthly",
+              "final_settlement": "cash",
+              "final_price": {
+                "source": "exchange_settlement"
+              },
+              "delivery_period": {
+                "rate": "1",
+                "rate_unit": "MW",
+                "interval": "hour",
+                "quantity_unit": "MWh",
+                "timezone": "Europe/Berlin"
+              }
+            },
+            "unit": "month",
+            "span": 1,
+            "count": 3
+          },
+          {
+            "child_product": {
+              "product_id": "SYN-PWR-Q",
+              "kind": "delivery_period",
+              "specification_id": "SYNTHETIC.SYN-PWR-Q",
+              "specification_version": "1",
+              "commodity_id": "SYNTHETIC.POWER",
+              "market_id": "SYNTHETIC.EXCHANGE",
+              "economics": {
+                "contract_size": "1",
+                "size_unit": "MWh",
+                "currency": "EUR",
+                "quotation_unit": "EUR/MWh",
+                "tick_size": "0.01"
+              },
+              "maturity_type": "quarterly",
+              "final_settlement": "cash",
+              "final_price": {
+                "source": "exchange_settlement"
+              },
+              "delivery_period": {
+                "rate": "1",
+                "rate_unit": "MW",
+                "interval": "hour",
+                "quantity_unit": "MWh",
+                "timezone": "Europe/Berlin"
+              }
+            },
+            "unit": "month",
+            "span": 3,
+            "count": 3
+          }
+        ]
+      }
+    ]
+  }
+}

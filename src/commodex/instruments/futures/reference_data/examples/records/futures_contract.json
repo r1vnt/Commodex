@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-CL",
+      "kind": "cash",
+      "specification_id": "SYNTHETIC.SYN-CL",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.CRUDE",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "1000",
+        "size_unit": "bbl",
+        "currency": "USD",
+        "quotation_unit": "USD/bbl",
+        "tick_size": "0.01"
+      },
+      "final_price": {
+        "source": "index_fixing",
+        "observable_id": "SYNTHETIC.CRUDE.INDEX"
+      },
+      "settlement_precision": {
+        "increment": "0.01",
+        "source": "SYNTHETIC rule 1.1"
+      },
+      "conventions": {
+        "timezone": "America/New_York",
+        "trading_day_close": "14:30"
+      }
+    },
+    "maturity": "2027-03",
+    "events": {
+      "FTD": "2025-01-02",
+      "LTD": "2027-02-19",
+      "FSD": "2027-02-19"
+    },
+    "sector": "energy.crude_oil",
+    "sector_terms": {
+      "index": "SYNTHETIC.CRUDE.INDEX"
+    }
+  }
+}

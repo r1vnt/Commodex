@@ -26,6 +26,9 @@ if TYPE_CHECKING:
         check_price,
         check_trade,
     )
+    from .settlement_precision import (
+        SettlementPrecision,
+    )
 
 _EXPORTS = {
     "ContractEconomics": ".economics",
@@ -36,6 +39,7 @@ _EXPORTS = {
     "LimitOverride": ".price_limits",
     "check_price": ".price_limits",
     "check_trade": ".price_limits",
+    "SettlementPrecision": ".settlement_precision",
 }
 _SUBPACKAGES = ()
 
@@ -45,6 +49,7 @@ __all__ = [
     "FuturesPriceLimits",
     "LimitCheck",
     "LimitOverride",
+    "SettlementPrecision",
     "check_price",
     "check_trade",
     "unit_conversion_factor",

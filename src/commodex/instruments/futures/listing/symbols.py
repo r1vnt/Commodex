@@ -22,7 +22,7 @@ from ....core.calendar.prompts.year_codes import (
     resolve_contract_year,
 )
 from ....core.calendar.types import YearMonth
-from ..exceptions import FuturesValidationError
+from ..exceptions import AmbiguousContractSymbolError, FuturesValidationError
 from ..identifiers import ContractIdentity
 
 __all__ = ["ParsedSymbol", "SymbolAlias", "SymbolBook", "format_symbol", "parse_symbol"]
@@ -59,7 +59,7 @@ def parse_symbol(symbol: str, *, roots: Iterable[str], context: YearResolutionCo
     year = resolve_contract_year(year_code, context=context, contract_month=month) if len(year_code) < 4 \
         else int(year_code)
     if isinstance(year, tuple):
-        raise FuturesValidationError(f"{symbol!r} is ambiguous: candidate years {year}")
+        raise AmbiguousContractSymbolError(f"{symbol!r} is ambiguous: candidate years {year}")
     return ParsedSymbol(symbol=text, root=root, contract_month=YearMonth(year, month), year_digits=len(year_code))
 
 

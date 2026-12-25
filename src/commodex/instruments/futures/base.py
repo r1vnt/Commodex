@@ -41,6 +41,7 @@ from .enums import (
     FuturesStructure,
     HoldingStatus,
     InstrumentType,
+    ListingStatus,
     MaturityType,
     TradeSide,
 )
@@ -339,6 +340,12 @@ class FuturesInstrument:
                 if e.event_type is ContractEventType(event_type) and e.value is not None and e.status not in _GONE]
         return min(days) if days else None
 
+    def event_dates(self, event_type: ContractEventType) -> tuple[date, ...]:
+        """Every live date of a lifecycle event, in order (empty if the lifecycle does not give it)."""
+        return tuple(sorted({e.value if type(e.value) is date else e.value.date() for e in self.lifecycle.events
+                             if e.event_type is ContractEventType(event_type) and e.value is not None
+                             and e.status not in _GONE}))
+
     @property
     def first_trading_date(self) -> date | None:
         return self.event_date(ContractEventType.FTD)
@@ -389,6 +396,32 @@ class FuturesInstrument:
     def get_settlement_definition(self):
         return self._base.terms.settlement_definition
 
+    # Public interface (generation.api). A contract has no direction or quantity, so no cash flows.
+
+    def required_observables(self, context, inputs=None):
+        """Settlement prices and fixings the contract needs, and whether each is known at the cutoff."""
+        from .generation.observables import required_observables
+
+        return required_observables(self, context, inputs)
+
+    def required_inputs(self, context, inputs=None):
+        """Every requirement still unmet at the cutoff."""
+        from .generation.observables import required_inputs
+
+        return required_inputs(self, context, inputs)
+
+    def generate_lifecycle(self, context, inputs=None):
+        """Occurred and upcoming events, listing status and phase at the evaluated time."""
+        from .generation.lifecycle import generate_lifecycle
+
+        return generate_lifecycle(self, context, inputs)
+
+    def resolve(self, context, inputs=None):
+        """The full resolution (``resolution.resolve_future``)."""
+        from .resolution.engine import resolve_future
+
+        return resolve_future(self, context, inputs)
+
 
 # ------------------------------------------------------------------------------------------------ trade
 
@@ -412,6 +445,7 @@ class FuturesTrade:
     price: Decimal
     executed_at: datetime
     trade_date: date | None = None
+    clearing_date: date | None = None  # when the clearing house registers it (defaults to the trade date)
     cleared_with: PartyReference | None = None
     off_tick: bool = False
     metadata: InstrumentMetadata | None = None
@@ -434,9 +468,20 @@ class FuturesTrade:
             object.__setattr__(self, "trade_date", self.instrument.conventions.trade_date_for(self.executed_at))
         elif type(self.trade_date) is not date:
             raise FuturesValidationError("trade_date must be a date")
+        if self.clearing_date is None:
+            object.__setattr__(self, "clearing_date", self.trade_date)
+        elif type(self.clearing_date) is not date or self.clearing_date < self.trade_date:
+            raise FuturesValidationError("A trade is cleared on or after its trade date")
         last = self.instrument.last_trading_date
         if last is not None and self.trade_date > last:
             raise FuturesValidationError(f"{self.instrument.instrument_id} stopped trading on {last}")
+        from .classification import (
+            listing_status,  # trading is blocked while the contract is suspended
+        )
+
+        if listing_status(self.instrument.lifecycle, self.trade_date) is ListingStatus.SUSPENDED:
+            raise FuturesValidationError(f"{self.instrument.instrument_id} is suspended on {self.trade_date}; "
+                                         f"no trade can be executed (settlement continues where prices are supplied)")
         if self.cleared_with is not None and not isinstance(self.cleared_with, PartyReference):
             raise FuturesValidationError("cleared_with must be a PartyReference")
 
@@ -529,6 +574,50 @@ class FuturesHolding:
             long, short = max(net, 0), max(-net, 0)
         return cls(holding_id=holding_id, account_id=account_id, instrument=instrument, as_of=as_of,
                    long_contracts=long, short_contracts=short)
+
+    # Public interface (generation.api): cash flows, obligations and exposure come from the holding.
+
+    def generate_settlements(self, context, inputs=None):
+        """The settlement chain of this account in this contract."""
+        from .generation.cashflows import generate_settlements
+
+        return generate_settlements(self, context, inputs)
+
+    def generate_cashflows(self, context, inputs=None):
+        """Variation, corrections and delivery payments."""
+        from .generation.cashflows import generate_cashflows
+
+        return generate_cashflows(self, context, inputs)
+
+    def generate_obligations(self, context, inputs=None):
+        """Delivery obligations as Lifecycle records."""
+        from .generation.obligations import generate_obligations
+
+        return generate_obligations(self, context, inputs)
+
+    def generate_exposures(self, context, inputs=None):
+        """Open-contract and delivery exposure."""
+        from .generation.exposures import generate_exposures
+
+        return generate_exposures(self, context, inputs)
+
+    def generate_all(self, context, inputs=None):
+        """Settlements, cash flows, obligations, exposures and payoff from one resolution."""
+        from .generation.cashflows import generate_holding_outputs
+
+        return generate_holding_outputs(self, context, inputs)
+
+    def generate_payoff(self):
+        """The one-period variation payoff from the shared Payoffs engine."""
+        from .generation.payoffs import holding_payoff
+
+        return holding_payoff(self)
+
+    def resolve(self, context, inputs=None):
+        """The full resolution of this account in this contract."""
+        from .generation.cashflows import resolve_holding_future
+
+        return resolve_holding_future(self, context, inputs)
 
     def at_expiry(self, as_of: datetime) -> FuturesHolding:
         """The holding once the contract expires: closed (cash) or carried into delivery (physical).

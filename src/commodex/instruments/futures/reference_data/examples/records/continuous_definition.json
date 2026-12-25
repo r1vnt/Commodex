@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "continuous_definition",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "series_id": "SYN-CL.C1.difference",
+    "product_id": "SYN-CL",
+    "adjustment": "difference",
+    "direction": "backward",
+    "roll": {
+      "strategy_id": "SYN-ROLL-5D",
+      "selection_type": "next_listed_contract"
+    }
+  }
+}

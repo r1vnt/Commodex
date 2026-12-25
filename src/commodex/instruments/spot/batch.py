@@ -1,11 +1,10 @@
 """Ordered, bounded spot resolution with immutable, per-request inputs."""
 
 from collections.abc import Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from itertools import islice
 from types import MappingProxyType
 
+from ..base.support.batch import ordered_map
 from .context import SpotContext
 from .exceptions import SpotResolutionError
 from .resolution import SpotResolutionEngine
@@ -32,12 +31,9 @@ class SpotBatchItem:
 def iter_resolve_spots(sources: Iterable, context: SpotContext, *, resolver=None, workers=1,
                        chunk_size=256, fail_fast=False):
     """Yield in input order. Only opt into workers for thread-safe providers."""
-    if any(type(n) is not int or n < 1 for n in (workers, chunk_size)):
-        raise ValueError("Expected positive worker and chunk counts")
     engine = SpotResolutionEngine() if resolver is None else resolver
 
-    def evaluate(pair):
-        index, item = pair
+    def evaluate(index, item):
         request = item if isinstance(item, SpotRequest) else SpotRequest(item)
         try:
             result = engine.resolve(request.source, request.context or context, **request.inputs)
@@ -53,13 +49,7 @@ def iter_resolve_spots(sources: Iterable, context: SpotContext, *, resolver=None
             error.__cause__ = exc
             return SpotBatchItem(index, error=error)
 
-    indexed = enumerate(sources)
-    if workers == 1:
-        yield from map(evaluate, indexed)
-        return
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        while chunk := tuple(islice(indexed, chunk_size)):
-            yield from pool.map(evaluate, chunk)
+    yield from ordered_map(evaluate, sources, workers=workers, chunk_size=chunk_size)
 
 
 def resolve_spots(sources, context, **options) -> tuple[SpotBatchItem, ...]:

@@ -55,10 +55,24 @@ PACKAGES: dict[str, tuple[str, tuple[str, ...]]] = {
     "instruments/futures": (
         "Listed commodity futures: products, listed contracts, trades, holdings and strategies.",
         ("base", "types", "enums", "exceptions", "identifiers", "references", "metadata", "terms", "conventions",
-         "classification", "requirements", "context")),
+         "classification", "requirements", "context", "protocols")),
+    "instruments/futures/generation": (
+        ("Public futures interface: contract requirements and lifecycle; holding settlements, cash flows, "
+        "obligations, exposures and payoff."),
+        ("api", "lifecycle", "observables", "payoffs", "cashflows", "obligations", "exposures")),
+    "instruments/futures/market_data": (
+        ("Futures pricing interfaces: separate price fields, declared curves, market-data requirements and "
+        "valuation inputs."),
+        ("prices", "requirements", "valuation")),
+    "instruments/futures/adapters": (
+        ("Futures record adapters: versioned external records (products, contracts, trades, clearing holdings, "
+        "settlement prices and corrections, margin, tenders, assignments, cascade maps, continuous definitions) "
+        "validated and converted offline, with provenance kept."),
+        ("records", "product_definitions", "executions", "clearing_statements", "settlement_prices",
+         "margin_records", "delivery_records")),
     "instruments/futures/results": (
-        "Evaluated futures state: resolved contracts, settlement and delivery results.",
-        ("resolved_future",)),
+        "Evaluated futures state: resolved contracts, settlement, margin and delivery results, and diagnostics.",
+        ("resolved_future", "settlement_result", "delivery_result", "diagnostics")),
     "instruments/futures/contracts": (
         ("Contract variants: physical, cash-settled, average-price, differential, delivery-period, daily-prompt "
          "and size variants."),
@@ -70,6 +84,58 @@ PACKAGES: dict[str, tuple[str, tuple[str, ...]]] = {
     "instruments/futures/quotation": (
         "Quotation: contract economics (size, currency scale, multiplier) and daily price limits.",
         ("economics", "price_limits")),
+    "instruments/futures/trading": (
+        "Trading: fills and corrections, blocks, TAS and TAM, exchanges for related positions, spreads, give-ups.",
+        ("executions", "blocks", "settlement_relative", "exchange_for_related", "spread_executions", "give_ups")),
+    "instruments/futures/positions": (
+        "Positions: append-only ledger, recalculated holdings, offsets, lots, transfers and position limits.",
+        ("ledger", "holding", "offsets", "lots", "transfers", "limits")),
+    "instruments/futures/settlement": (
+        ("Settlement: versioned prices, the settlement chain, daily and intraday variation, corrections, final "
+        "settlement and currency."),
+        ("prices", "chain", "daily", "intraday", "corrections", "final", "currency")),
+    "instruments/futures/margin": (
+        "Margin records: supplied requirements, account balances by economic meaning, and margin calls.",
+        ("requirements", "account", "calls")),
+    "instruments/futures/expiry": (
+        "Expiry: independent contract dates, deadlines, expiry outcomes and cascading.",
+        ("dates", "deadlines", "outcomes", "cascading")),
+    "instruments/futures/delivery": (
+        ("Physical delivery: eligibility, tenders, assignment, adjustments, invoices, warrants, ratable delivery, "
+        "alternatives, failures and the hand-off to Lifecycle and Cashflows."),
+        ("eligibility", "tender", "assignment", "adjustments", "invoicing", "warrants", "period_delivery",
+         "alternatives", "failures", "handoff")),
+    "instruments/futures/rolling": (
+        ("Position rolls: Calendar roll plans turned into linked closing and opening trades, their state and their "
+        "costs."),
+        ("position_rolls", "executions", "costs")),
+    "instruments/futures/continuous": (
+        ("Continuous price series: analytical constructions joined from listed contracts, with adjustment, "
+        "constant maturity, returns and full lineage. Not instruments."),
+        ("definition", "selection", "adjustment", "constant_maturity", "lineage", "series")),
+    "instruments/futures/structures": (
+        ("Futures structures: calendar spreads, butterflies, condors, strips, intercommodity, processing, location "
+        "and quality spreads, composed from listed legs with stated sign conventions."),
+        ("multi_leg", "calendar_spreads", "butterflies", "strips", "intercommodity", "processing",
+         "location_and_quality")),
+    "instruments/futures/sectors": (
+        ("Futures sectors: each sector class wraps one generic contract and adds only the terms its sector needs. "
+        "Weather futures belong in weather/ and commodity index futures in indices/; both can reuse the futures "
+        "listing, position and settlement modules."),
+        ("common", "energy", "power_and_gas", "metals", "agriculture", "livestock_and_dairy", "environmental",
+         "freight", "industrial")),
+    "instruments/futures/exposure": (
+        ("Futures exposure: contracts, physical quantity, delivery period, settlement currency and fixed or unfixed "
+        "quantity, as contractual facts. No delta, value-at-risk or hedge ratios are calculated."),
+        ("contracts", "maturity", "delivery", "currency", "fixing")),
+    "instruments/futures/resolution": (
+        ("Futures resolution: contract, holding, settlement, margin, expiry, delivery and outputs, resolved in "
+        "dependency order at an explicit cutoff. An instrument with no holding still resolves."),
+        ("engine", "contract", "positions", "settlement", "expiry", "delivery", "limits", "reconciliation", "observations")),
+    "instruments/base/support": (
+        ("Support machinery shared by every instrument family: registry, schema migrations, fingerprints, "
+        "serialisation and batch evaluation."),
+        ("registry", "migrations", "fingerprints", "serialisation", "batch", "physical")),
     "core/calendar/rolling/strategies": (
         "Strategy components share the common trigger, selector and allocation engines.",
         ("constant_maturity", "index_based", "liquidity_based")),
@@ -141,7 +207,12 @@ def isort_key(name: str) -> tuple[int, str]:
         group = 1
     else:
         group = 2
-    return group, name
+    return group, name.lower(), name  # ruff compares names case-insensitively
+
+
+def all_key(name: str) -> tuple[int, str]:
+    """ruff RUF022 order for ``__all__``: CONSTANTS, Classes, then the rest, each compared case-sensitively."""
+    return isort_key(name)[0], name
 
 
 def render(package: str, doc: str, preferred: tuple[str, ...]) -> str:
@@ -173,7 +244,7 @@ def render(package: str, doc: str, preferred: tuple[str, ...]) -> str:
             lines.append(f'    "{name}": ".{module}",')
     lines += ["}", f"_SUBPACKAGES = {tuple(subpackages)!r}", "",
               "__all__ = [",
-              *[f'    "{n}",' for n in sorted(mapping, key=isort_key)],
+              *[f'    "{n}",' for n in sorted(mapping, key=all_key)],
               "]", "", "",
               "def __getattr__(name: str):",
               "    if name in _SUBPACKAGES:",

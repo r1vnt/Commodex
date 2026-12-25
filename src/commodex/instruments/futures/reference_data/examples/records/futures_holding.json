@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_holding",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "statement_id": "SYN-ST-0201",
+    "account_id": "SYN-A1",
+    "instrument_id": "SYN-CL-2027-03",
+    "session": "2027-02-01",
+    "net_contracts": 10,
+    "received_at": "2027-02-01T23:00:00Z",
+    "variation": "5000.00",
+    "currency": "USD"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "margin_requirement",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.RECORDS",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "requirement_id": "SYN-IM-1",
+    "account_id": "SYN-A1",
+    "currency": "USD",
+    "initial": "6000",
+    "maintenance": "5500",
+    "effective_at": "2027-02-01T00:00:00Z",
+    "received_at": "2027-01-31T22:00:00Z",
+    "scope": "contract",
+    "scope_id": "SYN-CL-2027-03"
+  }
+}

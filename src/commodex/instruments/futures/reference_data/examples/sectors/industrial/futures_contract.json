@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "futures_contract",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.FUTURES.SECTORS/INDUSTRIAL",
+  "recorded_at": "2027-02-10T22:00:00Z",
+  "data": {
+    "product": {
+      "product_id": "SYN-LBR",
+      "kind": "physical",
+      "specification_id": "SYNTHETIC.SYN-LBR",
+      "specification_version": "1",
+      "commodity_id": "SYNTHETIC.LUMBER",
+      "market_id": "SYNTHETIC.EXCHANGE",
+      "economics": {
+        "contract_size": "27500",
+        "size_unit": "board_feet",
+        "currency": "USD",
+        "quotation_unit": "USD/board_feet",
+        "tick_size": "0.0005"
+      },
+      "delivery": {
+        "delivery_style": "single_window",
+        "locations": [
+          "SYNTHETIC.MILL"
+        ],
+        "grades": [
+          "SYNTHETIC.SPF.2X4"
+        ]
+      },
+      "assignment_method": "oldest_long"
+    },
+    "maturity": "2027-05",
+    "events": {
+      "FTD": "2025-05-01",
+      "FND": "2027-04-29",
+      "LTD": "2027-05-14",
+      "FDD": "2027-05-03",
+      "LDD": "2027-05-28"
+    },
+    "sector": "industrial.industrial",
+    "sector_terms": {
+      "material": "lumber",
+      "stated_unit": "board_feet"
+    }
+  }
+}

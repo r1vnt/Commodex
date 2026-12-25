@@ -111,7 +111,8 @@ class TestSerialisation:
             ser.to_json(object())
 
     def test_schema_migration_chain(self, monkeypatch) -> None:
-        monkeypatch.setattr(ver, "_MIGRATIONS", {})
+        monkeypatch.setattr(ver, "SCHEMA", ver.SchemaMigrations(ver.SCHEMA_VERSION, family="forward",
+                                                                error=ForwardSerialisationError))
         tag = "commodex.instruments.forwards.results.diagnostics.Diagnostic"
         old = ("forwards/0", ("record", tag, {"code": "c", "text": "m", "component": "x"}), "")
         rename = ver.rename_record_fields(tag, {"text": "message"})
@@ -223,7 +224,10 @@ class TestSectionChoiceChanges:
 
     def test_only_commodex_records_are_restored(self) -> None:
         forged = (ser.SCHEMA_VERSION, ("record", "subprocess.Popen", {"args": "calc"}))
-        document = ser.calendar.dumps((*forged, ser._digest(forged[1])))
+        from commodex.core.calendar import serialisation as calendar
+        from commodex.instruments.base.support import serialisation as shared
+
+        document = calendar.dumps((*forged, shared._digest(forged[1])))
         with pytest.raises(ForwardSerialisationError):
             ser.from_json(document)
 

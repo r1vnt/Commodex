@@ -59,9 +59,14 @@ class FuturesPeriodSnapshot:
     physical_delivery_contracts: Decimal | None = None
     physical_delivery_payment_date: date | None = None
     physical_obligation_id: ObligationId | str | None = None
+    corrects_period_id: str | None = None  # CORRECTION: the settled period whose price is revised
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "period_id", _text(self.period_id, "period_id"))
+        if self.corrects_period_id is not None:
+            if self.kind != FuturesSettlementKind.CORRECTION and str(self.kind) != "correction":
+                raise ValueError("corrects_period_id is only given on a CORRECTION period")
+            object.__setattr__(self, "corrects_period_id", _text(self.corrects_period_id, "corrects_period_id"))
         if type(self.settlement_date) is not date:
             raise TypeError("settlement_date must be a datetime.date")
         object.__setattr__(self, "settlement_price", _exact_decimal(self.settlement_price, "settlement_price"))
@@ -139,6 +144,15 @@ class FuturesSettlementSeriesResult:
     closing_position: Decimal
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _SettledPeriod:
+    period_id: str
+    opening_position: Decimal
+    closing_position: Decimal
+    settlement_price: Decimal
+    prior_price: Decimal | None
+
+
 def generate_futures_settlement_cashflows(
     spec: FuturesCashFlowSpec,
     *,
@@ -147,6 +161,13 @@ def generate_futures_settlement_cashflows(
     """Generate incremental daily/intraday/final/correction/delivery futures settlement cashflows.
 
     Never pays the full cumulative futures payoff again at expiry once daily MTM periods have settled.
+
+    A CORRECTION revises the price of the period named by ``corrects_period_id``
+    (the latest settled period when omitted). It pays the position held at
+    that period's close times the price change, and, when a later period has
+    already settled from the old price, reverses that at the later period's
+    opening position. The carried price changes only when the corrected period
+    is the latest one.
     """
     if not isinstance(spec, FuturesCashFlowSpec):
         raise TypeError(f"Expected FuturesCashFlowSpec, got {type(spec).__name__}")
@@ -157,39 +178,63 @@ def generate_futures_settlement_cashflows(
     cumulative_settled = Decimal("0")
     variation_flows: list[CashFlow] = []
     delivery_flows: list[CashFlow] = []
+    settled: list[_SettledPeriod] = []
 
     for snap in spec.periods:
         open_pos = snap.opening_position if snap.opening_position is not None else position
         prev_s = snap.previous_settlement_price if snap.previous_settlement_price is not None else prev_price
 
         if snap.kind is FuturesSettlementKind.CORRECTION:
-            if snap.prior_settled_price_for_correction is None:
+            target_id = snap.corrects_period_id or (settled[-1].period_id if settled else None)
+            index = next((i for i, rec in enumerate(settled) if rec.period_id == target_id), None)
+            if index is None:
                 raise ValueError(
-                    f"FuturesPeriodSnapshot {snap.period_id!r} with kind=CORRECTION requires prior_settled_price_for_correction"
-                )
-            corr_cf = calculate_settlement_correction(
-                cashflow_id=f"{spec.cashflow_id_prefix}-{snap.period_id}-CORR",
-                instrument_id=spec.instrument_id,
-                currency=spec.currency,
-                holder=spec.holder,
-                clearing_house=spec.clearing_house,
-                settlement_date=snap.settlement_date,
-                payment_date=snap.payment_date,
-                position=open_pos,
-                prior_settlement_price=snap.prior_settled_price_for_correction,
-                corrected_settlement_price=snap.settlement_price,
-                contract_multiplier=spec.contract_multiplier,
-                perspective_party=persp,
-                precision_policy=spec.precision_policy,
-                provenance=spec.provenance,
-                metadata=spec.metadata,
-            )
-            variation_flows.append(corr_cf)
-            delta_signed = open_pos * spec.contract_multiplier * (
-                snap.settlement_price - snap.prior_settled_price_for_correction
-            )
-            cumulative_settled += delta_signed
-            prev_price = snap.settlement_price
+                    f"Correction {snap.period_id!r} names unknown or unsettled period {target_id!r}")
+            target = settled[index]
+            old_price = target.settlement_price
+            if snap.prior_settled_price_for_correction is not None and snap.prior_settled_price_for_correction != old_price:
+                raise ValueError(
+                    f"Correction {snap.period_id!r}: prior price {snap.prior_settled_price_for_correction} does not "
+                    f"match the price {old_price} currently settled for {target_id!r}")
+            new_price = snap.settlement_price
+            # 1. The corrected period, at the position held at its close.
+            adjustments = [(f"{spec.cashflow_id_prefix}-{snap.period_id}-CORR", target.closing_position,
+                            old_price, new_price, target_id)]
+            # 2. The following settled period used the old price as its prior; reverse that at its opening position.
+            following = settled[index + 1] if index + 1 < len(settled) else None
+            if following is not None and following.prior_price == old_price:
+                settled[index + 1] = replace(following, prior_price=new_price)
+                adjustments.append((f"{spec.cashflow_id_prefix}-{snap.period_id}-CORR-NEXT",
+                                    following.opening_position, new_price, old_price, following.period_id))
+            for cashflow_id, position_used, prior_price, corrected_price, adjusted in adjustments:
+                delta_signed = position_used * spec.contract_multiplier * (corrected_price - prior_price)
+                if not delta_signed:
+                    continue
+                corr_attrs = dict(spec.metadata.attributes)
+                corr_attrs.update({"futures_settlement_kind": FuturesSettlementKind.CORRECTION.value,
+                                   "corrects_period_id": str(target_id), "adjusts_period_id": str(adjusted)})
+                variation_flows.append(calculate_settlement_correction(
+                    cashflow_id=cashflow_id,
+                    instrument_id=spec.instrument_id,
+                    currency=spec.currency,
+                    holder=spec.holder,
+                    clearing_house=spec.clearing_house,
+                    settlement_date=snap.settlement_date,
+                    payment_date=snap.payment_date,
+                    position=position_used,
+                    prior_settlement_price=prior_price,
+                    corrected_settlement_price=corrected_price,
+                    contract_multiplier=spec.contract_multiplier,
+                    perspective_party=persp,
+                    precision_policy=spec.precision_policy,
+                    provenance=spec.provenance,
+                    metadata=replace(spec.metadata, attributes=corr_attrs),
+                ))
+                cumulative_settled += delta_signed
+            settled[index] = replace(target, settlement_price=new_price)
+            # 3. The carried price moves only when the latest settled period was corrected.
+            if index == len(settled) - 1:
+                prev_price = new_price
             continue
 
         cf_type = (
@@ -223,6 +268,9 @@ def generate_futures_settlement_cashflows(
         )
         variation_flows.append(vm_res.cashflow)
         cumulative_settled += vm_res.total_signed_variation
+        settled.append(_SettledPeriod(period_id=snap.period_id, opening_position=open_pos,
+                                      closing_position=vm_res.closing_position,
+                                      settlement_price=snap.settlement_price, prior_price=prev_s))
         position = vm_res.closing_position
         prev_price = snap.settlement_price
 

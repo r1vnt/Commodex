@@ -28,7 +28,11 @@ from decimal import Decimal
 
 from ....core.units import Q_
 from ..enums import ContractSizeClass
-from ..exceptions import FuturesValidationError, InvalidFuturesPriceError
+from ..exceptions import (
+    FuturesValidationError,
+    InvalidFuturesPriceError,
+    InvalidTickError,
+)
 from ..types import exact_decimal
 
 __all__ = ["ContractEconomics", "EngineInputs", "unit_conversion_factor"]
@@ -219,7 +223,7 @@ class ContractEconomics:
     def check_on_tick(self, price) -> Decimal:
         value = exact_decimal(price, "price")
         if value % self.tick_size:
-            raise InvalidFuturesPriceError(f"{value} is not a multiple of the tick size {self.tick_size}")
+            raise InvalidTickError(f"{value} is not a multiple of the tick size {self.tick_size}")
         return value
 
     def with_contract_size(self, contract_size) -> ContractEconomics:

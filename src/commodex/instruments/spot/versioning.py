@@ -5,26 +5,35 @@ from datetime import date, datetime
 
 from ...core.calendar.types import UTCTimestamp
 from ..base.metadata import known_from
+from ..base.support.migrations import SchemaMigrations
 from .contracts import SpotContract
-from .exceptions import InvalidSpotContractError, MissingSpotInputError, SpotSerialisationError
+from .exceptions import (
+    InvalidSpotContractError,
+    MissingSpotInputError,
+    SpotSerialisationError,
+)
 
 SCHEMA_VERSION = "spot/2"
 
+SCHEMA = SchemaMigrations(SCHEMA_VERSION, family="spot", error=SpotSerialisationError)
+
+
+def _from_result_envelope(document):
+    """The original result-only envelope carried a resolved spot result; nothing is re-evaluated."""
+    _, data, diagnostics = document
+    if not isinstance(data, tuple) or data[:2] != (
+        "record", "commodex.instruments.spot.results.resolved_spot.ResolvedSpotInstrument",
+    ):
+        raise SpotSerialisationError("Expected a legacy spot result")
+    return SCHEMA_VERSION, data, diagnostics
+
+
+SCHEMA.register("spot.result/1", SCHEMA_VERSION, _from_result_envelope)
+
 
 def migrate_document(document):
-    """Upgrade the original result-only envelope without re-evaluating any terms."""
-    if not isinstance(document, tuple) or len(document) != 3:
-        raise SpotSerialisationError("Invalid spot envelope")
-    version, data, diagnostics = document
-    if version == "spot.result/1":
-        if not isinstance(data, tuple) or data[:2] != (
-            "record", "commodex.instruments.spot.results.resolved_spot.ResolvedSpotInstrument",
-        ):
-            raise SpotSerialisationError("Expected a legacy spot result")
-        return SCHEMA_VERSION, data, diagnostics
-    if version != SCHEMA_VERSION:
-        raise SpotSerialisationError("Unsupported spot schema")
-    return document
+    """Upgrade an older envelope through the registered steps without re-evaluating any terms."""
+    return SCHEMA.migrate(document)
 
 
 def _instant(value):

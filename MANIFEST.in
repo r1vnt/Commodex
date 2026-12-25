@@ -10,6 +10,7 @@ recursive-include src/commodex/instruments/payoffs/reference_data *.json
 recursive-include src/commodex/instruments/specifications/reference_data *.json
 recursive-include src/commodex/core/conventions/reference_data *.json *.csv
 recursive-include src/commodex/instruments/forwards/reference_data *.json
+recursive-include src/commodex/instruments/futures/reference_data *.json
 prune artifacts
 prune build
 prune .git
