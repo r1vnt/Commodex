@@ -32,6 +32,7 @@ from ..enums import (
     AccountType,
     FinalSettlementStyle,
     HoldingStatus,
+    ListingStatus,
     PositionEffect,
     PositionEventKind,
     TradeSide,
@@ -437,6 +438,7 @@ class PositionLedger:
                 effect=effect if effect is not None else target.effect, kind=target.kind, related=target.related)
         if replacement.account_id != target.account_id or replacement.instrument_id != target.instrument_id:
             raise FuturesValidationError("A correction stays in the account and contract it corrects")
+        _refuse_trading_while_suspended(replacement)
         return self.append(reversal, replacement)
 
     def record_efr(self, efr, *, recorded_at: datetime | None = None, effect=None,
@@ -536,3 +538,21 @@ class PositionLedger:
                 "Cash contracts close through process_cash_expiry; deliverable ones through record_assignment")
         return replace(self, completed_expiries=(
             *self.completed_expiries, ExpiryCompletion(instrument_id=str(instrument.instrument_id), completed_at=at)))
+
+
+_TRADING_KINDS = frozenset({PositionEventKind.TRADE, PositionEventKind.EXCHANGE_FOR_RELATED})
+
+
+def _refuse_trading_while_suspended(event: PositionEvent) -> None:
+    """A correction may fix a trade made before a suspension, but never move one into it.
+
+    Busts stay allowed during a suspension: they only remove a trade that was already executed.
+    """
+    if event.kind not in _TRADING_KINDS:
+        return
+    from ..classification import listing_status
+
+    day = event.occurred_at.date()
+    if listing_status(event.instrument.lifecycle, day) is ListingStatus.SUSPENDED:
+        raise FuturesValidationError(f"{event.instrument_id} is suspended on {day}; a correction cannot place a "
+                                     f"trade inside the suspension (a bust of the original is still accepted)")

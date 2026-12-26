@@ -132,6 +132,78 @@ PACKAGES: dict[str, tuple[str, tuple[str, ...]]] = {
         ("Futures resolution: contract, holding, settlement, margin, expiry, delivery and outputs, resolved in "
         "dependency order at an explicit cutoff. An instrument with no holding still resolves."),
         ("engine", "contract", "positions", "settlement", "expiry", "delivery", "limits", "reconciliation", "observations")),
+    "instruments/swaps": (
+        ("Commodity swaps: products, instruments and trades exchanging payment streams over several periods. "
+        "Swaps define contractual exchanges and resolve them into dated obligations; they do not value swaps, "
+        "build curves or model credit."),
+        ("base", "types", "enums", "exceptions", "identifiers", "references", "metadata", "terms", "conventions", "classification", "requirements", "dependencies", "context", "protocols", "factory", "registry", "validation", "normalisation", "serialisation", "versioning", "fingerprinting", "batch")),
+    "instruments/swaps/legs": (
+        ("Swap legs, each with its own schedule, quantity, price rule and currency: fixed, floating, formula, "
+        "total return, financing and fee legs."),
+        ("base", "fixed", "floating", "formula", "total_return", "financing", "fees")),
+    "instruments/swaps/contracts": (
+        ("Swap contract variants composed from legs: fixed-floating, basis, differential, index, cross- "
+        "currency, contracts for difference, production-linked, prepaid and physical exchange."),
+        ("fixed_floating", "basis", "differential", "index", "cross_currency", "contracts_for_difference", "production_linked", "prepaid", "physical_exchange")),
+    "instruments/swaps/schedules": (
+        ("Per-leg calculation periods: generation, stubs, payment dates and alignment of legs with different "
+        "frequencies."),
+        ("periods", "generation", "stubs", "payment", "alignment")),
+    "instruments/swaps/quantities": (
+        ("Leg volume schedules: step, seasonal, amortising, rate-based and production-linked quantities, and "
+        "their amendments."),
+        ("schedules", "rates", "production", "amendments")),
+    "instruments/swaps/pricing": (
+        ("Floating price rules: benchmark references, averaging, pinned futures-based pricing, common pricing, "
+        "formulas, lags, conversion, rounding and market disruption."),
+        ("references", "averaging", "futures_based", "common_pricing", "formulas", "lagged", "conversion", "rounding", "disruption")),
+    "instruments/swaps/features": (
+        ("Contractual swap features: price bounds, extension, cancellation, volume rights and participation. "
+        "Valuation of optional features belongs to Options."),
+        ("bounds", "extension", "cancellation", "volume_rights", "participation")),
+    "instruments/swaps/settlement": (
+        ("Swap settlement: period determination, netting across legs by payment date, currency, parties and "
+        "agreement, corrections, currency conversion, fees and termination amounts."),
+        ("determination", "netting", "corrections", "currency", "fees", "termination")),
+    "instruments/swaps/collateral": (
+        ("Swap collateral records: bilateral agreements, cleared margin and resettable structures. "
+        "Requirements are supplied, not calculated."),
+        ("bilateral", "cleared", "resettable")),
+    "instruments/swaps/lifecycle": (
+        ("Swap lifecycle: a simple contract state with period-level fixing and payment state, confirmation, "
+        "amendments, restructuring, novation, termination, compression and benchmark transition."),
+        ("state", "confirmation", "amendments", "restructuring", "novation", "termination", "compression", "benchmark_transition")),
+    "instruments/swaps/structures": (
+        ("Swap structures: strips, calendar, processing, location and quality, baskets, back-to-back and hedge "
+        "packages."),
+        ("strips", "calendar", "processing", "location_and_quality", "baskets", "back_to_back", "hedge_packages")),
+    "instruments/swaps/sectors": (
+        ("Commodity-specific swap terms supplied as configuration: oil and products, gas and LNG, power, "
+        "metals, agriculture, environmental, freight and industrial."),
+        ("common", "oil_and_products", "gas_and_lng", "power", "metals", "agriculture", "environmental", "freight", "industrial")),
+    "instruments/swaps/exposure": (
+        ("Contractual swap exposure: volume, unfixed quantity, basis, currency and outstanding periods. No "
+        "sensitivities are calculated."),
+        ("volume", "fixing", "basis", "currency", "outstanding")),
+    "instruments/swaps/market_data": (
+        ("Swap market-data interfaces: price fields, curve requirements and valuation inputs for a later "
+        "pricing engine."),
+        ("prices", "requirements", "valuation")),
+    "instruments/swaps/resolution": (
+        ("Swap resolution: schedules, quantities, pricing and settlement resolved in dependency order at an "
+        "explicit cutoff."),
+        ("engine", "schedules", "quantities", "pricing", "settlement")),
+    "instruments/swaps/generation": (
+        ("Public swap interface: requirements, lifecycle, observables, payoffs, cash flows, obligations and "
+        "exposures."),
+        ("api", "lifecycle", "observables", "payoffs", "cashflows", "obligations", "exposures")),
+    "instruments/swaps/results": (
+        "Evaluated swap state: resolved swaps, period results, settlement results and diagnostics.",
+        ("resolved_swap", "period_result", "settlement_result", "diagnostics")),
+    "instruments/swaps/adapters": (
+        ("Adapters for supplied swap records: confirmations, trades, clearing, fixings, collateral and forward "
+        "strips. Records are converted only; nothing is fetched."),
+        ("confirmations", "trade_records", "clearing_records", "fixing_records", "collateral_records", "forward_strips")),
     "instruments/base/support": (
         ("Support machinery shared by every instrument family: registry, schema migrations, fingerprints, "
         "serialisation and batch evaluation."),
@@ -229,15 +301,14 @@ def render(package: str, doc: str, preferred: tuple[str, ...]) -> str:
         lines += [f"- ``{c}``" for c in sorted(collisions)] + [""]
     lines += ["Generated by ``scripts/generate_lazy_exports.py``; rerun it after adding",
               "public names rather than editing this file.", '"""', "",
-              "from __future__ import annotations", "", "from importlib import import_module",
-              "from typing import TYPE_CHECKING", "", "if TYPE_CHECKING:"]
+              "from __future__ import annotations", "", "from importlib import import_module"]
+    if by_module:  # a package with no public names yet needs no type-checking block
+        lines += ["from typing import TYPE_CHECKING", "", "if TYPE_CHECKING:"]
     for module in sorted(by_module):
         names = sorted(by_module[module], key=isort_key)
         lines.append(f"    from .{module} import (")
         lines += [f"        {n}," for n in names]
         lines.append("    )")
-    if not by_module:
-        lines.append("    pass")
     lines += ["", "_EXPORTS = {"]
     for module in sorted(by_module):
         for name in sorted(by_module[module], key=isort_key):

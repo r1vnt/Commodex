@@ -63,6 +63,26 @@ class SeriesValue:
         return tuple(c.instrument_id for c in self.components)
 
 
+WEEKENDS_ONLY = "weekends_only"
+
+
+def calendar_identity(calendar) -> str:
+    """A stable name for the business-day calendar a build used."""
+    if calendar is None:
+        return WEEKENDS_ONLY
+    for attribute in ("calendar_id", "id", "name"):
+        value = getattr(calendar, attribute, None)
+        if isinstance(value, str) and value:
+            return value
+    # An anonymous calendar is named by its type and a digest of the days it closes, so two
+    # different holiday sets never share a name.
+    closed = sorted(str(d) for field in ("holidays", "closures", "working_days")
+                    for d in (getattr(calendar, field, None) or ()))
+    weekmask = getattr(calendar, "weekmask", "")
+    digest = domain_digest("futures", "business_calendar", "1", json.dumps([str(weekmask), closed]))
+    return f"{type(calendar).__qualname__}:{digest[:16]}"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BuildLineage:
     definition_key: str  # series id @ version
@@ -73,6 +93,20 @@ class BuildLineage:
     last_day: date
     fingerprint: str
     untimed_lifecycles: tuple[str, ...] = ()  # contracts whose lifecycle has no recording time; used as given
+    business_calendar: str = WEEKENDS_ONLY  # calendar that counted roll lead times and blend days
+    counts_business_days: bool = False  # True when the build's roll dates depend on business-day counting
+
+    @property
+    def holidays_ignored(self) -> bool:
+        """True when roll dates were counted in business days with no holiday calendar (weekends only)."""
+        return self.counts_business_days and self.business_calendar == WEEKENDS_ONLY
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        if not self.holidays_ignored:
+            return ()
+        return (("Roll dates were counted in business days skipping weekends only; no holiday calendar was "
+                 "supplied, so a holiday inside a roll lead time is treated as a business day"),)
 
 
 def fingerprint_values(definition_key: str, values: tuple[SeriesValue, ...]) -> str:

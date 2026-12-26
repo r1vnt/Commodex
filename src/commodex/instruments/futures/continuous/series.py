@@ -22,6 +22,7 @@ from decimal import Decimal, localcontext
 from enum import StrEnum
 
 from ....core.calendar.lifecycle.types import ContractLifecycle
+from ....core.calendar.rolling.enums import RollTriggerType
 from ..base import FuturesInstrument
 from ..exceptions import FuturesValidationError
 from ..settlement.prices import SettlementPriceBook, SettlementPriceKind
@@ -35,6 +36,7 @@ from .adjustment import (
 from .constant_maturity import cm_selection
 from .definition import (
     ContinuousSeriesDefinition,
+    MaturityBasis,
     PriceField,
     RollDateConvention,
     RollWeighting,
@@ -44,6 +46,7 @@ from .lineage import (
     SeriesValue,
     ValueComponent,
     ValueStatus,
+    calendar_identity,
     fingerprint_values,
 )
 from .selection import ActivityObservation, Selection, select_on
@@ -271,8 +274,20 @@ def build_series(definition: ContinuousSeriesDefinition, contracts: Sequence[Fut
     lineage = BuildLineage(definition_key=definition.key, strategy_reference=definition.strategy_reference,
                            known_at=known_at, built_at=built_at or datetime.now(UTC), first_day=sessions[0],
                            last_day=sessions[-1], fingerprint=fingerprint_values(definition.key, values),
-                           untimed_lifecycles=untimed)
+                           untimed_lifecycles=untimed, business_calendar=calendar_identity(calendar),
+                           counts_business_days=_counts_business_days(definition))
     return ContinuousSeries(definition=definition, values=values, rolls=tuple(rolls), adjustments=adjustments,
                             lineage=lineage,
                             period_prices=tuple((c, d, p) for (c, d), p in sorted(period_prices.items(),
                                                                                   key=lambda kv: (kv[0][1], kv[0][0]))))
+
+
+
+def _counts_business_days(definition) -> bool:
+    """Whether this definition's roll dates depend on counting business days."""
+    if definition.weighting is RollWeighting.WEIGHTED:
+        return True  # the blend window is counted back from the roll date in business days
+    if definition.weighting is RollWeighting.CONSTANT_MATURITY:
+        return getattr(definition, "maturity_basis", None) is MaturityBasis.BUSINESS_DAYS
+    trigger = definition.roll_strategy.trigger
+    return trigger.trigger_type is not RollTriggerType.FIXED_DATE and trigger.lead_time.days > 0
