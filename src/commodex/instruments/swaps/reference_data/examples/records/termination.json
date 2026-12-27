@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "termination",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-02-25T10:00:00Z",
+  "data": {
+    "amendment_id": "SYN-TERM-1",
+    "termination_type": "partial",
+    "effective_date": "2027-03-01",
+    "recorded_at": "2027-02-25T10:00:00Z",
+    "fraction": "0.5",
+    "termination_amount": {
+      "payer": "fixed_payer",
+      "receiver": "floating_payer",
+      "amount": "25000",
+      "currency": "USD",
+      "payment_date": "2027-03-03",
+      "source": "SYNTHETIC agreed amount"
+    }
+  }
+}

@@ -11,12 +11,92 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .clearing_records import (
+        clearing_instruction,
+        netting_statement,
+        reconcile_statement,
+    )
+    from .collateral_records import (
+        read_collateral_records,
+    )
+    from .confirmations import (
+        confirm_from_record,
+    )
+    from .fixing_records import (
+        fixings_known_at,
+        published_fixings,
+    )
+    from .forward_strips import (
+        StripRestatement,
+        StripSettlement,
+        forward_strip_swap,
+    )
+    from .records import (
+        CONVERTER,
+        RECORD_CLASSES,
+        RECORD_TYPES,
+        SCHEMA_VERSION,
+        SYNTHETIC_PREFIX,
+        SwapRecord,
+        adapt_record,
+        get_schema,
+        load_record,
+    )
+    from .trade_records import (
+        swap_from_record,
+        trade_from_record,
+    )
 
 _EXPORTS = {
+    "clearing_instruction": ".clearing_records",
+    "netting_statement": ".clearing_records",
+    "reconcile_statement": ".clearing_records",
+    "read_collateral_records": ".collateral_records",
+    "confirm_from_record": ".confirmations",
+    "fixings_known_at": ".fixing_records",
+    "published_fixings": ".fixing_records",
+    "StripRestatement": ".forward_strips",
+    "StripSettlement": ".forward_strips",
+    "forward_strip_swap": ".forward_strips",
+    "CONVERTER": ".records",
+    "RECORD_CLASSES": ".records",
+    "RECORD_TYPES": ".records",
+    "SCHEMA_VERSION": ".records",
+    "SYNTHETIC_PREFIX": ".records",
+    "SwapRecord": ".records",
+    "adapt_record": ".records",
+    "get_schema": ".records",
+    "load_record": ".records",
+    "swap_from_record": ".trade_records",
+    "trade_from_record": ".trade_records",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "CONVERTER",
+    "RECORD_CLASSES",
+    "RECORD_TYPES",
+    "SCHEMA_VERSION",
+    "SYNTHETIC_PREFIX",
+    "StripRestatement",
+    "StripSettlement",
+    "SwapRecord",
+    "adapt_record",
+    "clearing_instruction",
+    "confirm_from_record",
+    "fixings_known_at",
+    "forward_strip_swap",
+    "get_schema",
+    "load_record",
+    "netting_statement",
+    "published_fixings",
+    "read_collateral_records",
+    "reconcile_statement",
+    "swap_from_record",
+    "trade_from_record",
 ]
 
 

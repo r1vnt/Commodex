@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "amendment",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-02-20T10:00:00Z",
+  "data": {
+    "amendment_id": "SYN-AM-1",
+    "amendment_type": "volume",
+    "effective_date": "2027-03-01",
+    "recorded_at": "2027-02-20T10:00:00Z",
+    "quantity": "12000"
+  }
+}

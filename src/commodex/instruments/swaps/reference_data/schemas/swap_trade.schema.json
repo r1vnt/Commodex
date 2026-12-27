@@ -1,0 +1,2766 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/swap_trade.schema.json",
+  "title": "Swap swap trade record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.base.SwapTrade. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "swap_trade"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/SwapTrade"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapTrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trade_id",
+        "instrument",
+        "executed_at",
+        "parties"
+      ],
+      "properties": {
+        "trade_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "instrument": {
+          "$ref": "#/$defs/SwapInstrument"
+        },
+        "executed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "parties": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "$ref": "#/$defs/PartyReference"
+              }
+            ]
+          }
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasterAgreementReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cleared_with": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "$ref": "#/$defs/PartyReference"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstrumentMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapInstrument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id",
+        "specification",
+        "trade_date",
+        "effective_date",
+        "termination_date",
+        "legs"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "specification": {
+          "$ref": "#/$defs/SpecificationReference"
+        },
+        "trade_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "termination_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwapLeg"
+          }
+        },
+        "settlement_terms": {
+          "$ref": "#/$defs/SwapSettlementTerms"
+        },
+        "conventions": {
+          "$ref": "#/$defs/SwapConventions"
+        },
+        "fees": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SwapFee"
+              },
+              {
+                "$ref": "#/$defs/PeriodicFee"
+              }
+            ]
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwapFeature"
+          }
+        },
+        "collateral_terms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CollateralTerms"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "market_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarketReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstrumentMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      }
+    },
+    "SpecificationReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification_id"
+      ],
+      "properties": {
+        "specification_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leg_id",
+        "payer",
+        "receiver",
+        "commodity",
+        "price_rule",
+        "quantity_rule",
+        "schedule",
+        "payment_currency"
+      ],
+      "properties": {
+        "leg_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payer": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "receiver": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "commodity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommodityReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_rule": {
+          "$ref": "#/$defs/LegPriceRule"
+        },
+        "quantity_rule": {
+          "$ref": "#/$defs/LegQuantityRule"
+        },
+        "schedule": {
+          "$ref": "#/$defs/LegSchedule"
+        },
+        "payment_currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "rounding": {
+          "$ref": "#/$defs/LegRounding"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CommodityReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commodity_id"
+      ],
+      "properties": {
+        "commodity_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "LegPriceRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "price_currency"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixed",
+            "floating",
+            "formula",
+            "total_return",
+            "financing"
+          ]
+        },
+        "price_currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "price_unit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixed_price": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixed_schedule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixedPriceSchedule"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "benchmarks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BenchmarkReference"
+          }
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "reference_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "single_benchmark",
+                "basket",
+                "spread",
+                "index"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "averaging": {
+          "anyOf": [
+            {
+              "enum": [
+                "arithmetic_mean",
+                "quantity_weighted_mean",
+                "volume_weighted_mean",
+                "time_weighted_mean",
+                "delivery_hour_weighted_mean",
+                "geometric_mean",
+                "median",
+                "trimmed_mean",
+                "custom_aggregation"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lag_months": {
+          "type": "integer"
+        },
+        "window_months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hold_months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hold_anchor_month": {
+          "type": "integer"
+        },
+        "differential": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "multiplier": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FormulaDefinition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initial_level": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "day_count_convention": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_day": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "compounding": {
+          "type": "boolean"
+        },
+        "conversion_factors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhysicalFactor"
+          }
+        }
+      }
+    },
+    "BenchmarkReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "benchmark_id"
+      ],
+      "properties": {
+        "benchmark_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "methodology_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commodity_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calendar_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policy": {
+          "enum": [
+            "pinned",
+            "effective_dated",
+            "point_in_time",
+            "latest_compatible",
+            "dynamic"
+          ]
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_rule": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UTCTimestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "LegQuantityRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "unit"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "constant",
+            "scheduled",
+            "rate_based",
+            "production_linked",
+            "notional"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schedule": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledVolume"
+          }
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rate_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "calendar_days",
+                "business_days",
+                "hours"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "production_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "share": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "eligible_hours": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EligibleHours"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ScheduledVolume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period_start"
+      ],
+      "properties": {
+        "period_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "share": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "EligibleHours": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "hours": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "business_days_only": {
+          "type": "boolean"
+        }
+      }
+    },
+    "LegSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency",
+        "payment_lag"
+      ],
+      "properties": {
+        "frequency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrequencySpec"
+            },
+            {
+              "enum": [
+                "daily",
+                "weekly",
+                "biweekly",
+                "monthly",
+                "bimonthly",
+                "quarterly",
+                "semi_annual",
+                "annual",
+                "once",
+                "irregular"
+              ]
+            },
+            {
+              "$ref": "#/$defs/SeasonCycle"
+            }
+          ]
+        },
+        "payment_lag": {
+          "$ref": "#/$defs/PaymentLag"
+        },
+        "stub_rule": {
+          "enum": [
+            "none",
+            "short_front",
+            "long_front",
+            "short_back",
+            "long_back"
+          ]
+        },
+        "accrual_adjustment": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "calendar_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_advance": {
+          "type": "boolean"
+        },
+        "first_regular_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_regular_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "day_boundary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DayBoundary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoticeRule"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FrequencySpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency"
+      ],
+      "properties": {
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "biweekly",
+            "monthly",
+            "bimonthly",
+            "quarterly",
+            "semi_annual",
+            "annual",
+            "once",
+            "irregular"
+          ]
+        },
+        "step_count": {
+          "type": "integer"
+        },
+        "roll_day": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_of_month": {
+          "type": "boolean"
+        },
+        "explicit_dates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "SeasonCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seasons"
+      ],
+      "properties": {
+        "seasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Season"
+          }
+        }
+      }
+    },
+    "Season": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "start_month"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "start_month": {
+          "type": "integer"
+        },
+        "start_day": {
+          "type": "integer"
+        }
+      }
+    },
+    "PaymentLag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "basis": {
+          "enum": [
+            "same_day",
+            "calendar_days",
+            "business_days",
+            "trading_days",
+            "months",
+            "day_of_following_month",
+            "business_day_of_following_month",
+            "end_of_month",
+            "business_end_of_month"
+          ]
+        },
+        "day_of_month": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "months_ahead": {
+          "type": "integer"
+        },
+        "business_day_convention": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "end_of_month_policy": {
+          "enum": [
+            "preserve",
+            "clamp",
+            "reject",
+            "business_month_end"
+          ]
+        }
+      }
+    },
+    "CalendarReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "calendar_id"
+      ],
+      "properties": {
+        "calendar_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "DayBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "timezone"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "timezone": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^\\d\\d:\\d\\d(:\\d\\d)?$"
+        }
+      }
+    },
+    "NoticeRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_days"
+      ],
+      "properties": {
+        "business_days": {
+          "type": "integer"
+        },
+        "anchor": {
+          "enum": [
+            "period_end",
+            "payment_date"
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "LegRounding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "price_places": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount_places": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fixing_places": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "average_places": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapSettlementTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "settlement_style": {
+          "enum": [
+            "cash",
+            "hybrid",
+            "linked_physical"
+          ]
+        },
+        "payment_method": {
+          "enum": [
+            "net",
+            "gross"
+          ]
+        },
+        "payment_timing": {
+          "enum": [
+            "in_arrears",
+            "upfront",
+            "deferred"
+          ]
+        },
+        "settlement_currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fx": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwapFxTerms"
+          }
+        },
+        "linked_physical": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstrumentReference"
+          }
+        },
+        "deferred_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "convention_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConventionReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_rounding": {
+          "enum": [
+            "legs_then_net",
+            "net_only"
+          ]
+        },
+        "correction_window_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "principal_exchanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalExchange"
+          }
+        }
+      }
+    },
+    "SwapFxTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "base",
+        "quote"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "quanto_fixed",
+            "floating_fixing"
+          ]
+        },
+        "base": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fixed_rate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_offset_days": {
+          "type": "integer"
+        },
+        "application": {
+          "enum": [
+            "period_average",
+            "daily_fixing"
+          ]
+        }
+      }
+    },
+    "InstrumentReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "specification_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpecificationReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ConventionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention_id"
+      ],
+      "properties": {
+        "convention_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PrincipalExchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exchange_id",
+        "payer",
+        "receiver",
+        "amount",
+        "currency",
+        "payment_date"
+      ],
+      "properties": {
+        "exchange_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payer": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "receiver": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payment_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "SwapConventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "calculation_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payment_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_day_convention": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasterAgreementReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calculation_agent": {
+          "anyOf": [
+            {
+              "enum": [
+                "buyer",
+                "seller",
+                "payer",
+                "receiver",
+                "fixed_payer",
+                "floating_payer",
+                "option_holder",
+                "option_writer",
+                "issuer",
+                "borrower",
+                "lender",
+                "supplier",
+                "offtaker",
+                "shipper",
+                "carrier",
+                "storage_operator",
+                "capacity_holder",
+                "clearing_member",
+                "central_counterparty",
+                "agent",
+                "guarantor"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "netting_set": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearing_house": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "$ref": "#/$defs/PartyReference"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "common_pricing": {
+          "anyOf": [
+            {
+              "enum": [
+                "common_pricing",
+                "separate_pricing"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConventionReference"
+          }
+        }
+      }
+    },
+    "MasterAgreementReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreement_id"
+      ],
+      "properties": {
+        "agreement_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "agreement_type": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "party_references": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "$ref": "#/$defs/PartyReference"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "SwapFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fee_id",
+        "kind",
+        "payer",
+        "receiver",
+        "amount",
+        "currency",
+        "payment_date"
+      ],
+      "properties": {
+        "fee_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "upfront",
+            "brokerage",
+            "clearing",
+            "amendment",
+            "termination",
+            "other"
+          ]
+        },
+        "payer": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "receiver": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payment_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "leg_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PeriodicFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fee_id",
+        "payer",
+        "receiver",
+        "currency",
+        "leg_id"
+      ],
+      "properties": {
+        "fee_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payer": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "receiver": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "leg_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "amount_per_period": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rate_per_unit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "upfront",
+            "brokerage",
+            "clearing",
+            "amendment",
+            "termination",
+            "other"
+          ]
+        }
+      }
+    },
+    "SwapFeature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_id",
+        "kind"
+      ],
+      "properties": {
+        "feature_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "bounded",
+            "extendible",
+            "cancellable",
+            "volume_rights",
+            "participation"
+          ]
+        },
+        "leg_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "holder": {
+          "anyOf": [
+            {
+              "enum": [
+                "buyer",
+                "seller",
+                "payer",
+                "receiver",
+                "fixed_payer",
+                "floating_payer",
+                "option_holder",
+                "option_writer",
+                "issuer",
+                "borrower",
+                "lender",
+                "supplier",
+                "offtaker",
+                "shipper",
+                "carrier",
+                "storage_operator",
+                "capacity_holder",
+                "clearing_member",
+                "central_counterparty",
+                "agent",
+                "guarantor"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CollateralTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency"
+      ],
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasterAgreementReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cleared": {
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimum_transfer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "independent_amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rounding": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "eligible_collateral": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "convention_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConventionReference"
+          }
+        }
+      }
+    },
+    "MarketReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "market_id",
+        "market_type"
+      ],
+      "properties": {
+        "market_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "market_type": {
+          "enum": [
+            "exchange",
+            "otc",
+            "physical",
+            "auction",
+            "tender"
+          ]
+        },
+        "venue_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "InstrumentMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "source_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "external_references": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_identifiers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "verification_status": {
+          "enum": [
+            "unknown",
+            "synthetic",
+            "user_defined",
+            "externally_supplied",
+            "independently_verified"
+          ]
+        },
+        "documentation_reference": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verification_reference": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FixedPriceSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "per_period",
+            "stepped",
+            "escalating"
+          ]
+        },
+        "period_prices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PeriodPrice"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PriceStep"
+          }
+        },
+        "base_price": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "escalation_rate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "escalation_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval_months": {
+          "type": "integer"
+        },
+        "compounding": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PeriodPrice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period_start",
+        "price"
+      ],
+      "properties": {
+        "period_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "price": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    },
+    "PriceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effective_from",
+        "price"
+      ],
+      "properties": {
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "price": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    },
+    "PhysicalFactor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from_unit",
+        "to_unit",
+        "factor",
+        "source"
+      ],
+      "properties": {
+        "from_unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "to_unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "factor": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "FormulaDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formula_id",
+        "components"
+      ],
+      "properties": {
+        "formula_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormulaComponent"
+          }
+        },
+        "constant": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "weight_total": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormulaComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "benchmark"
+      ],
+      "properties": {
+        "benchmark": {
+          "$ref": "#/$defs/BenchmarkReference"
+        },
+        "weight": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "conversion_factor": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "conversion_basis": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lag_months": {
+          "type": "integer"
+        },
+        "window_months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hold_months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hold_anchor_month": {
+          "type": "integer"
+        },
+        "averaging": {
+          "anyOf": [
+            {
+              "enum": [
+                "arithmetic_mean",
+                "quantity_weighted_mean",
+                "volume_weighted_mean",
+                "time_weighted_mean",
+                "delivery_hour_weighted_mean",
+                "geometric_mean",
+                "median",
+                "trimmed_mean",
+                "custom_aggregation"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slope": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SlopeBand"
+          }
+        },
+        "floor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cap": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SlopeBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "threshold",
+        "slope"
+      ],
+      "properties": {
+        "threshold": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "slope": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    }
+  }
+}

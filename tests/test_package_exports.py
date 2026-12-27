@@ -34,7 +34,7 @@ def test_generated_files_are_current() -> None:
 def test_every_export_resolves_to_its_defining_object(package: str) -> None:
     name = "commodex." + package.replace("/", ".")
     module = importlib.import_module(name)
-    assert list(module.__all__) == sorted(set(module.__all__), key=_generator().isort_key)
+    assert list(module.__all__) == sorted(set(module.__all__), key=_generator().all_key)
     for export in module.__all__:
         value = getattr(module, export)
         defining = importlib.import_module(module._EXPORTS[export], name)

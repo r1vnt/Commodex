@@ -30,6 +30,7 @@ from ..specifications.enums import (
 )
 
 __all__ = (
+    "FixingStage",
     # Section 4.1 — Instrument family (strict StrEnum superset of Specifications InstrumentType)
     "InstrumentType",
     # Orthogonal dimensions reused directly from Specifications & Core Trade Conventions
@@ -325,3 +326,16 @@ class ValidationSeverity(StrEnum):
     ERROR = "error"
     WARNING = "warning"
     INFO = "info"
+
+
+class FixingStage(StrEnum):
+    """How far a price has fixed, shared by every family's fixing exposure.
+
+    Futures and swaps report unfixed quantity in these stages, so a portfolio
+    can combine average-price futures with swaps.
+    """
+
+    BEFORE_AVERAGING = "before_averaging"  # an average price with no fixing day reached yet
+    AVERAGING = "averaging"  # some fixings published, some outstanding
+    AWAITING_FINAL = "awaiting_final"  # every fixing published (or none applies), final price not yet final
+    FINAL = "final"  # the final price is determined

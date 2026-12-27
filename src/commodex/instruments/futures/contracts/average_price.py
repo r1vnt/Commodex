@@ -20,6 +20,10 @@ from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from typing import ClassVar
 
 from ....core.calendar.business_days import business_date_range
+from ...observables.fixings.pinned import AveragingFixing
+from ...observables.fixings.pinned import (
+    front_month_fixings as shared_front_month_fixings,
+)
 from ..base import FuturesProduct
 from ..enums import ContractVariant, FinalPriceSource, FinalSettlementStyle, PinnedPrice
 from ..exceptions import (
@@ -35,20 +39,6 @@ from ..types import exact_decimal
 __all__ = ["AveragePriceRules", "AverageResult", "AveragingFixing", "average_price_product", "front_month_fixings"]
 
 _ROUNDING = {"half_up": ROUND_HALF_UP, "half_even": ROUND_HALF_EVEN}
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class AveragingFixing:
-    """One fixing day, and the exact contract whose settlement price is used that day (if a future)."""
-
-    day: date
-    future: PinnedFuturesReference | None = None
-
-    def __post_init__(self):
-        if type(self.day) is not date:
-            raise FuturesValidationError("A fixing day is a date")
-        if self.future is not None and not isinstance(self.future, PinnedFuturesReference):
-            raise FuturesValidationError("A fixing's future is a PinnedFuturesReference")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -180,39 +170,14 @@ def front_month_fixings(days: Sequence[date], chain: Sequence, *, roll_before_ex
                         ) -> tuple[AveragingFixing, ...]:
     """Pin, for each fixing day, the contract at the front of ``chain`` on that day.
 
-    ``chain`` holds the listed contracts of one product. A contract is the
-    front month up to its last trading day; with ``roll_before_expiry`` = n it
-    stops being used n fixing days earlier (counted among ``days``, so a
-    contract expiring after the window is used to the window's end). The result is a fixed schedule:
-    later listings or rolls do not change it.
+    The shared :func:`~commodex.instruments.observables.fixings.pinned.front_month_fixings`,
+    pinning Futures references. A contract is the front month up to its last
+    trading day; with ``roll_before_expiry`` = n it stops being used n fixing
+    days earlier. The result is a fixed schedule: later listings or rolls do
+    not change it.
     """
-    days = tuple(days)
-    if not days or list(days) != sorted(set(days)):
-        raise FuturesValidationError("Fixing days are a non-empty ordered list without repeats")
-    if type(roll_before_expiry) is not int or roll_before_expiry < 0:
-        raise FuturesValidationError("roll_before_expiry is a non-negative number of fixing days")
-    contracts = sorted(chain, key=lambda c: (c.maturity.start, c.maturity.end))
-    if len({c.product_id for c in contracts}) > 1:
-        raise FuturesValidationError("A front-month chain holds contracts of one product")
-    cutoffs = []
-    for contract in contracts:
-        last = contract.last_trading_date
-        if last is None:
-            raise FuturesValidationError(f"{contract.instrument_id} has no last trading day")
-        if last > days[-1]:  # expires after the window: any roll falls outside it
-            cutoffs.append(days[-1])
-            continue
-        eligible = [i for i, d in enumerate(days) if d <= last]
-        cutoffs.append(days[eligible[-1] - roll_before_expiry] if eligible
-                       and eligible[-1] >= roll_before_expiry else None)
-    fixings = []
-    for day in days:
-        front = next((c for c, cut in zip(contracts, cutoffs, strict=True) if cut is not None and day <= cut), None)
-        if front is None:
-            raise FuturesValidationError(f"No contract in the chain is the front month on {day}")
-        fixings.append(AveragingFixing(day=day, future=PinnedFuturesReference.to(
-            front, price=PinnedPrice.DAILY_SETTLEMENT)))
-    return tuple(fixings)
+    return shared_front_month_fixings(days, chain, roll_before_expiry=roll_before_expiry,
+                                      pin_type=PinnedFuturesReference)
 
 
 def average_price_product(*, product_id, specification, commodity, market_reference, economics,

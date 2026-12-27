@@ -11,12 +11,125 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .base import (
+        LegInputs,
+        LegPeriodAmount,
+        Observation,
+        apply_price_features,
+        combine_status,
+        evaluate_leg,
+        evaluate_period,
+        expected_fixing_dates,
+        observe,
+        period_quantity,
+        volume_key,
+    )
+    from .fees import (
+        FeeAmount,
+        evaluate_fee,
+        evaluate_periodic_fee,
+        fee_amounts,
+    )
+    from .financing import (
+        compound_in_arrears,
+        evaluate_financing,
+        financing_rule,
+    )
+    from .fixed import (
+        FixedPriceSchedule,
+        FixedScheduleKind,
+        PeriodPrice,
+        PriceStep,
+        evaluate_fixed,
+        fixed_rule,
+    )
+    from .floating import (
+        evaluate_floating,
+        floating_rule,
+    )
+    from .formula import (
+        FormulaComponent,
+        FormulaDefinition,
+        evaluate_formula,
+        formula_rule,
+    )
+    from .total_return import (
+        evaluate_total_return,
+        total_return_rule,
+    )
 
 _EXPORTS = {
+    "LegInputs": ".base",
+    "LegPeriodAmount": ".base",
+    "Observation": ".base",
+    "apply_price_features": ".base",
+    "combine_status": ".base",
+    "evaluate_leg": ".base",
+    "evaluate_period": ".base",
+    "expected_fixing_dates": ".base",
+    "observe": ".base",
+    "period_quantity": ".base",
+    "volume_key": ".base",
+    "FeeAmount": ".fees",
+    "evaluate_fee": ".fees",
+    "evaluate_periodic_fee": ".fees",
+    "fee_amounts": ".fees",
+    "compound_in_arrears": ".financing",
+    "evaluate_financing": ".financing",
+    "financing_rule": ".financing",
+    "FixedPriceSchedule": ".fixed",
+    "FixedScheduleKind": ".fixed",
+    "PeriodPrice": ".fixed",
+    "PriceStep": ".fixed",
+    "evaluate_fixed": ".fixed",
+    "fixed_rule": ".fixed",
+    "evaluate_floating": ".floating",
+    "floating_rule": ".floating",
+    "FormulaComponent": ".formula",
+    "FormulaDefinition": ".formula",
+    "evaluate_formula": ".formula",
+    "formula_rule": ".formula",
+    "evaluate_total_return": ".total_return",
+    "total_return_rule": ".total_return",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "FeeAmount",
+    "FixedPriceSchedule",
+    "FixedScheduleKind",
+    "FormulaComponent",
+    "FormulaDefinition",
+    "LegInputs",
+    "LegPeriodAmount",
+    "Observation",
+    "PeriodPrice",
+    "PriceStep",
+    "apply_price_features",
+    "combine_status",
+    "compound_in_arrears",
+    "evaluate_fee",
+    "evaluate_financing",
+    "evaluate_fixed",
+    "evaluate_floating",
+    "evaluate_formula",
+    "evaluate_leg",
+    "evaluate_period",
+    "evaluate_periodic_fee",
+    "evaluate_total_return",
+    "expected_fixing_dates",
+    "fee_amounts",
+    "financing_rule",
+    "fixed_rule",
+    "floating_rule",
+    "formula_rule",
+    "observe",
+    "period_quantity",
+    "total_return_rule",
+    "volume_key",
 ]
 
 

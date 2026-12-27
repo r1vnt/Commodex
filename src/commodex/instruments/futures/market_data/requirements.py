@@ -2,7 +2,8 @@
 
 A curve must say whether it holds futures prices or forward prices: the two
 differ when interest rates move with the underlying, so a futures valuation
-cannot silently read a forward curve.
+cannot silently read a forward curve. ``CurveDeclaration`` lives in
+``base.curves`` and is shared with the other families; it is re-exported here.
 
 The cost-of-carry relation ``F(t,T) = S_t · exp((r + u − y)(T − t))``
 (financing rate r, storage cost u, convenience yield y) fits storable
@@ -14,8 +15,8 @@ which needs another model. Nothing here evaluates the relation.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
 
+from ...base.curves import CurveDeclaration, CurveKind, CurveRole
 from ..base import FuturesInstrument
 from ..enums import VariationTreatment
 from ..exceptions import FuturesValidationError
@@ -31,40 +32,6 @@ __all__ = [
 
 # Units that measure delivered power or energy over time: never storable for the carry relation.
 _POWER_UNITS = frozenset({"mw", "mwh", "kw", "kwh", "gw", "gwh"})
-
-
-class CurveKind(StrEnum):
-    FUTURES_PRICES = "futures_prices"  # marked to market daily: what a futures holding is valued against
-    FORWARD_PRICES = "forward_prices"  # settled at maturity: differs from futures when rates move with prices
-
-
-class CurveRole(StrEnum):
-    PRICE = "price"
-    DISCOUNT = "discount"
-    FX = "fx"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CurveDeclaration:
-    """A curve as its supplier describes it. ``kind`` has no default: it must be declared."""
-
-    curve_id: str
-    kind: CurveKind
-    commodity_id: str
-    currency: str
-    unit: str | None = None
-    source: str = ""
-    convexity_adjustment: str | None = None  # how forward prices were converted to futures prices, if they were
-
-    def __post_init__(self):
-        if not self.curve_id or not self.commodity_id or not self.currency:
-            raise FuturesValidationError("A curve names itself, its commodity and its currency")
-        object.__setattr__(self, "kind", CurveKind(self.kind))
-
-    @property
-    def futures_equivalent(self) -> bool:
-        """Holds futures prices, or forward prices with a stated convexity adjustment."""
-        return self.kind is CurveKind.FUTURES_PRICES or bool(self.convexity_adjustment)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

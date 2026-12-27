@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/novation.schema.json",
+  "title": "Swap novation record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.lifecycle.instructions.NovationInstruction. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "novation"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/NovationInstruction"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "NovationInstruction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "novation_id",
+        "role",
+        "incoming",
+        "effective_date",
+        "recorded_at"
+      ],
+      "properties": {
+        "novation_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "incoming": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "$ref": "#/$defs/PartyReference"
+            }
+          ]
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "consent_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "new_trade_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "novation",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-02-25T10:00:00Z",
+  "data": {
+    "novation_id": "SYN-NOV-1",
+    "role": "fixed_payer",
+    "incoming": {
+      "party_id": "SYNTHETIC.BANK.TWO"
+    },
+    "effective_date": "2027-03-01",
+    "recorded_at": "2027-02-25T10:00:00Z",
+    "consent_references": [
+      "SYNTHETIC.CONSENT.1"
+    ]
+  }
+}

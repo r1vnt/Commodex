@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/netting_group.schema.json",
+  "title": "Swap netting group record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.settlement.statements.NettingStatement. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "netting_group"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/NettingStatement"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "NettingStatement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement_id",
+        "instrument_id",
+        "payment_date",
+        "currency",
+        "parties",
+        "payer",
+        "receiver",
+        "net_amount",
+        "received_at",
+        "source"
+      ],
+      "properties": {
+        "statement_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payment_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "payer": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "receiver": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "net_amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StatementLine"
+          }
+        }
+      }
+    },
+    "StatementLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leg_id",
+        "period_id",
+        "amount"
+      ],
+      "properties": {
+        "leg_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "period_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    }
+  }
+}

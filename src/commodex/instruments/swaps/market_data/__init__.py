@@ -11,12 +11,72 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .prices import (
+        SwapPrice,
+        SwapPriceField,
+        SwapPriceSet,
+        resolution_prices,
+    )
+    from .requirements import (
+        CurveDeclaration,
+        CurveKind,
+        CurveRole,
+        FormulaSuitability,
+        SwapMarketDataNeed,
+        formula_suitability,
+        market_data_requirements,
+        remaining_fixings,
+    )
+    from .valuation import (
+        DiscountFactor,
+        ForwardPoint,
+        PeriodValuationInput,
+        SwapValuationInputs,
+        valuation_inputs,
+    )
 
 _EXPORTS = {
+    "SwapPrice": ".prices",
+    "SwapPriceField": ".prices",
+    "SwapPriceSet": ".prices",
+    "resolution_prices": ".prices",
+    "CurveDeclaration": ".requirements",
+    "CurveKind": ".requirements",
+    "CurveRole": ".requirements",
+    "FormulaSuitability": ".requirements",
+    "SwapMarketDataNeed": ".requirements",
+    "formula_suitability": ".requirements",
+    "market_data_requirements": ".requirements",
+    "remaining_fixings": ".requirements",
+    "DiscountFactor": ".valuation",
+    "ForwardPoint": ".valuation",
+    "PeriodValuationInput": ".valuation",
+    "SwapValuationInputs": ".valuation",
+    "valuation_inputs": ".valuation",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "CurveDeclaration",
+    "CurveKind",
+    "CurveRole",
+    "DiscountFactor",
+    "FormulaSuitability",
+    "ForwardPoint",
+    "PeriodValuationInput",
+    "SwapMarketDataNeed",
+    "SwapPrice",
+    "SwapPriceField",
+    "SwapPriceSet",
+    "SwapValuationInputs",
+    "formula_suitability",
+    "market_data_requirements",
+    "remaining_fixings",
+    "resolution_prices",
+    "valuation_inputs",
 ]
 
 

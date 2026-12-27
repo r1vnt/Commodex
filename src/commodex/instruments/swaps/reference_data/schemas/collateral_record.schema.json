@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/collateral_record.schema.json",
+  "title": "Swap collateral record record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.collateral.records.CollateralRecord. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "collateral_record"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/CollateralRecord"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CollateralRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "kind",
+        "amount",
+        "currency",
+        "as_of",
+        "received_at",
+        "source"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "exposure",
+            "balance",
+            "requirement",
+            "call",
+            "transfer",
+            "interest",
+            "return"
+          ]
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "held_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "buyer",
+                "seller",
+                "payer",
+                "receiver",
+                "fixed_payer",
+                "floating_payer",
+                "option_holder",
+                "option_writer",
+                "issuer",
+                "borrower",
+                "lender",
+                "supplier",
+                "offtaker",
+                "shipper",
+                "carrier",
+                "storage_operator",
+                "capacity_holder",
+                "clearing_member",
+                "central_counterparty",
+                "agent",
+                "guarantor"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin_type": {
+          "enum": [
+            "variation_margin",
+            "initial_margin",
+            "independent_amount",
+            "default_fund",
+            "custom"
+          ]
+        },
+        "agreement_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearing_house": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

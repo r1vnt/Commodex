@@ -51,6 +51,17 @@ if TYPE_CHECKING:
         convert_quantity,
         unit_factor,
     )
+    from .records import (
+        SCHEMA_VERSION,
+        SOURCE_STATUS,
+        SYNTHETIC_PREFIX,
+        available_at,
+        load_json,
+        packaged_schema,
+        record_schema,
+        schema_validator,
+        stamped_metadata,
+    )
     from .registry import (
         Deprecation,
         DuplicatePolicy,
@@ -63,6 +74,15 @@ if TYPE_CHECKING:
     from .serialisation import (
         SHARED_PACKAGES,
         RecordSerialiser,
+    )
+    from .terms import (
+        TermConverter,
+        convert_term,
+        record_from_terms,
+    )
+    from .units import (
+        UNIT_ALIASES,
+        normalise_unit,
     )
 
 _EXPORTS = {
@@ -95,6 +115,15 @@ _EXPORTS = {
     "check_quality": ".physical",
     "convert_quantity": ".physical",
     "unit_factor": ".physical",
+    "SCHEMA_VERSION": ".records",
+    "SOURCE_STATUS": ".records",
+    "SYNTHETIC_PREFIX": ".records",
+    "available_at": ".records",
+    "load_json": ".records",
+    "packaged_schema": ".records",
+    "record_schema": ".records",
+    "schema_validator": ".records",
+    "stamped_metadata": ".records",
     "Deprecation": ".registry",
     "DuplicatePolicy": ".registry",
     "DuplicateRegistrationError": ".registry",
@@ -104,11 +133,20 @@ _EXPORTS = {
     "version_key": ".registry",
     "SHARED_PACKAGES": ".serialisation",
     "RecordSerialiser": ".serialisation",
+    "TermConverter": ".terms",
+    "convert_term": ".terms",
+    "record_from_terms": ".terms",
+    "UNIT_ALIASES": ".units",
+    "normalise_unit": ".units",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "SCHEMA_VERSION",
     "SHARED_PACKAGES",
+    "SOURCE_STATUS",
+    "SYNTHETIC_PREFIX",
+    "UNIT_ALIASES",
     "BatchItem",
     "ConvertedQuantity",
     "Deprecation",
@@ -129,21 +167,31 @@ __all__ = [
     "RegistryLookupError",
     "ScenarioGrid",
     "SchemaMigrations",
+    "TermConverter",
     "UnitEligibility",
     "UnitLot",
     "UnitLotCheck",
     "aggregate_quantities",
+    "available_at",
     "capture",
     "check_quality",
     "conversion_factor",
     "convert_quantity",
+    "convert_term",
     "domain_digest",
     "exact_decimal_of",
     "exact_factor",
+    "load_json",
     "money_totals",
+    "normalise_unit",
     "ordered_map",
+    "packaged_schema",
+    "record_from_terms",
+    "record_schema",
     "rename_record_fields",
+    "schema_validator",
     "source_key",
+    "stamped_metadata",
     "unit_factor",
     "version_key",
 ]

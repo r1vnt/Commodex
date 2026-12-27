@@ -19,7 +19,10 @@ from ..base.context import (
     ConventionResolverProtocol,
     ObservationProviderProtocol,
 )
-from ..base.protocols import InstrumentProtocol
+from ..base.protocols import (
+    ElectionProvider,  # shared; returns ElectionDecisions here
+    InstrumentProtocol,
+)
 from ..spot.protocols import (
     DeliveryRecordProvider,
     MeasurementProvider,
@@ -30,7 +33,7 @@ from .requirements import ForwardRequirements
 
 if TYPE_CHECKING:
     from .base import ForwardInstrument, ForwardTrade, ResolvedForward
-    from .context import ElectionDecisions, ForwardContext
+    from .context import ForwardContext
     from .conventions import ForwardConventions
     from .exposure.common import ForwardExposure
     from .results.resolved_forward import ForwardResolution
@@ -172,14 +175,6 @@ class ForwardResolver(Protocol):
 @runtime_checkable
 class ForwardExposureProvider(Protocol):
     def get_exposures(self, item: Any, *, context: ForwardContext) -> tuple[ForwardExposure, ...]: ...
-
-
-@runtime_checkable
-class ElectionProvider(Protocol):
-    """Supplies election decisions already made; it never chooses an optimal election."""
-
-    def get_elections(self, instrument: ForwardInstrumentProtocol, *,
-                      context: ForwardContext) -> ElectionDecisions | None: ...
 
 
 @runtime_checkable

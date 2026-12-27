@@ -11,12 +11,114 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .alignment import (
+        AlignmentReport,
+        PaymentGroup,
+        PeriodCoverage,
+        align_legs,
+        payment_groups,
+        period_coverage,
+    )
+    from .fixing_cache import (
+        DEFAULT_CACHE,
+        UNCACHEABLE,
+        CacheStats,
+        FixingScheduleCache,
+        calendar_version,
+        fixing_schedule_cache,
+        use_fixing_cache,
+    )
+    from .generation import (
+        fixing_dates,
+        generate_schedule,
+        season_boundaries,
+    )
+    from .payment import (
+        NoticeAnchor,
+        NoticeRule,
+        notice_date,
+        payment_dates,
+    )
+    from .periods import (
+        WEEKENDS_ONLY,
+        DayBoundary,
+        SchedulePeriod,
+        Season,
+        SeasonCycle,
+        calendar_identity,
+    )
+    from .stubs import (
+        Boundary,
+        StubRule,
+        regular_boundaries,
+    )
 
 _EXPORTS = {
+    "AlignmentReport": ".alignment",
+    "PaymentGroup": ".alignment",
+    "PeriodCoverage": ".alignment",
+    "align_legs": ".alignment",
+    "payment_groups": ".alignment",
+    "period_coverage": ".alignment",
+    "DEFAULT_CACHE": ".fixing_cache",
+    "UNCACHEABLE": ".fixing_cache",
+    "CacheStats": ".fixing_cache",
+    "FixingScheduleCache": ".fixing_cache",
+    "calendar_version": ".fixing_cache",
+    "fixing_schedule_cache": ".fixing_cache",
+    "use_fixing_cache": ".fixing_cache",
+    "fixing_dates": ".generation",
+    "generate_schedule": ".generation",
+    "season_boundaries": ".generation",
+    "NoticeAnchor": ".payment",
+    "NoticeRule": ".payment",
+    "notice_date": ".payment",
+    "payment_dates": ".payment",
+    "WEEKENDS_ONLY": ".periods",
+    "DayBoundary": ".periods",
+    "SchedulePeriod": ".periods",
+    "Season": ".periods",
+    "SeasonCycle": ".periods",
+    "calendar_identity": ".periods",
+    "Boundary": ".stubs",
+    "StubRule": ".stubs",
+    "regular_boundaries": ".stubs",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "DEFAULT_CACHE",
+    "UNCACHEABLE",
+    "WEEKENDS_ONLY",
+    "AlignmentReport",
+    "Boundary",
+    "CacheStats",
+    "DayBoundary",
+    "FixingScheduleCache",
+    "NoticeAnchor",
+    "NoticeRule",
+    "PaymentGroup",
+    "PeriodCoverage",
+    "SchedulePeriod",
+    "Season",
+    "SeasonCycle",
+    "StubRule",
+    "align_legs",
+    "calendar_identity",
+    "calendar_version",
+    "fixing_dates",
+    "fixing_schedule_cache",
+    "generate_schedule",
+    "notice_date",
+    "payment_dates",
+    "payment_groups",
+    "period_coverage",
+    "regular_boundaries",
+    "season_boundaries",
+    "use_fixing_cache",
 ]
 
 

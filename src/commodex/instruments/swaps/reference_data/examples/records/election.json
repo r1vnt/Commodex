@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "election",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-06-15T12:00:00Z",
+  "data": {
+    "feature_id": "SYN-EXT",
+    "decided_by": "fixed_payer",
+    "made_at": "2027-06-15T12:00:00Z",
+    "decision": "extend"
+  }
+}

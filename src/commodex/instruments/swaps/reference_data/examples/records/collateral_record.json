@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "collateral_record",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-02-15T22:00:00Z",
+  "data": {
+    "record_id": "SYN-COL-1",
+    "kind": "exposure",
+    "amount": "250000",
+    "currency": "USD",
+    "as_of": "2027-02-15",
+    "received_at": "2027-02-15T22:00:00Z",
+    "source": "SYNTHETIC.COLLATERAL.AGENT",
+    "held_by": "fixed_payer",
+    "agreement_id": "SYNTHETIC.CSA.1"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "swap",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.SECTORS.GAS_AND_LNG",
+  "recorded_at": "2026-12-01T18:00:00Z",
+  "data": {
+    "swap": {
+      "instrument_id": "SYN-SWP-GAS",
+      "specification": {
+        "specification_id": "SYNTHETIC.SWAP"
+      },
+      "trade_date": "2026-12-01",
+      "effective_date": "2027-01-01",
+      "termination_date": "2027-03-31",
+      "legs": [
+        {
+          "leg_id": "FIXED",
+          "payer": "fixed_payer",
+          "receiver": "floating_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.GAS"
+          },
+          "price_rule": {
+            "kind": "fixed",
+            "price_currency": "USD",
+            "price_unit": "USD/MMBtu",
+            "fixed_price": "3.10"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "MMBtu",
+            "quantity": "150000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            },
+            "day_boundary": {
+              "name": "gas_day",
+              "timezone": "America/Chicago",
+              "start": "09:00"
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        },
+        {
+          "leg_id": "FLOATING",
+          "payer": "floating_payer",
+          "receiver": "fixed_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.GAS"
+          },
+          "price_rule": {
+            "kind": "floating",
+            "price_currency": "USD",
+            "price_unit": "USD/MMBtu",
+            "benchmarks": [
+              {
+                "benchmark_id": "SYNTHETIC.HUB.INDEX",
+                "currency": "USD",
+                "unit": "MMBtu"
+              }
+            ],
+            "averaging": "arithmetic_mean"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "MMBtu",
+            "quantity": "150000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            },
+            "day_boundary": {
+              "name": "gas_day",
+              "timezone": "America/Chicago",
+              "start": "09:00"
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        }
+      ],
+      "settlement_terms": {},
+      "conventions": {}
+    },
+    "sector": "gas.fixed_floating",
+    "sector_terms": {
+      "method": "daily_average"
+    }
+  }
+}

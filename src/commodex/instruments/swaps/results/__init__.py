@@ -11,12 +11,50 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .diagnostics import (
+        ComponentStatus,
+        Diagnostic,
+        Severity,
+    )
+    from .period_result import (
+        SwapPeriodResult,
+    )
+    from .resolved_swap import (
+        ResolvedSwap,
+    )
+    from .settlement_result import (
+        NettingGroupResult,
+        group_key,
+        netting_group_result,
+        netting_group_results,
+    )
 
 _EXPORTS = {
+    "ComponentStatus": ".diagnostics",
+    "Diagnostic": ".diagnostics",
+    "Severity": ".diagnostics",
+    "SwapPeriodResult": ".period_result",
+    "ResolvedSwap": ".resolved_swap",
+    "NettingGroupResult": ".settlement_result",
+    "group_key": ".settlement_result",
+    "netting_group_result": ".settlement_result",
+    "netting_group_results": ".settlement_result",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "ComponentStatus",
+    "Diagnostic",
+    "NettingGroupResult",
+    "ResolvedSwap",
+    "Severity",
+    "SwapPeriodResult",
+    "group_key",
+    "netting_group_result",
+    "netting_group_results",
 ]
 
 

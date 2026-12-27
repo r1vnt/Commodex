@@ -11,12 +11,95 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .api import (
+        SwapResolutionInputs,
+        resolve_swap,
+    )
+    from .cashflows import (
+        TradeOutputs,
+        generate_cashflows,
+        generate_trade_outputs,
+        perspective_role,
+        resolve_trade,
+    )
+    from .exposures import (
+        generate_exposures,
+    )
+    from .lifecycle import (
+        SwapLifecycleView,
+        UpcomingEvent,
+        generate_lifecycle,
+    )
+    from .obligations import (
+        generate_obligations,
+    )
+    from .observables import (
+        ObservableNeed,
+        SwapSchedule,
+        generate_schedule,
+        required_inputs,
+        required_observables,
+    )
+    from .payoffs import (
+        SwapPayoffDefinition,
+        average_key,
+        generate_payoffs,
+        observations,
+        second_average_key,
+    )
 
 _EXPORTS = {
+    "SwapResolutionInputs": ".api",
+    "resolve_swap": ".api",
+    "TradeOutputs": ".cashflows",
+    "generate_cashflows": ".cashflows",
+    "generate_trade_outputs": ".cashflows",
+    "perspective_role": ".cashflows",
+    "resolve_trade": ".cashflows",
+    "generate_exposures": ".exposures",
+    "SwapLifecycleView": ".lifecycle",
+    "UpcomingEvent": ".lifecycle",
+    "generate_lifecycle": ".lifecycle",
+    "generate_obligations": ".obligations",
+    "ObservableNeed": ".observables",
+    "SwapSchedule": ".observables",
+    "generate_schedule": ".observables",
+    "required_inputs": ".observables",
+    "required_observables": ".observables",
+    "SwapPayoffDefinition": ".payoffs",
+    "average_key": ".payoffs",
+    "generate_payoffs": ".payoffs",
+    "observations": ".payoffs",
+    "second_average_key": ".payoffs",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "ObservableNeed",
+    "SwapLifecycleView",
+    "SwapPayoffDefinition",
+    "SwapResolutionInputs",
+    "SwapSchedule",
+    "TradeOutputs",
+    "UpcomingEvent",
+    "average_key",
+    "generate_cashflows",
+    "generate_exposures",
+    "generate_lifecycle",
+    "generate_obligations",
+    "generate_payoffs",
+    "generate_schedule",
+    "generate_trade_outputs",
+    "observations",
+    "perspective_role",
+    "required_inputs",
+    "required_observables",
+    "resolve_swap",
+    "resolve_trade",
+    "second_average_key",
 ]
 
 

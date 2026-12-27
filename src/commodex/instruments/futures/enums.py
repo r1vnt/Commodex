@@ -5,6 +5,9 @@ from __future__ import annotations
 from enum import StrEnum
 
 from ..base.enums import InstrumentType
+from ..observables.fixings.pinned import (
+    PinnedPrice,  # shared with other families; re-exported here
+)
 
 __all__ = [
     "AccountType",
@@ -153,13 +156,6 @@ class AssignmentMethod(StrEnum):
     OLDEST_LONG = "oldest_long"  # longest-held open long position first
     RANDOM = "random"
     CLEARING_HOUSE_ALLOCATION = "clearing_house_allocation"  # under the clearing house's own published method
-
-
-class PinnedPrice(StrEnum):
-    """Which price of a pinned reference contract is used."""
-
-    FINAL_SETTLEMENT = "final_settlement"
-    DAILY_SETTLEMENT = "daily_settlement"
 
 
 class DifferentialBasis(StrEnum):

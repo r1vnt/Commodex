@@ -11,12 +11,116 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .back_to_back import (
+        BackToBack,
+        link_back_to_back,
+    )
+    from .baskets import (
+        BASKET_LEG,
+        FIXED_LEG,
+        BasketComponent,
+        basket_swap,
+    )
+    from .calendar import (
+        EARLIER_LEG,
+        LATER_LEG,
+        calendar_spread_swap,
+    )
+    from .hedge_packages import (
+        HedgeComponentKind,
+        HedgePackage,
+        HedgeReference,
+        hedge_package,
+    )
+    from .location_and_quality import (
+        RelatedBenchmarkSwap,
+        Relationship,
+        location_swap,
+        quality_swap,
+    )
+    from .processing import (
+        FIXED_SPREAD_LEG,
+        ProcessingComponent,
+        crack_spread_swap,
+        crush_spread_swap,
+        dark_spread_swap,
+        leg_commodity,
+        processing_swap,
+        scaled_quantity,
+        spark_spread_swap,
+    )
+    from .strips import (
+        SwapStrip,
+        month_segments,
+        swap_strip,
+    )
 
 _EXPORTS = {
+    "BackToBack": ".back_to_back",
+    "link_back_to_back": ".back_to_back",
+    "BASKET_LEG": ".baskets",
+    "FIXED_LEG": ".baskets",
+    "BasketComponent": ".baskets",
+    "basket_swap": ".baskets",
+    "EARLIER_LEG": ".calendar",
+    "LATER_LEG": ".calendar",
+    "calendar_spread_swap": ".calendar",
+    "HedgeComponentKind": ".hedge_packages",
+    "HedgePackage": ".hedge_packages",
+    "HedgeReference": ".hedge_packages",
+    "hedge_package": ".hedge_packages",
+    "RelatedBenchmarkSwap": ".location_and_quality",
+    "Relationship": ".location_and_quality",
+    "location_swap": ".location_and_quality",
+    "quality_swap": ".location_and_quality",
+    "FIXED_SPREAD_LEG": ".processing",
+    "ProcessingComponent": ".processing",
+    "crack_spread_swap": ".processing",
+    "crush_spread_swap": ".processing",
+    "dark_spread_swap": ".processing",
+    "leg_commodity": ".processing",
+    "processing_swap": ".processing",
+    "scaled_quantity": ".processing",
+    "spark_spread_swap": ".processing",
+    "SwapStrip": ".strips",
+    "month_segments": ".strips",
+    "swap_strip": ".strips",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "BASKET_LEG",
+    "EARLIER_LEG",
+    "FIXED_LEG",
+    "FIXED_SPREAD_LEG",
+    "LATER_LEG",
+    "BackToBack",
+    "BasketComponent",
+    "HedgeComponentKind",
+    "HedgePackage",
+    "HedgeReference",
+    "ProcessingComponent",
+    "RelatedBenchmarkSwap",
+    "Relationship",
+    "SwapStrip",
+    "basket_swap",
+    "calendar_spread_swap",
+    "crack_spread_swap",
+    "crush_spread_swap",
+    "dark_spread_swap",
+    "hedge_package",
+    "leg_commodity",
+    "link_back_to_back",
+    "location_swap",
+    "month_segments",
+    "processing_swap",
+    "quality_swap",
+    "scaled_quantity",
+    "spark_spread_swap",
+    "swap_strip",
 ]
 
 

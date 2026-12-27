@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "swap",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.FORMULAS",
+  "recorded_at": "2026-12-01T18:00:00Z",
+  "data": {
+    "swap": {
+      "instrument_id": "SYN-SWP-OIL-LINKED",
+      "specification": {
+        "specification_id": "SYNTHETIC.SWAP"
+      },
+      "trade_date": "2026-12-01",
+      "effective_date": "2027-04-01",
+      "termination_date": "2027-06-30",
+      "legs": [
+        {
+          "leg_id": "FIXED",
+          "payer": "fixed_payer",
+          "receiver": "floating_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.GAS"
+          },
+          "price_rule": {
+            "kind": "fixed",
+            "price_currency": "USD",
+            "price_unit": "USD/MMBtu",
+            "fixed_price": "11"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "MMBtu",
+            "quantity": "100000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        },
+        {
+          "leg_id": "FORMULA",
+          "payer": "floating_payer",
+          "receiver": "fixed_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.GAS"
+          },
+          "price_rule": {
+            "kind": "formula",
+            "price_currency": "USD",
+            "price_unit": "USD/MMBtu",
+            "formula": {
+              "formula_id": "SYNTHETIC.OIL.LINKED",
+              "constant": "0.50",
+              "description": "SYNTHETIC 6-1-3 oil indexation",
+              "components": [
+                {
+                  "benchmark": {
+                    "benchmark_id": "SYNTHETIC.BRENT",
+                    "currency": "USD",
+                    "unit": "bbl"
+                  },
+                  "weight": "0.14",
+                  "lag_months": 1,
+                  "window_months": 6,
+                  "hold_months": 3,
+                  "hold_anchor_month": 1,
+                  "averaging": "arithmetic_mean",
+                  "floor": "40",
+                  "cap": "120"
+                }
+              ]
+            }
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "MMBtu",
+            "quantity": "100000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        }
+      ],
+      "settlement_terms": {},
+      "conventions": {}
+    }
+  }
+}

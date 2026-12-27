@@ -11,12 +11,101 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .application import (
+        AppliedFeature,
+        FeatureApplication,
+        apply_features,
+        check_features,
+    )
+    from .bounds import (
+        PriceBounds,
+        bounds_of,
+    )
+    from .cancellation import (
+        cancelled_termination,
+        exercise_date,
+    )
+    from .elections import (
+        DECISIONS,
+        DEFAULTS,
+        ElectionOutcome,
+        FeatureElection,
+        NoticeDeadline,
+        check_election,
+        election_deadline,
+        notice_deadline,
+        review_elections,
+    )
+    from .extension import (
+        extended_termination,
+        move_termination,
+    )
+    from .participation import (
+        SIDES,
+        Participation,
+        participation_of,
+    )
+    from .volume_rights import (
+        elected_quantities,
+        elected_value,
+    )
 
 _EXPORTS = {
+    "AppliedFeature": ".application",
+    "FeatureApplication": ".application",
+    "apply_features": ".application",
+    "check_features": ".application",
+    "PriceBounds": ".bounds",
+    "bounds_of": ".bounds",
+    "cancelled_termination": ".cancellation",
+    "exercise_date": ".cancellation",
+    "DECISIONS": ".elections",
+    "DEFAULTS": ".elections",
+    "ElectionOutcome": ".elections",
+    "FeatureElection": ".elections",
+    "NoticeDeadline": ".elections",
+    "check_election": ".elections",
+    "election_deadline": ".elections",
+    "notice_deadline": ".elections",
+    "review_elections": ".elections",
+    "extended_termination": ".extension",
+    "move_termination": ".extension",
+    "SIDES": ".participation",
+    "Participation": ".participation",
+    "participation_of": ".participation",
+    "elected_quantities": ".volume_rights",
+    "elected_value": ".volume_rights",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "DECISIONS",
+    "DEFAULTS",
+    "SIDES",
+    "AppliedFeature",
+    "ElectionOutcome",
+    "FeatureApplication",
+    "FeatureElection",
+    "NoticeDeadline",
+    "Participation",
+    "PriceBounds",
+    "apply_features",
+    "bounds_of",
+    "cancelled_termination",
+    "check_election",
+    "check_features",
+    "elected_quantities",
+    "elected_value",
+    "election_deadline",
+    "exercise_date",
+    "extended_termination",
+    "move_termination",
+    "notice_deadline",
+    "participation_of",
+    "review_elections",
 ]
 
 

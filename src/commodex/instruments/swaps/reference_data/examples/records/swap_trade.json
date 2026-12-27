@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "swap_trade",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2026-12-01T18:00:00Z",
+  "data": {
+    "trade_id": "SYN-T-1",
+    "instrument": {
+      "instrument_id": "SYN-SWP-CRUDE-Q1",
+      "specification": {
+        "specification_id": "SYNTHETIC.SWAP"
+      },
+      "trade_date": "2026-12-01",
+      "effective_date": "2027-01-01",
+      "termination_date": "2027-03-31",
+      "legs": [
+        {
+          "leg_id": "FIXED",
+          "payer": "fixed_payer",
+          "receiver": "floating_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.CRUDE"
+          },
+          "price_rule": {
+            "kind": "fixed",
+            "price_currency": "USD",
+            "price_unit": "USD/bbl",
+            "fixed_price": "70"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "bbl",
+            "quantity": "10000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        },
+        {
+          "leg_id": "FLOATING",
+          "payer": "floating_payer",
+          "receiver": "fixed_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.CRUDE"
+          },
+          "price_rule": {
+            "kind": "floating",
+            "price_currency": "USD",
+            "price_unit": "USD/bbl",
+            "benchmarks": [
+              {
+                "benchmark_id": "SYNTHETIC.DATED",
+                "currency": "USD",
+                "unit": "bbl"
+              }
+            ],
+            "averaging": "arithmetic_mean"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "bbl",
+            "quantity": "10000"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        }
+      ],
+      "settlement_terms": {},
+      "conventions": {}
+    },
+    "executed_at": "2026-12-01T15:00:00Z",
+    "parties": {
+      "fixed_payer": "SYNTHETIC.BANK",
+      "floating_payer": "SYNTHETIC.PRODUCER"
+    }
+  }
+}

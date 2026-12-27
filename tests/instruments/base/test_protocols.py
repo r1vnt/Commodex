@@ -100,6 +100,6 @@ def test_provider_context(historical):
 
 
 def test_public_protocols_are_runtime_checkable():
-    assert len(set(p.__all__)) == 41
+    assert len(set(p.__all__)) == 42  # 41 + the shared ElectionProvider
     for name in p.__all__:
         assert not isinstance(object(), getattr(p, name))

@@ -18,8 +18,12 @@ if TYPE_CHECKING:
     from ...core.calendar.types import UTCTimestamp
     from ..lifecycle.types import LifecycleReference
     from .context import (
-        InstrumentConstructionContext, InstrumentExposureContext, InstrumentHistoricalContext,
-        InstrumentQuantityContext, InstrumentResolutionContext, InstrumentValidationContext,
+        InstrumentConstructionContext,
+        InstrumentExposureContext,
+        InstrumentHistoricalContext,
+        InstrumentQuantityContext,
+        InstrumentResolutionContext,
+        InstrumentValidationContext,
     )
     from .enums import InstrumentType
     from .obligations import ObligationRequirement
@@ -27,11 +31,25 @@ if TYPE_CHECKING:
     from .quantity import ResolvedQuantity
     from .terms import DeliveryTerms
     from .types import (
-        CashFlowReference, InstrumentCompositionResult, InstrumentConstraint, InstrumentDependency,
-        InstrumentExposure, InstrumentId, InstrumentLeg, InstrumentNotional, InstrumentOptionality,
-        InstrumentQuantity, InstrumentSnapshot, InstrumentTerms, InstrumentValidationResult,
-        InstrumentVersion, ObservationRequirement, PayoffRequirement, SettlementDefinition,
-        SpecificationReference, UnderlyingReference,
+        CashFlowReference,
+        InstrumentCompositionResult,
+        InstrumentConstraint,
+        InstrumentDependency,
+        InstrumentExposure,
+        InstrumentId,
+        InstrumentLeg,
+        InstrumentNotional,
+        InstrumentOptionality,
+        InstrumentQuantity,
+        InstrumentSnapshot,
+        InstrumentTerms,
+        InstrumentValidationResult,
+        InstrumentVersion,
+        ObservationRequirement,
+        PayoffRequirement,
+        SettlementDefinition,
+        SpecificationReference,
+        UnderlyingReference,
     )
     from .underlying import ResolvedUnderlying
 
@@ -278,46 +296,59 @@ class InstrumentSnapshotProviderProtocol(Protocol):
     def get_snapshot(self, snapshot_id: str) -> InstrumentSnapshot: ...
 
 
+@runtime_checkable
+class ElectionProvider(Protocol):
+    """Supplies election decisions already made under an instrument's embedded rights.
+
+    Shared by every family (forwards, swaps, later options). It never chooses
+    an optimal election: it returns what the holder decided, as known at the
+    context's cutoff, in the family's own decision type.
+    """
+
+    def get_elections(self, instrument, *, context): ...
+
+
 __all__ = (
-    "IdentifiableInstrument",
-    "VersionedInstrument",
-    "InstrumentProtocol",
-    "ValidatableInstrument",
-    "DependencyAwareInstrument",
-    "UnderlyingAwareInstrument",
-    "QuantityAwareInstrument",
-    "NotionalAwareInstrument",
-    "ExposureAwareInstrument",
-    "LifecycleAwareInstrument",
-    "SettlementAwareInstrument",
-    "ObservableInstrument",
-    "PayoffAwareInstrument",
-    "CashFlowAwareInstrument",
-    "ComposableInstrument",
-    "SerialisableInstrument",
-    "LinearInstrumentProtocol",
-    "NonLinearInstrumentProtocol",
-    "CashSettleableInstrumentProtocol",
-    "PhysicallySettleableInstrumentProtocol",
-    "DeliverableInstrumentProtocol",
-    "ExercisableInstrumentProtocol",
     "AssignableInstrumentProtocol",
-    "MultiLegInstrumentProtocol",
-    "PathDependentInstrumentProtocol",
-    "ContingentInstrumentProtocol",
-    "QuantityOptionalInstrumentProtocol",
-    "StorageInstrumentProtocol",
     "CapacityInstrumentProtocol",
+    "CashFlowAwareInstrument",
+    "CashSettleableInstrumentProtocol",
+    "ComposableInstrument",
+    "ContingentInstrumentProtocol",
+    "DeliverableInstrumentProtocol",
+    "DependencyAwareInstrument",
+    "ElectionProvider",
     "EntitlementInstrumentProtocol",
-    "InstrumentProviderProtocol",
-    "InstrumentResolverProtocol",
-    "InstrumentBuilderProtocol",
-    "InstrumentValidatorProtocol",
-    "InstrumentQuantityResolverProtocol",
-    "UnderlyingResolverProtocol",
-    "InstrumentDependencyResolverProtocol",
-    "InstrumentCompositionProtocol",
-    "InstrumentCodecProtocol",
+    "ExercisableInstrumentProtocol",
+    "ExposureAwareInstrument",
     "HistoricalInstrumentProviderProtocol",
+    "IdentifiableInstrument",
+    "InstrumentBuilderProtocol",
+    "InstrumentCodecProtocol",
+    "InstrumentCompositionProtocol",
+    "InstrumentDependencyResolverProtocol",
+    "InstrumentProtocol",
+    "InstrumentProviderProtocol",
+    "InstrumentQuantityResolverProtocol",
+    "InstrumentResolverProtocol",
     "InstrumentSnapshotProviderProtocol",
+    "InstrumentValidatorProtocol",
+    "LifecycleAwareInstrument",
+    "LinearInstrumentProtocol",
+    "MultiLegInstrumentProtocol",
+    "NonLinearInstrumentProtocol",
+    "NotionalAwareInstrument",
+    "ObservableInstrument",
+    "PathDependentInstrumentProtocol",
+    "PayoffAwareInstrument",
+    "PhysicallySettleableInstrumentProtocol",
+    "QuantityAwareInstrument",
+    "QuantityOptionalInstrumentProtocol",
+    "SerialisableInstrument",
+    "SettlementAwareInstrument",
+    "StorageInstrumentProtocol",
+    "UnderlyingAwareInstrument",
+    "UnderlyingResolverProtocol",
+    "ValidatableInstrument",
+    "VersionedInstrument",
 )

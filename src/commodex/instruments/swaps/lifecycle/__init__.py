@@ -11,12 +11,162 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .amendments import (
+        AffectedPeriod,
+        PartlyFixedRule,
+        PeriodKey,
+        SwapVersion,
+        SwapVersionHistory,
+        amend_price,
+        amend_volume,
+        is_protected,
+    )
+    from .benchmark_transition import (
+        BenchmarkTransition,
+        split_period_status,
+        transition_benchmark,
+    )
+    from .compression import (
+        CompressionResult,
+        ExposureDifference,
+        compress,
+        remaining_exposure,
+    )
+    from .confirmation import (
+        ConfirmationResult,
+        TermMismatch,
+        confirm,
+        term_differences,
+    )
+    from .instructions import (
+        AmendmentInstruction,
+        AmendmentType,
+        ClearingInstruction,
+        NovationInstruction,
+        TerminationInstruction,
+        TerminationType,
+    )
+    from .novation import (
+        ClearingResult,
+        NovationRecord,
+        clear,
+        novate,
+    )
+    from .restructuring import (
+        BlendAndExtend,
+        blend_and_extend,
+        illustrative_blended_price,
+    )
+    from .state import (
+        CONTRACT_TRANSITIONS,
+        SwapLifecycleState,
+        check_contract_transition,
+        contract_state,
+        lifecycle_state,
+    )
+    from .termination import (
+        ConversionToFutures,
+        TerminationOutcome,
+        closeout_cashflows,
+        convert_to_futures,
+        terminate_fully,
+        terminate_partially,
+    )
 
 _EXPORTS = {
+    "AffectedPeriod": ".amendments",
+    "PartlyFixedRule": ".amendments",
+    "PeriodKey": ".amendments",
+    "SwapVersion": ".amendments",
+    "SwapVersionHistory": ".amendments",
+    "amend_price": ".amendments",
+    "amend_volume": ".amendments",
+    "is_protected": ".amendments",
+    "BenchmarkTransition": ".benchmark_transition",
+    "split_period_status": ".benchmark_transition",
+    "transition_benchmark": ".benchmark_transition",
+    "CompressionResult": ".compression",
+    "ExposureDifference": ".compression",
+    "compress": ".compression",
+    "remaining_exposure": ".compression",
+    "ConfirmationResult": ".confirmation",
+    "TermMismatch": ".confirmation",
+    "confirm": ".confirmation",
+    "term_differences": ".confirmation",
+    "AmendmentInstruction": ".instructions",
+    "AmendmentType": ".instructions",
+    "ClearingInstruction": ".instructions",
+    "NovationInstruction": ".instructions",
+    "TerminationInstruction": ".instructions",
+    "TerminationType": ".instructions",
+    "ClearingResult": ".novation",
+    "NovationRecord": ".novation",
+    "clear": ".novation",
+    "novate": ".novation",
+    "BlendAndExtend": ".restructuring",
+    "blend_and_extend": ".restructuring",
+    "illustrative_blended_price": ".restructuring",
+    "CONTRACT_TRANSITIONS": ".state",
+    "SwapLifecycleState": ".state",
+    "check_contract_transition": ".state",
+    "contract_state": ".state",
+    "lifecycle_state": ".state",
+    "ConversionToFutures": ".termination",
+    "TerminationOutcome": ".termination",
+    "closeout_cashflows": ".termination",
+    "convert_to_futures": ".termination",
+    "terminate_fully": ".termination",
+    "terminate_partially": ".termination",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "CONTRACT_TRANSITIONS",
+    "AffectedPeriod",
+    "AmendmentInstruction",
+    "AmendmentType",
+    "BenchmarkTransition",
+    "BlendAndExtend",
+    "ClearingInstruction",
+    "ClearingResult",
+    "CompressionResult",
+    "ConfirmationResult",
+    "ConversionToFutures",
+    "ExposureDifference",
+    "NovationInstruction",
+    "NovationRecord",
+    "PartlyFixedRule",
+    "PeriodKey",
+    "SwapLifecycleState",
+    "SwapVersion",
+    "SwapVersionHistory",
+    "TermMismatch",
+    "TerminationInstruction",
+    "TerminationOutcome",
+    "TerminationType",
+    "amend_price",
+    "amend_volume",
+    "blend_and_extend",
+    "check_contract_transition",
+    "clear",
+    "closeout_cashflows",
+    "compress",
+    "confirm",
+    "contract_state",
+    "convert_to_futures",
+    "illustrative_blended_price",
+    "is_protected",
+    "lifecycle_state",
+    "novate",
+    "remaining_exposure",
+    "split_period_status",
+    "term_differences",
+    "terminate_fully",
+    "terminate_partially",
+    "transition_benchmark",
 ]
 
 

@@ -29,6 +29,8 @@ from ...core.calendar.prompts.year_codes import (
     resolve_contract_year,
 )
 from ...core.calendar.types import YearMonth
+from ..base.support.units import UNIT_ALIASES
+from ..base.support.units import normalise_unit as _normalise_unit
 from .base import FuturesProduct
 from .enums import MaturityType
 from .exceptions import (
@@ -50,28 +52,13 @@ __all__ = [
     "to_settlement_price",
 ]
 
-# Spelling → canonical unit. Keys are compared case-insensitively; canonical values keep their case.
-UNIT_ALIASES: Mapping[str, str] = {
-    "barrel": "bbl", "barrels": "bbl", "bbls": "bbl", "bbl": "bbl",
-    "bushel": "bu", "bushels": "bu", "bu": "bu",
-    "tonne": "t", "tonnes": "t", "metric ton": "t", "metric tons": "t", "mt": "t", "t": "t",
-    "gallon": "gal", "gallons": "gal", "gal": "gal",
-    "pound": "lb", "pounds": "lb", "lbs": "lb", "lb": "lb",
-    "troy ounce": "ozt", "troy ounces": "ozt", "toz": "ozt", "ozt": "ozt",
-    "mmbtu": "MMBtu", "megawatt hour": "MWh", "megawatt hours": "MWh", "mwh": "MWh",
-    "therm": "thm", "therms": "thm",
-}
-
 _MONTHS = {name: i for i, name in enumerate(
     ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), start=1)}
 
 
 def normalise_unit(unit: str) -> str:
     """The canonical spelling of a unit; an unknown spelling is returned stripped but otherwise unchanged."""
-    if not isinstance(unit, str) or not unit.strip():
-        raise FuturesValidationError("A unit is a non-empty string")
-    text = " ".join(unit.split())
-    return UNIT_ALIASES.get(text.lower(), text)
+    return _normalise_unit(unit, error=FuturesValidationError)
 
 
 def normalise_symbol(symbol: str) -> str:

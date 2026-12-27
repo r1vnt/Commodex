@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "swap_product",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2026-12-01T18:00:00Z",
+  "data": {
+    "product_id": "SYN-PRD-CRUDE",
+    "specification": {
+      "specification_id": "SYNTHETIC.SWAP"
+    },
+    "leg_templates": [
+      {
+        "leg_id": "FIXED",
+        "kind": "fixed",
+        "frequency": "monthly",
+        "payment_currency": "USD"
+      },
+      {
+        "leg_id": "FLOATING",
+        "kind": "floating",
+        "frequency": "monthly",
+        "benchmark_ids": [
+          "SYNTHETIC.DATED"
+        ],
+        "payment_currency": "USD"
+      }
+    ],
+    "description": "SYNTHETIC monthly crude fixed-floating swap"
+  }
+}

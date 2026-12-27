@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "fixing",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2027-01-04T17:31:00Z",
+  "data": {
+    "benchmark_id": "SYNTHETIC.DATED",
+    "day": "2027-01-04",
+    "value": "78.00",
+    "published_at": "2027-01-04T17:30:00Z",
+    "received_at": "2027-01-04T17:31:00Z",
+    "source": "SYNTHETIC.ADMINISTRATOR"
+  }
+}

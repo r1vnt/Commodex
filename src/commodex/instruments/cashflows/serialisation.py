@@ -98,7 +98,9 @@ def _enc_val(v: Any) -> Any:
         return {"__date__": v.isoformat()}
     if isinstance(v, Mapping):
         return {str(k): _enc_val(val) for k, val in sorted(v.items(), key=lambda kv: str(kv[0]))}
-    if isinstance(v, (list, tuple)):
+    if isinstance(v, tuple):  # tagged so a round trip keeps it a tuple (immutable metadata stays immutable)
+        return {"__tuple__": [_enc_val(x) for x in v]}
+    if isinstance(v, list):
         return [_enc_val(x) for x in v]
     if isinstance(v, (set, frozenset)):
         return {"__set__": [_enc_val(x) for x in sorted(v, key=str)]}
@@ -115,6 +117,8 @@ def _dec_val(v: Any) -> Any:
             return date.fromisoformat(v["__date__"])
         if list(v.keys()) == ["__set__"]:
             return frozenset(_dec_val(x) for x in v["__set__"])
+        if list(v.keys()) == ["__tuple__"]:
+            return tuple(_dec_val(x) for x in v["__tuple__"])
         return {k: _dec_val(val) for k, val in v.items()}
     if isinstance(v, list):
         return [_dec_val(x) for x in v]

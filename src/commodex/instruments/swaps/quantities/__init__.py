@@ -11,12 +11,65 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .amendments import (
+        QuantityAmendment,
+        QuantityHistory,
+    )
+    from .production import (
+        ProductionKind,
+        ProductionReport,
+        ProductionVolumes,
+        production_volumes,
+    )
+    from .rates import (
+        EligibleHours,
+        QuantityResolution,
+        count_days,
+        count_hours,
+    )
+    from .schedules import (
+        amortising_quantity,
+        per_period_quantity,
+        period_starts,
+        seasonal_quantity,
+    )
 
 _EXPORTS = {
+    "QuantityAmendment": ".amendments",
+    "QuantityHistory": ".amendments",
+    "ProductionKind": ".production",
+    "ProductionReport": ".production",
+    "ProductionVolumes": ".production",
+    "production_volumes": ".production",
+    "EligibleHours": ".rates",
+    "QuantityResolution": ".rates",
+    "count_days": ".rates",
+    "count_hours": ".rates",
+    "amortising_quantity": ".schedules",
+    "per_period_quantity": ".schedules",
+    "period_starts": ".schedules",
+    "seasonal_quantity": ".schedules",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "EligibleHours",
+    "ProductionKind",
+    "ProductionReport",
+    "ProductionVolumes",
+    "QuantityAmendment",
+    "QuantityHistory",
+    "QuantityResolution",
+    "amortising_quantity",
+    "count_days",
+    "count_hours",
+    "per_period_quantity",
+    "period_starts",
+    "production_volumes",
+    "seasonal_quantity",
 ]
 
 

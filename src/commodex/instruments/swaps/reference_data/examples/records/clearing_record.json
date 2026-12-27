@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "clearing_record",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.RECORDS",
+  "recorded_at": "2026-12-01T20:00:00Z",
+  "data": {
+    "clearing_id": "SYN-CLR-1",
+    "clearing_house": {
+      "party_id": "SYNTHETIC.CCP"
+    },
+    "effective_date": "2026-12-02",
+    "recorded_at": "2026-12-01T20:00:00Z"
+  }
+}

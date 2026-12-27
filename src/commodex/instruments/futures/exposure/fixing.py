@@ -13,9 +13,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, localcontext
-from enum import StrEnum
 from fractions import Fraction
 
+from ...base.enums import FixingStage  # shared with swaps; re-exported here
 from ..base import FuturesInstrument
 from ..enums import ContractVariant
 from ..exceptions import FuturesValidationError
@@ -23,13 +23,6 @@ from ..settlement.final import FinalPrice, FinalPriceStatus
 from .contracts import FuturesExposure
 
 __all__ = ["FixingSplit", "FixingStage", "fixing_split"]
-
-
-class FixingStage(StrEnum):
-    BEFORE_AVERAGING = "before_averaging"  # average-price contract, no fixing day reached yet
-    AVERAGING = "averaging"  # some fixings published, some outstanding
-    AWAITING_FINAL = "awaiting_final"  # every fixing published (or none applies), final price not yet final
-    FINAL = "final"  # the final price is determined
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

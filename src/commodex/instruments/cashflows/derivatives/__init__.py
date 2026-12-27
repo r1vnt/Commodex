@@ -32,10 +32,13 @@ from .periodic_settlement import PeriodicSettlementPeriod, build_periodic_settle
 from .swaps import (
     SwapCashFlowSpec,
     SwapCategory,
+    SwapCorrection,
     SwapLegSpec,
+    SwapNettingGroup,
     SwapPeriodSpec,
     SwapSettlementResult,
     build_fixed_floating_swap_cashflow,
+    correct_swap_period,
     generate_swap_cashflows,
 )
 from .variation_margin import (
@@ -77,6 +80,9 @@ __all__ = (
     "SwapCashFlowSpec",
     "SwapSettlementResult",
     "generate_swap_cashflows",
+    "correct_swap_period",
+    "SwapNettingGroup",
+    "SwapCorrection",
     "build_fixed_floating_swap_cashflow",
     # options
     "OptionPremiumStyle",

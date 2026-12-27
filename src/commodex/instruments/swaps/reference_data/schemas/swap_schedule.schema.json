@@ -1,0 +1,446 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/swap_schedule.schema.json",
+  "title": "Swap swap schedule record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.types.LegSchedule. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "swap_schedule"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/LegSchedule"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "LegSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency",
+        "payment_lag"
+      ],
+      "properties": {
+        "frequency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrequencySpec"
+            },
+            {
+              "enum": [
+                "daily",
+                "weekly",
+                "biweekly",
+                "monthly",
+                "bimonthly",
+                "quarterly",
+                "semi_annual",
+                "annual",
+                "once",
+                "irregular"
+              ]
+            },
+            {
+              "$ref": "#/$defs/SeasonCycle"
+            }
+          ]
+        },
+        "payment_lag": {
+          "$ref": "#/$defs/PaymentLag"
+        },
+        "stub_rule": {
+          "enum": [
+            "none",
+            "short_front",
+            "long_front",
+            "short_back",
+            "long_back"
+          ]
+        },
+        "accrual_adjustment": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "calendar_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_advance": {
+          "type": "boolean"
+        },
+        "first_regular_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_regular_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "day_boundary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DayBoundary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoticeRule"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FrequencySpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency"
+      ],
+      "properties": {
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "biweekly",
+            "monthly",
+            "bimonthly",
+            "quarterly",
+            "semi_annual",
+            "annual",
+            "once",
+            "irregular"
+          ]
+        },
+        "step_count": {
+          "type": "integer"
+        },
+        "roll_day": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_of_month": {
+          "type": "boolean"
+        },
+        "explicit_dates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "SeasonCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seasons"
+      ],
+      "properties": {
+        "seasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Season"
+          }
+        }
+      }
+    },
+    "Season": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "start_month"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "start_month": {
+          "type": "integer"
+        },
+        "start_day": {
+          "type": "integer"
+        }
+      }
+    },
+    "PaymentLag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "basis": {
+          "enum": [
+            "same_day",
+            "calendar_days",
+            "business_days",
+            "trading_days",
+            "months",
+            "day_of_following_month",
+            "business_day_of_following_month",
+            "end_of_month",
+            "business_end_of_month"
+          ]
+        },
+        "day_of_month": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "months_ahead": {
+          "type": "integer"
+        },
+        "business_day_convention": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "end_of_month_policy": {
+          "enum": [
+            "preserve",
+            "clamp",
+            "reject",
+            "business_month_end"
+          ]
+        }
+      }
+    },
+    "CalendarReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "calendar_id"
+      ],
+      "properties": {
+        "calendar_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "DayBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "timezone"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "timezone": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^\\d\\d:\\d\\d(:\\d\\d)?$"
+        }
+      }
+    },
+    "NoticeRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_days"
+      ],
+      "properties": {
+        "business_days": {
+          "type": "integer"
+        },
+        "anchor": {
+          "enum": [
+            "period_end",
+            "payment_date"
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

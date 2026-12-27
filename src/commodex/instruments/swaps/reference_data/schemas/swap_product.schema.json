@@ -1,0 +1,1031 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commodex.dev/schemas/swaps/swap_product.schema.json",
+  "title": "Swap swap product record",
+  "description": "Version 1 external record, derived from commodex.instruments.swaps.base.SwapProduct. Exact values (prices, quantities, amounts) are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "source_type",
+    "source_id",
+    "recorded_at",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_type": {
+      "const": "swap_product"
+    },
+    "source_type": {
+      "enum": [
+        "synthetic",
+        "user_defined",
+        "external_provider"
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "$ref": "#/$defs/SwapProduct"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "synthetic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "pattern": "^SYNTHETIC\\."
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "PartyReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "party_id"
+      ],
+      "properties": {
+        "party_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "legal_entity_identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapProduct": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "specification",
+        "leg_templates"
+      ],
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "specification": {
+          "$ref": "#/$defs/SpecificationReference"
+        },
+        "leg_templates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwapLegTemplate"
+          }
+        },
+        "conventions": {
+          "$ref": "#/$defs/SwapConventions"
+        },
+        "settlement_terms": {
+          "$ref": "#/$defs/SwapSettlementTerms"
+        },
+        "market_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarketReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstrumentMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SpecificationReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification_id"
+      ],
+      "properties": {
+        "specification_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapLegTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leg_id",
+        "kind"
+      ],
+      "properties": {
+        "leg_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "fixed",
+            "floating",
+            "formula",
+            "total_return",
+            "financing"
+          ]
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "benchmark_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "payment_currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapConventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "calculation_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payment_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_calendar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalendarReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_day_convention": {
+          "enum": [
+            "unadjusted",
+            "following",
+            "modified_following",
+            "preceding",
+            "modified_preceding",
+            "nearest",
+            "half_month_modified_following"
+          ]
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasterAgreementReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calculation_agent": {
+          "anyOf": [
+            {
+              "enum": [
+                "buyer",
+                "seller",
+                "payer",
+                "receiver",
+                "fixed_payer",
+                "floating_payer",
+                "option_holder",
+                "option_writer",
+                "issuer",
+                "borrower",
+                "lender",
+                "supplier",
+                "offtaker",
+                "shipper",
+                "carrier",
+                "storage_operator",
+                "capacity_holder",
+                "clearing_member",
+                "central_counterparty",
+                "agent",
+                "guarantor"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "netting_set": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearing_house": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "$ref": "#/$defs/PartyReference"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "common_pricing": {
+          "anyOf": [
+            {
+              "enum": [
+                "common_pricing",
+                "separate_pricing"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConventionReference"
+          }
+        }
+      }
+    },
+    "CalendarReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "calendar_id"
+      ],
+      "properties": {
+        "calendar_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "MasterAgreementReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreement_id"
+      ],
+      "properties": {
+        "agreement_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "agreement_type": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "party_references": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "$ref": "#/$defs/PartyReference"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "ConventionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention_id"
+      ],
+      "properties": {
+        "convention_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SwapSettlementTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "settlement_style": {
+          "enum": [
+            "cash",
+            "hybrid",
+            "linked_physical"
+          ]
+        },
+        "payment_method": {
+          "enum": [
+            "net",
+            "gross"
+          ]
+        },
+        "payment_timing": {
+          "enum": [
+            "in_arrears",
+            "upfront",
+            "deferred"
+          ]
+        },
+        "settlement_currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fx": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwapFxTerms"
+          }
+        },
+        "linked_physical": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstrumentReference"
+          }
+        },
+        "deferred_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "convention_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConventionReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_rounding": {
+          "enum": [
+            "legs_then_net",
+            "net_only"
+          ]
+        },
+        "correction_window_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "principal_exchanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrincipalExchange"
+          }
+        }
+      }
+    },
+    "SwapFxTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "base",
+        "quote"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "quanto_fixed",
+            "floating_fixing"
+          ]
+        },
+        "base": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fixed_rate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixing_offset_days": {
+          "type": "integer"
+        },
+        "application": {
+          "enum": [
+            "period_average",
+            "daily_fixing"
+          ]
+        }
+      }
+    },
+    "InstrumentReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_id"
+      ],
+      "properties": {
+        "instrument_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "specification_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpecificationReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PrincipalExchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exchange_id",
+        "payer",
+        "receiver",
+        "amount",
+        "currency",
+        "payment_date"
+      ],
+      "properties": {
+        "exchange_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payer": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "receiver": {
+          "enum": [
+            "buyer",
+            "seller",
+            "payer",
+            "receiver",
+            "fixed_payer",
+            "floating_payer",
+            "option_holder",
+            "option_writer",
+            "issuer",
+            "borrower",
+            "lender",
+            "supplier",
+            "offtaker",
+            "shipper",
+            "carrier",
+            "storage_operator",
+            "capacity_holder",
+            "clearing_member",
+            "central_counterparty",
+            "agent",
+            "guarantor"
+          ]
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "payment_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "MarketReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "market_id",
+        "market_type"
+      ],
+      "properties": {
+        "market_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "market_type": {
+          "enum": [
+            "exchange",
+            "otc",
+            "physical",
+            "auction",
+            "tender"
+          ]
+        },
+        "venue_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "InstrumentMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "source_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "external_references": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "display_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTCTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_identifiers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "verification_status": {
+          "enum": [
+            "unknown",
+            "synthetic",
+            "user_defined",
+            "externally_supplied",
+            "independently_verified"
+          ]
+        },
+        "documentation_reference": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verification_reference": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UTCTimestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

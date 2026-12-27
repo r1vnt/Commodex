@@ -11,12 +11,91 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .basis import (
+        BasisExposure,
+        BenchmarkTotal,
+        basis_exposures,
+        benchmark_totals,
+    )
+    from .currency import (
+        CurrencyExposure,
+        FxExposure,
+        currency_exposures,
+        currency_totals,
+        fx_exposures,
+    )
+    from .fixing import (
+        FixingStage,
+        SwapFixingSplit,
+        fixing_splits,
+        unfixed_by_contract,
+    )
+    from .outstanding import (
+        CreditExposure,
+        NetCreditExposure,
+        OutstandingExposure,
+        outstanding_exposure,
+    )
+    from .volume import (
+        QuantityBasis,
+        VolumeExposure,
+        leg_sign,
+        period_volume,
+        remaining_volumes,
+    )
 
 _EXPORTS = {
+    "BasisExposure": ".basis",
+    "BenchmarkTotal": ".basis",
+    "basis_exposures": ".basis",
+    "benchmark_totals": ".basis",
+    "CurrencyExposure": ".currency",
+    "FxExposure": ".currency",
+    "currency_exposures": ".currency",
+    "currency_totals": ".currency",
+    "fx_exposures": ".currency",
+    "FixingStage": ".fixing",
+    "SwapFixingSplit": ".fixing",
+    "fixing_splits": ".fixing",
+    "unfixed_by_contract": ".fixing",
+    "CreditExposure": ".outstanding",
+    "NetCreditExposure": ".outstanding",
+    "OutstandingExposure": ".outstanding",
+    "outstanding_exposure": ".outstanding",
+    "QuantityBasis": ".volume",
+    "VolumeExposure": ".volume",
+    "leg_sign": ".volume",
+    "period_volume": ".volume",
+    "remaining_volumes": ".volume",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "BasisExposure",
+    "BenchmarkTotal",
+    "CreditExposure",
+    "CurrencyExposure",
+    "FixingStage",
+    "FxExposure",
+    "NetCreditExposure",
+    "OutstandingExposure",
+    "QuantityBasis",
+    "SwapFixingSplit",
+    "VolumeExposure",
+    "basis_exposures",
+    "benchmark_totals",
+    "currency_exposures",
+    "currency_totals",
+    "fixing_splits",
+    "fx_exposures",
+    "leg_sign",
+    "outstanding_exposure",
+    "period_volume",
+    "remaining_volumes",
+    "unfixed_by_contract",
 ]
 
 

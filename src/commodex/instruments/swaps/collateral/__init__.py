@@ -11,12 +11,62 @@ public names rather than editing this file.
 from __future__ import annotations
 
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .bilateral import (
+        CollateralCall,
+        bilateral_call,
+    )
+    from .cleared import (
+        ClearedMarginLine,
+        VariationTreatment,
+        cleared_margin,
+    )
+    from .records import (
+        CollateralRecord,
+        CollateralRecordKind,
+        MarginType,
+        latest_records,
+    )
+    from .resettable import (
+        ResetOutcome,
+        ResetRecord,
+        ResetTerms,
+        apply_reset,
+    )
 
 _EXPORTS = {
+    "CollateralCall": ".bilateral",
+    "bilateral_call": ".bilateral",
+    "ClearedMarginLine": ".cleared",
+    "VariationTreatment": ".cleared",
+    "cleared_margin": ".cleared",
+    "CollateralRecord": ".records",
+    "CollateralRecordKind": ".records",
+    "MarginType": ".records",
+    "latest_records": ".records",
+    "ResetOutcome": ".resettable",
+    "ResetRecord": ".resettable",
+    "ResetTerms": ".resettable",
+    "apply_reset": ".resettable",
 }
 _SUBPACKAGES = ()
 
 __all__ = [
+    "ClearedMarginLine",
+    "CollateralCall",
+    "CollateralRecord",
+    "CollateralRecordKind",
+    "MarginType",
+    "ResetOutcome",
+    "ResetRecord",
+    "ResetTerms",
+    "VariationTreatment",
+    "apply_reset",
+    "bilateral_call",
+    "cleared_margin",
+    "latest_records",
 ]
 
 

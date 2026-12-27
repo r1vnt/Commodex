@@ -21,16 +21,20 @@ callers pass text or mappings they already hold.
 
 from __future__ import annotations
 
-import json
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
-from functools import lru_cache
-from importlib.resources import files
 
-from ...base.enums import VerificationStatus
-from ...base.types import InstrumentMetadata
+from ...base.support.records import (
+    SCHEMA_VERSION,
+    SOURCE_STATUS,
+    SYNTHETIC_PREFIX,
+    available_at,
+    load_json,
+    packaged_schema,
+    schema_validator,
+    stamped_metadata,
+)
 from ..base import FuturesInstrument, FuturesProduct, FuturesTrade
 from ..delivery.tender import DeliveryTender
 from ..exceptions import FuturesError, FuturesValidationError
@@ -56,8 +60,6 @@ __all__ = [
     "load_record",
 ]
 
-SCHEMA_VERSION = "1.0.0"
-SYNTHETIC_PREFIX = "SYNTHETIC."
 
 _PARSERS = {
     "futures_product": lambda d, s: product_definitions.product(d),
@@ -74,8 +76,7 @@ _PARSERS = {
 }
 RECORD_TYPES = tuple(sorted((*_PARSERS, "cascade_map")))
 
-_STATUS = {"synthetic": VerificationStatus.SYNTHETIC, "user_defined": VerificationStatus.USER_DEFINED,
-           "external_provider": VerificationStatus.EXTERNALLY_SUPPLIED}
+_STATUS = SOURCE_STATUS
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,40 +101,14 @@ def get_schema(record_type: str) -> dict:
     """An independent copy of a packaged Draft 2020-12 schema."""
     if record_type not in RECORD_TYPES:
         raise FuturesValidationError(f"Unknown futures record type {record_type!r}")
-    root = files("commodex.instruments.futures").joinpath("reference_data", "schemas")
-    return json.loads(root.joinpath(f"{record_type}.schema.json").read_text(encoding="utf-8"))
+    return packaged_schema("commodex.instruments.futures", record_type)
 
 
-@lru_cache(maxsize=len(RECORD_TYPES))
 def _validator(kind):
-    from jsonschema import Draft202012Validator, FormatChecker
-
-    checker = FormatChecker()
-
-    @checker.checks("date-time", raises=ValueError)
-    def timestamp(value):
-        if not isinstance(value, str):
-            return True
-        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:[0-5]\d)", value):
-            return False
-        return datetime.fromisoformat(value).utcoffset() is not None
-
-    @checker.checks("date", raises=ValueError)
-    def day(value):
-        if not isinstance(value, str):
-            return True
-        datetime.strptime(value, "%Y-%m-%d")
-        return True
-
-    return Draft202012Validator(get_schema(kind), format_checker=checker)
+    return schema_validator("commodex.instruments.futures", kind)
 
 
-def _metadata(base: InstrumentMetadata | None, source_type: str, source_id: str, recorded_at: datetime):
-    base = base or InstrumentMetadata()
-    tags = base.tags if "synthetic" in base.tags or source_type != "synthetic" else (*base.tags, "synthetic")
-    return replace(base, source_type=source_type, source_id=base.source_id or source_id,
-                   verification_status=_STATUS[source_type], recorded_at=recorded_at, tags=tags,
-                   verified_by=None, verification_reference=None)
+_metadata = stamped_metadata
 
 
 def _label(value, args):
@@ -163,14 +138,6 @@ def _instrument_id(value) -> str | None:
     return str(found) if found is not None else None
 
 
-def _stamps(data):
-    for key, item in data.items():
-        if isinstance(item, dict):
-            yield from _stamps(item)
-        elif key.endswith("_at") and isinstance(item, str):
-            yield datetime.fromisoformat(item)
-
-
 def adapt_record(payload, *, products: Mapping[str, FuturesProduct] | None = None) -> FuturesRecord:
     """Validate one mapping and build its typed value, keeping its provenance.
 
@@ -192,7 +159,7 @@ def adapt_record(payload, *, products: Mapping[str, FuturesProduct] | None = Non
         if sector is not None and sector not in SECTORS:
             raise FuturesValidationError(f"Unknown sector {sector!r}; registered sectors are {sorted(SECTORS)}")
         recorded = datetime.fromisoformat(payload["recorded_at"])
-        available = max([recorded, *_stamps(data)])
+        available = available_at(recorded, data)
         built = (product_definitions.cascade_map(data, products) if kind == "cascade_map"
                  else _PARSERS[kind](data, source))
         value = _label(built, (source_type, source, recorded))
@@ -205,17 +172,6 @@ def adapt_record(payload, *, products: Mapping[str, FuturesProduct] | None = Non
         raise FuturesValidationError(f"Invalid {kind} record ({exc})") from exc
 
 
-def _unique(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise FuturesValidationError("Duplicate JSON property")
-    return result
-
-
 def load_record(text: str | bytes, *, products: Mapping[str, FuturesProduct] | None = None) -> FuturesRecord:
     """Read caller-supplied JSON text. Never opens paths or URLs."""
-    try:
-        return adapt_record(json.loads(text, object_pairs_hook=_unique), products=products)
-    except (json.JSONDecodeError, UnicodeError) as exc:
-        raise FuturesValidationError("Malformed futures record JSON") from exc
-
+    return adapt_record(load_json(text, error=FuturesValidationError), products=products)

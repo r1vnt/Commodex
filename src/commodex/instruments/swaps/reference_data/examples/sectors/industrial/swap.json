@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "swap",
+  "source_type": "synthetic",
+  "source_id": "SYNTHETIC.SWAPS.SECTORS.INDUSTRIAL",
+  "recorded_at": "2026-12-01T18:00:00Z",
+  "data": {
+    "swap": {
+      "instrument_id": "SYN-SWP-PE",
+      "specification": {
+        "specification_id": "SYNTHETIC.SWAP"
+      },
+      "trade_date": "2026-12-01",
+      "effective_date": "2027-01-01",
+      "termination_date": "2027-03-31",
+      "legs": [
+        {
+          "leg_id": "FIXED",
+          "payer": "fixed_payer",
+          "receiver": "floating_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.POLYETHYLENE"
+          },
+          "price_rule": {
+            "kind": "fixed",
+            "price_currency": "USD",
+            "price_unit": "USD/t",
+            "fixed_price": "1200"
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "t",
+            "quantity": "500"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        },
+        {
+          "leg_id": "FLOATING",
+          "payer": "floating_payer",
+          "receiver": "fixed_payer",
+          "commodity": {
+            "commodity_id": "SYNTHETIC.POLYETHYLENE"
+          },
+          "price_rule": {
+            "kind": "floating",
+            "price_currency": "USD",
+            "price_unit": "USD/t",
+            "benchmarks": [
+              {
+                "benchmark_id": "SYNTHETIC.POLYETHYLENE.MONTHLY",
+                "currency": "USD",
+                "unit": "t"
+              }
+            ]
+          },
+          "quantity_rule": {
+            "kind": "constant",
+            "unit": "t",
+            "quantity": "500"
+          },
+          "schedule": {
+            "frequency": "monthly",
+            "payment_lag": {
+              "offset": 5
+            }
+          },
+          "payment_currency": "USD",
+          "rounding": {}
+        }
+      ],
+      "settlement_terms": {},
+      "conventions": {}
+    },
+    "sector": "industrial",
+    "sector_terms": {
+      "product": "SYNTHETIC.POLYETHYLENE",
+      "publication": "monthly"
+    }
+  }
+}

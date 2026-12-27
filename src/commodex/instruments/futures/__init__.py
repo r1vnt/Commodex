@@ -44,6 +44,11 @@ if TYPE_CHECKING:
     from .conventions import (
         FuturesConventions,
     )
+    from .dependencies import (
+        contractual_dependencies,
+        future_dependencies,
+        future_dependency_graph,
+    )
     from .enums import (
         AccountType,
         AdjustmentMethod,
@@ -250,6 +255,9 @@ _EXPORTS = {
     "FuturesContext": ".context",
     "MissingDataPolicy": ".context",
     "FuturesConventions": ".conventions",
+    "contractual_dependencies": ".dependencies",
+    "future_dependencies": ".dependencies",
+    "future_dependency_graph": ".dependencies",
     "AccountType": ".enums",
     "AdjustmentMethod": ".enums",
     "AssignmentMethod": ".enums",
@@ -542,6 +550,7 @@ __all__ = [
     "build_chains",
     "check_variants",
     "classify_future",
+    "contractual_dependencies",
     "default_registry",
     "dumps_value",
     "economic_identity",
@@ -550,6 +559,8 @@ __all__ = [
     "fingerprint_result",
     "from_dict",
     "from_json",
+    "future_dependencies",
+    "future_dependency_graph",
     "iter_build_chains",
     "lifecycle_from_dates",
     "listing_status",
