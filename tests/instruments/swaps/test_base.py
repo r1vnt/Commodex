@@ -218,11 +218,11 @@ class TestInstrument:
             swap(fees=(fee,))
         cap = SwapFeature(feature_id="CAP", kind="bounded", leg_ids=("FLOAT",), terms={"cap": D(90)})
         cancel = SwapFeature(feature_id="C1", kind="cancellable", holder="fixed_payer",
-                             terms={"exercise_dates": [date(2027, 6, 30)]})
+                             terms={"exercise_dates": [date(2027, 7, 1)]})
         s = swap(features=(cap, cancel))
         assert s.classification.features == (FeatureKind.BOUNDED, FeatureKind.CANCELLABLE)
         (election,) = s.get_requirements().of_kind(RequirementKind.ELECTION)
-        assert election.key == "C1" and election.needed_by == date(2027, 6, 30)
+        assert election.key == "C1" and election.needed_by == date(2027, 7, 1)
         with pytest.raises(InvalidSwapTermsError, match="cleared"):
             swap(collateral_terms=CollateralTerms(currency="USD", cleared=True))
         with pytest.raises(sw.exceptions.InvalidSwapFeatureError, match="names the party"):

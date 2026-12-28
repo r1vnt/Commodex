@@ -180,7 +180,7 @@ class TestUncoveredScenarios:
     def test_conflicting_elections_are_not_applied(self) -> None:
         right = SwapFeature(feature_id="EXT", kind=FeatureKind.EXTENDIBLE, holder="fixed_payer",
                             terms={"extension_date": "2027-03-31", "notice_days": 10,
-                                   "extended_termination": "2027-06-30"})
+                                   "extended_termination": "2027-06-30", "notice_timezone": "Europe/London"})
         s = swap(instrument_id="SCN-EXT-2", features=(right,))
         yes = FeatureElection(feature_id="EXT", decided_by="fixed_payer", made_at=at(3, 1), decision="extend")
         no = FeatureElection(feature_id="EXT", decided_by="fixed_payer", made_at=at(3, 2), decision="decline")
@@ -312,13 +312,10 @@ SCENARIOS = {
         ("test_context_protocols", "TestCollateral.test_cleared_margin_reports_shortfall_per_margin_type"),
     ],
     "Precious metal spot-forward exchange": [
+        ("test_pipeline_scenarios", "TestPhysicalExchange.test_precious_metal_spot_forward_exchange_resolves_by_its_obligations"),
         ("test_contracts", "TestPhysicalExchange.test_precious_metal_spot_forward"),
     ],
 }
-
-# Not a swap instrument: two linked deliveries with their own obligations, settled outside resolve_swap.
-OUTSIDE_THE_PIPELINE = {"Precious metal spot-forward exchange": "a physical exchange, resolved by its obligations"}
-
 
 def test_every_scenario_is_demonstrated() -> None:
     assert len(SCENARIOS) == 32
@@ -334,11 +331,9 @@ def test_every_scenario_is_demonstrated() -> None:
 
 
 def test_every_scenario_runs_end_to_end_through_the_resolution_pipeline() -> None:
-    """The first test named for each scenario resolves a swap with ``resolve_swap``, unless it is not a swap."""
+    """The first test named for each scenario resolves it with ``resolve_swap``, physical exchanges included."""
     shallow = []
     for scenario, ((module_name, path), *_) in SCENARIOS.items():
-        if scenario in OUTSIDE_THE_PIPELINE:
-            continue
         owner = importlib.import_module(module_name)
         for part in path.split("."):
             owner = getattr(owner, part)

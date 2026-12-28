@@ -26,6 +26,14 @@ from test_scenarios import at, fixings, trade
 from test_settlement import swap
 
 PRICES = {1: "78", 2: "66", 3: "71"}
+LONDON = {"notice_timezone": "Europe/London"}
+
+
+def _two_step():
+    from commodex.instruments.swaps.legs.fixed import FixedPriceSchedule, PriceStep
+
+    return FixedPriceSchedule(kind="stepped", steps=(PriceStep(effective_from=date(2027, 1, 1), price=D(70)),
+                                                    PriceStep(effective_from=date(2027, 2, 1), price=D(72))))
 
 
 def floating(resolved) -> dict[int, D]:
@@ -70,13 +78,13 @@ class TestBounds:
 class TestParticipation:
     def test_a_one_sided_participation_shares_only_moves_below_the_swaps_fixed_price(self) -> None:
         share = SwapFeature(feature_id="PART", kind=FeatureKind.PARTICIPATION,
-                            terms={"participation_rate": "0.5", "side": "below"})
+                            terms={"participation_rate": "0.5", "side": "below", "reference_price": "fixed_price"})
         resolved = resolve_swap(trade(swap(instrument_id="FT-P1", features=(share,))),
                                 SwapContext(as_of=at(4, 30)), fixings(PRICES))
         # Above 70 the hedge is whole; below it the leg takes half the move: 70 + 0.5 x (66 - 70) = 68.
         assert floating(resolved) == {1: D(78), 2: D(68), 3: D(71)}
         (note,) = [d for d in resolved.diagnostics if d.code == "feature_applied"]
-        assert "fixed price 70" in note.message
+        assert "around the swap's fixed price 70" in note.message
 
     def test_a_two_sided_participation_with_a_stated_reference_is_linear(self) -> None:
         share = SwapFeature(feature_id="PART", kind=FeatureKind.PARTICIPATION,
@@ -85,9 +93,24 @@ class TestParticipation:
                                 SwapContext(as_of=at(4, 30)), fixings(PRICES))
         assert floating(resolved) == {1: D(75), 2: D(69), 3: D("71.5")}
 
-    def test_a_one_sided_participation_needs_a_reference(self) -> None:
-        with pytest.raises(InvalidSwapFeatureError, match="needs a reference price"):
-            Participation(feature_id="P", rate="0.5", side="below")
+    def test_the_reference_is_always_stated_never_inferred(self) -> None:
+        with pytest.raises(InvalidSwapFeatureError, match="states its reference_price"):
+            Participation(feature_id="P", rate="0.5", reference=None, side="below")
+        with pytest.raises(InvalidSwapFeatureError, match="states its reference_price"):
+            SwapFeature(feature_id="P", kind=FeatureKind.PARTICIPATION, terms={"participation_rate": "0.5"})
+        on_basis = SwapFeature(feature_id="P", kind=FeatureKind.PARTICIPATION, leg_ids=("FLOATING",),
+                               terms={"participation_rate": "0.5", "reference_price": "fixed_price"})
+        from test_settlement import eur_floating_swap
+
+        with pytest.raises(InvalidSwapFeatureError, match="exactly one fixed price"):
+            from dataclasses import replace
+
+            replace(eur_floating_swap(), features=(on_basis,),
+                    legs=tuple(replace(leg, price_rule=replace(leg.price_rule, fixed_price=None,
+                                                               fixed_schedule=_two_step()))
+                               if str(leg.leg_id) == "FIXED" else leg for leg in eur_floating_swap().legs))
+        whole = Participation(feature_id="P", rate="0.5", reference="0")  # a share of the whole price
+        assert whole.apply(D(80)) == (D(40), "participation")
         with pytest.raises(InvalidSwapFeatureError, match="side is one of"):
             SwapFeature(feature_id="P", kind=FeatureKind.PARTICIPATION,
                         terms={"participation_rate": "0.5", "side": "sideways"})
@@ -105,7 +128,7 @@ class TestExtension:
         extended = resolve_swap(trade(s), SwapContext(as_of=at(7, 31)), with_elections(prices, extend))
         assert months(extended) == months(extended, "FIXED") == [1, 2, 3, 4, 5, 6]
         assert floating(extended) == {1: D(78), 2: D(66), 3: D(71), 4: D(74), 5: D(75), 6: D(76)}
-        assert extended.components["features"] is ComponentStatus.RESOLVED
+        assert extended.components["elections"] is ComponentStatus.RESOLVED
         declined = resolve_swap(trade(s), SwapContext(as_of=at(7, 31)), with_elections(prices, FeatureElection(
             feature_id="EXT", decided_by="fixed_payer", made_at=at(3, 15), decision="decline")))
         lapsed = resolve_swap(trade(s), SwapContext(as_of=at(7, 31)), fixings(prices))
@@ -126,9 +149,9 @@ class TestExtension:
 
 
 class TestCancellation:
-    def right(self, *dates: str) -> SwapFeature:
+    def right(self, *dates: str, **terms) -> SwapFeature:
         return SwapFeature(feature_id="CXL", kind=FeatureKind.CANCELLABLE, holder="floating_payer",
-                           terms={"exercise_dates": list(dates), "notice_days": 5})
+                           terms={"exercise_dates": list(dates), "notice_days": 5, **LONDON, **terms})
 
     def cancel(self, day: str, made_at: datetime) -> FeatureElection:
         return FeatureElection(feature_id="CXL", decided_by="floating_payer", made_at=made_at, decision="cancel",
@@ -142,18 +165,32 @@ class TestCancellation:
         assert len(resolved.payable_groups) == 2
 
     def test_a_period_running_on_the_exercise_date_completes(self) -> None:
-        s = swap(instrument_id="FT-C2", features=(self.right("2027-02-15"),))
+        s = swap(instrument_id="FT-C2", features=(self.right("2027-02-15", running_period="complete"),))
         resolved = resolve_swap(trade(s), SwapContext(as_of=at(4, 30)),
                                 with_elections(PRICES, self.cancel("2027-02-15", at(2, 1))))
         assert months(resolved) == [1, 2]
         assert floating(resolved)[2] == D(66)  # February is priced in full
+        assert resolved.leg_periods("FIXED")[1].quantity == D(10000)
+
+    def test_a_period_running_on_the_exercise_date_can_be_cut_short_by_a_stub(self) -> None:
+        s = swap(instrument_id="FT-C4", features=(self.right("2027-02-15", running_period="stub"),))
+        resolved = resolve_swap(trade(s), SwapContext(as_of=at(4, 30)),
+                                with_elections(PRICES, self.cancel("2027-02-15", at(2, 1))))
+        february = resolved.leg_periods("FLOATING")[1]
+        assert (february.accrual_start, february.accrual_end) == (date(2027, 2, 1), date(2027, 2, 14))
+
+    def test_an_exercise_date_inside_a_period_must_say_what_happens_to_it(self) -> None:
+        with pytest.raises(InvalidSwapFeatureError, match="falls inside .*state running_period"):
+            swap(instrument_id="FT-C5", features=(self.right("2027-02-15"),))
+        with pytest.raises(InvalidSwapFeatureError, match="running_period is one of"):
+            self.right("2027-02-15", running_period="maybe")
 
     def test_cancelling_before_the_first_period_is_refused_and_left_unresolved(self) -> None:
         s = swap(instrument_id="FT-C3", features=(self.right("2027-01-01"),))
         resolved = resolve_swap(trade(s), SwapContext(as_of=at(4, 30)), with_elections(
             PRICES, self.cancel("2027-01-01", datetime(2026, 12, 20, tzinfo=UTC))))
-        assert "feature_not_applied" in [d.code for d in resolved.diagnostics]
-        assert resolved.components["features"] is ComponentStatus.PARTIAL
+        assert "election_not_applied" in [d.code for d in resolved.diagnostics]
+        assert resolved.components["elections"] is ComponentStatus.PARTIAL
 
 
 class TestVolumeRights:
@@ -195,7 +232,9 @@ class TestFeaturesUnderAmendments:
         from commodex.instruments.swaps.lifecycle import SwapVersionHistory
         from commodex.instruments.swaps.lifecycle.amendments import amend_price
 
-        s = swap(instrument_id="FT-H1", features=(TestExtension.RIGHT,))
+        right = SwapFeature(feature_id="EXT", kind=FeatureKind.EXTENDIBLE, holder="fixed_payer",
+                            terms={**TestExtension.RIGHT.terms, "extension_basis": "same_terms"})
+        s = swap(instrument_id="FT-H1", features=(right,))
         h = SwapVersionHistory.start(s, recorded_at=datetime(2026, 12, 1, tzinfo=UTC), trade=trade(s))
         h2 = amend_price(h, h.determine(None, as_of=date(2026, 12, 15)), leg_id="FIXED", new_price="72",
                          effective_date=date(2027, 3, 1), recorded_at=at(1, 10), amendment_id="PX-1")
@@ -240,12 +279,14 @@ class TestPerPeriodTermsFollowTheNewPeriods:
                                                                           unit="bbl"))
                                        if leg is fixed else leg for leg in s.legs))
         stated, notes = move_termination(priced, date(2027, 5, 31), extension_price="80")
-        assumed, assumed_notes = move_termination(priced, date(2027, 5, 31))
+        with pytest.raises(InvalidSwapFeatureError, match="extension_basis 'same_terms'"):
+            move_termination(priced, date(2027, 5, 31))
+        assumed, assumed_notes = move_termination(priced, date(2027, 5, 31), extension_basis="same_terms")
         price = {str(leg.leg_id): leg.price_rule for leg in stated.legs}["FIXED"].fixed_schedule.price_for
         same = {str(leg.leg_id): leg.price_rule for leg in assumed.legs}["FIXED"].fixed_schedule.price_for
         assert [price(date(2027, m, 1)) for m in range(1, 6)] == [D(71), D(72), D(73), D(80), D(80)]
         assert [same(date(2027, m, 1)) for m in (4, 5)] == [D(73), D(73)]
-        assert notes == () and "last fixed price 73" in assumed_notes[0]
+        assert notes == () and "on the same terms, at its last fixed price 73" in assumed_notes[0]
         shorter, _ = move_termination(priced, date(2027, 1, 31))
         assert len({str(leg.leg_id): leg for leg in shorter.legs}["FIXED"].price_rule.fixed_schedule.period_prices) == 1
 

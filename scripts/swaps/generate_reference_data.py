@@ -145,6 +145,7 @@ TRADE = {"trade_id": "SYN-T-1", "instrument": CRUDE, "executed_at": "2026-12-01T
 EXTENDIBLE = {**swap("SYN-SWP-EXT", "SYNTHETIC.DATED", "70", "10000", "bbl"),
               "features": [{"feature_id": "SYN-EXT", "kind": "extendible", "holder": "fixed_payer",
                             "terms": {"extension_date": "2027-06-30", "notice_days": 10,
+                                      "notice_timezone": "Europe/London", "extension_basis": "same_terms",
                                       "extended_termination": "2027-12-31"}}]}
 # An oil-linked gas price, 6-1-3: 0.50 + 0.14 x the six-month Brent average lagged one month, held for a quarter.
 OIL_LINKED = {"kind": "formula", "price_currency": "USD", "price_unit": "USD/MMBtu", "formula": {

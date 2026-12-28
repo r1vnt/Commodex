@@ -1788,6 +1788,17 @@
           "items": {
             "$ref": "#/$defs/ConventionReference"
           }
+        },
+        "notice_timezone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },

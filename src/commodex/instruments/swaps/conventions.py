@@ -30,6 +30,8 @@ class SwapConventions:
     ``clearing_house`` set means the swap is cleared; a cleared swap names no
     bilateral netting set, because the clearing house nets it. A bilateral
     swap nets only within the ``netting_set`` of its ``agreement``.
+    ``notice_timezone`` (an IANA name) is where election deadlines stated as
+    dates are read when a feature does not state its own.
     """
 
     calculation_calendar: CalendarReference | None = None
@@ -42,6 +44,7 @@ class SwapConventions:
     clearing_house: PartyReference | None = None
     common_pricing: CommonPricing | None = None  # required when the swap averages more than one benchmark
     references: tuple[ConventionReference, ...] = ()
+    notice_timezone: str | None = None
 
     def __post_init__(self):
         for name in ("calculation_calendar", "payment_calendar", "fixing_calendar"):
@@ -69,6 +72,13 @@ class SwapConventions:
         object.__setattr__(self, "references", tuple(self.references))
         if not all(isinstance(r, ConventionReference) for r in self.references):
             raise InvalidSwapTermsError("references holds ConventionReference records")
+        if self.notice_timezone is not None:
+            from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+            try:
+                ZoneInfo(str(self.notice_timezone))
+            except (ZoneInfoNotFoundError, ValueError) as exc:
+                raise InvalidSwapTermsError(f"unknown notice time zone {self.notice_timezone!r}") from exc
 
     @property
     def clearing(self) -> ClearingStatus:

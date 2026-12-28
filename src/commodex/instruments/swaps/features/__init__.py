@@ -16,8 +16,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .application import (
         AppliedFeature,
+        ElectionApplication,
         FeatureApplication,
+        PriceFeatures,
+        apply_elections,
         apply_features,
+        automatic_features,
         check_features,
     )
     from .bounds import (
@@ -25,8 +29,11 @@ if TYPE_CHECKING:
         bounds_of,
     )
     from .cancellation import (
+        RUNNING_PERIOD,
         cancelled_termination,
+        check_exercise_dates,
         exercise_date,
+        stub_schedules,
     )
     from .elections import (
         DECISIONS,
@@ -40,10 +47,13 @@ if TYPE_CHECKING:
         review_elections,
     )
     from .extension import (
+        EXTENSION_BASES,
         extended_termination,
         move_termination,
+        needs_extension_terms,
     )
     from .participation import (
+        FIXED_PRICE,
         SIDES,
         Participation,
         participation_of,
@@ -55,13 +65,20 @@ if TYPE_CHECKING:
 
 _EXPORTS = {
     "AppliedFeature": ".application",
+    "ElectionApplication": ".application",
     "FeatureApplication": ".application",
+    "PriceFeatures": ".application",
+    "apply_elections": ".application",
     "apply_features": ".application",
+    "automatic_features": ".application",
     "check_features": ".application",
     "PriceBounds": ".bounds",
     "bounds_of": ".bounds",
+    "RUNNING_PERIOD": ".cancellation",
     "cancelled_termination": ".cancellation",
+    "check_exercise_dates": ".cancellation",
     "exercise_date": ".cancellation",
+    "stub_schedules": ".cancellation",
     "DECISIONS": ".elections",
     "DEFAULTS": ".elections",
     "ElectionOutcome": ".elections",
@@ -71,8 +88,11 @@ _EXPORTS = {
     "election_deadline": ".elections",
     "notice_deadline": ".elections",
     "review_elections": ".elections",
+    "EXTENSION_BASES": ".extension",
     "extended_termination": ".extension",
     "move_termination": ".extension",
+    "needs_extension_terms": ".extension",
+    "FIXED_PRICE": ".participation",
     "SIDES": ".participation",
     "Participation": ".participation",
     "participation_of": ".participation",
@@ -84,18 +104,26 @@ _SUBPACKAGES = ()
 __all__ = [
     "DECISIONS",
     "DEFAULTS",
+    "EXTENSION_BASES",
+    "FIXED_PRICE",
+    "RUNNING_PERIOD",
     "SIDES",
     "AppliedFeature",
+    "ElectionApplication",
     "ElectionOutcome",
     "FeatureApplication",
     "FeatureElection",
     "NoticeDeadline",
     "Participation",
     "PriceBounds",
+    "PriceFeatures",
+    "apply_elections",
     "apply_features",
+    "automatic_features",
     "bounds_of",
     "cancelled_termination",
     "check_election",
+    "check_exercise_dates",
     "check_features",
     "elected_quantities",
     "elected_value",
@@ -103,9 +131,11 @@ __all__ = [
     "exercise_date",
     "extended_termination",
     "move_termination",
+    "needs_extension_terms",
     "notice_deadline",
     "participation_of",
     "review_elections",
+    "stub_schedules",
 ]
 
 

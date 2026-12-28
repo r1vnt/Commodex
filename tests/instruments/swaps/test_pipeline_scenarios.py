@@ -493,3 +493,73 @@ class TestLifecycle:
             sides.append({payer, receiver})
             assert amount == D("20000.00") and "CCP" in {payer, receiver}
         assert sides == [{"CONSUMER", "CCP"}, {"BANK", "CCP"}]
+
+
+# ------------------------------------------------------------------------------------- physical
+
+
+class TestPhysicalExchange:
+    @staticmethod
+    def exchange():
+        from commodex.instruments.swaps.contracts.physical_exchange import (
+            PhysicalExchange,
+        )
+
+        gold = CommodityReference(commodity_id="GOLD")
+        vault = {"commodity": gold, "quantity": "1000", "unit": "ozt", "location": "SYN.VAULT",
+                 "grade": "SYN.GOOD_DELIVERY", "price_currency": "USD"}
+        near = tc.commitment("SPOT", "seller", "buyer", delivery_start=date(2027, 1, 12),
+                             delivery_end=date(2027, 1, 12), price="2000.00", **vault)
+        far = tc.commitment("FORWARD", "buyer", "seller", delivery_start=date(2027, 7, 12),
+                            delivery_end=date(2027, 7, 12), price="2045.50", **vault)
+        return PhysicalExchange(exchange_id="E2E-SF", kind="spot_forward", specification=tc.SPEC,
+                                trade_date=date(2027, 1, 10), first=near, second=far)
+
+    @staticmethod
+    def record(obligation, day, *, quantity=None, amount=None, received=None):
+        from commodex.instruments.swaps.resolution.physical import ExchangeRecord
+
+        return ExchangeRecord(record_id=f"R-{obligation}-{day}", obligation_id=f"E2E-SF:{obligation}",
+                              settled_on=day, received_at=received or datetime.combine(day, time(18), UTC),
+                              quantity=quantity, amount=amount)
+
+    def test_precious_metal_spot_forward_exchange_resolves_by_its_obligations(self) -> None:
+        from commodex.instruments.swaps.contracts.physical_exchange import (
+            ObligationKind,
+        )
+        from commodex.instruments.swaps.enums import ContractState
+        from commodex.instruments.swaps.resolution.physical import (
+            ExchangeObligationState as S,
+        )
+
+        parties = {"seller": PartyReference(party_id="SYN.BANK"), "buyer": PartyReference(party_id="SYN.CLIENT")}
+        near_done = [self.record("SPOT:delivery", date(2027, 1, 12), quantity="1000"),
+                     self.record("SPOT:payment", date(2027, 1, 12), amount="2000000.00")]
+
+        def resolve(day, records=()):
+            return resolve_swap(self.exchange(), when(*day), SwapResolutionInputs(exchange_records=records,
+                                                                                  parties=parties))
+
+        before = resolve((2027, 1, 11))
+        assert {o.state for o in before.obligations} == {S.SCHEDULED}
+        assert before.contract_state is ContractState.ACTIVE
+        mid = resolve((2027, 2, 1), near_done)
+        assert [(o.obligation_id.split(":", 1)[1], o.state) for o in mid.obligations] == [
+            ("SPOT:delivery", S.MET), ("SPOT:payment", S.MET),
+            ("FORWARD:delivery", S.SCHEDULED), ("FORWARD:payment", S.SCHEDULED)]
+        (forward_payment,) = [o for o in mid.of(ObligationKind.PAYMENT) if "FORWARD" in o.obligation_id]
+        assert (forward_payment.obligor_id, forward_payment.beneficiary_id, forward_payment.owed) == (
+            "SYN.BANK", "SYN.CLIENT", D("2045500.00"))  # the seller buys the metal back at the forward price
+        part = resolve((2027, 7, 12), [*near_done, self.record("FORWARD:delivery", date(2027, 7, 12),
+                                                               quantity="400")])
+        delivery = next(o for o in part.obligations if o.obligation_id == "E2E-SF:FORWARD:delivery")
+        assert (delivery.state, delivery.outstanding) == (S.PARTLY_MET, D(600))
+        late = resolve((2027, 7, 20), near_done)
+        assert "exchange_obligation_overdue" in [d.code for d in late.diagnostics]
+        done = [*near_done, self.record("FORWARD:delivery", date(2027, 7, 12), quantity="1000"),
+                self.record("FORWARD:payment", date(2027, 7, 12), amount="2045500.00")]
+        assert resolve((2027, 7, 20), done).contract_state is ContractState.COMPLETED
+        # Records learnt after the cutoff change nothing; a record for more than is owed is refused.
+        assert resolve((2027, 1, 12, 17), near_done).obligations[0].state is S.DUE
+        over = resolve((2027, 2, 1), [*near_done, self.record("SPOT:delivery", date(2027, 1, 13), quantity="5")])
+        assert "exchange_record_exceeds_obligation" in [d.code for d in over.diagnostics]

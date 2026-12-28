@@ -114,14 +114,13 @@ def _hourly_amounts(state) -> tuple:
 
 def _feature_transform(state):
     """Each version's terms with the termination date the accepted extension or cancellation gives them."""
-    features = getattr(state, "features", None)
-    if features is None or features.application is None or features.original is None:
+    elected = state.results.get("elections")
+    if elected is None or elected.original is None:
         return None
-    from ..features.application import apply_features
+    from ..features.application import apply_elections
 
-    elections = features.elections
-    calendar = state.context.calendar
-    return lambda instrument: apply_features(instrument, elections, calendar=calendar).instrument
+    elections, calendar = elected.elections, state.context.calendar
+    return lambda instrument: apply_elections(instrument, elections, calendar=calendar).instrument
 
 
 def resolve_amounts(state) -> AmountsResult:
@@ -227,7 +226,7 @@ def generate_outputs(state) -> Outputs:
     if state.terms.history is not None:
         events = [(v.recorded_at, v.kind.value, v.amendment_id) for v in state.terms.history.versions]
     events += [(e.made_at, f"election:{e.decision}", e.feature_id)
-               for e in (state.features.elections if state.features is not None else ())]
+               for e in (state.elections.elections if state.elections is not None else ())]
     obligations = tuple(o for r in state.netting.results for o in r.output_obligations)
     cashflows = tuple(p.cashflow for g in state.netting.groups if g.payable for p in g.payments
                       if p.cashflow is not None) + _termination_cashflows(state, terminated_on)

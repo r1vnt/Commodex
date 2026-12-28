@@ -10,10 +10,11 @@ swap as it is.
 
 Per-period terms follow the new periods (:func:`move_termination`): a leg
 with a price per period or a volume per period gets an entry for each added
-period, at the feature's ``extension_price`` or ``extension_quantity`` when
-stated and otherwise at its last period's value ("on the same terms"), and
-loses its entries for periods that no longer exist. Every default used is
-reported, so the assumption is on the record.
+period and loses its entries for periods that no longer exist. What an added
+period takes is agreed, never assumed: the feature's ``extension_price`` and
+``extension_quantity``, or ``extension_basis: "same_terms"`` to repeat the
+terms in force for the last period. An extension that adds periods to such a
+leg without either is refused.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ from ..enums import FeatureKind
 from ..exceptions import InvalidSwapFeatureError
 from .elections import _day
 
-__all__ = ["extended_termination", "move_termination"]
+__all__ = ["EXTENSION_BASES", "extended_termination", "move_termination", "needs_extension_terms"]
+
+EXTENSION_BASES = ("same_terms",)
 
 
 def _add_months(day: date, months: int) -> date:
@@ -65,14 +68,30 @@ def extended_termination(feature, current_termination: date) -> date:
     return new
 
 
-def move_termination(instrument, termination: date, *, extension_price=None,
-                     extension_quantity=None) -> tuple[object, tuple[str, ...]]:
+def needs_extension_terms(instrument) -> list[str]:
+    """The legs whose added periods need agreed terms: a price per period or a volume per period."""
+    from ..legs.fixed import FixedScheduleKind
+
+    out = []
+    for leg in instrument.legs:
+        prices = leg.price_rule.fixed_schedule
+        if prices is not None and prices.kind is FixedScheduleKind.PER_PERIOD or leg.quantity_rule.schedule:
+            out.append(str(leg.leg_id))
+    return out
+
+
+def move_termination(instrument, termination: date, *, extension_price=None, extension_quantity=None,
+                     extension_basis=None) -> tuple[object, tuple[str, ...]]:
     """``instrument`` ending on ``termination``, with its per-period schedules fitted to the new periods.
 
-    Returns the new instrument and a note for every value assumed for an
-    added period. Stepped and escalating prices and constant or rate-based
-    volumes extend by themselves and are left alone.
+    Returns the new instrument and a note for every value an added period
+    takes from ``extension_basis``. Stepped and escalating prices and constant
+    or rate-based volumes extend by themselves and are left alone. An added
+    period with neither a stated value nor a basis raises.
     """
+    if extension_basis is not None and extension_basis not in EXTENSION_BASES:
+        raise InvalidSwapFeatureError(f"extension_basis is one of {', '.join(EXTENSION_BASES)}, not "
+                                      f"{extension_basis!r}")
     from ..legs.fixed import FixedScheduleKind, PeriodPrice
     from ..quantities.schedules import period_starts
 
@@ -88,7 +107,12 @@ def move_termination(instrument, termination: date, *, extension_price=None,
             added = [d for d in starts if d not in known]
             price = Decimal(str(extension_price)) if extension_price is not None else last.price
             if added and extension_price is None:
-                notes.append(f"leg {leg.leg_id}: added periods priced at its last fixed price {last.price}")
+                if extension_basis is None:
+                    raise InvalidSwapFeatureError(
+                        f"leg {leg.leg_id} has a price for each period: state extension_price, or extension_basis "
+                        "'same_terms', so the added periods have an agreed price")
+                notes.append(f"leg {leg.leg_id}: added periods on the same terms, at its last fixed price "
+                             f"{last.price}")
             entries = tuple(known.get(d) or PeriodPrice(period_start=d, price=price) for d in starts)
             rule = replace(rule, fixed_schedule=replace(prices, period_prices=entries))
         if quantity.schedule:
@@ -96,7 +120,11 @@ def move_termination(instrument, termination: date, *, extension_price=None,
             last = max(quantity.schedule, key=lambda v: v.period_start)
             added = [d for d in starts if d not in known]
             if added and extension_quantity is None:
-                notes.append(f"leg {leg.leg_id}: added periods take its last scheduled volume")
+                if extension_basis is None:
+                    raise InvalidSwapFeatureError(
+                        f"leg {leg.leg_id} has a volume for each period: state extension_quantity, or "
+                        "extension_basis 'same_terms', so the added periods have an agreed volume")
+                notes.append(f"leg {leg.leg_id}: added periods on the same terms, at its last scheduled volume")
 
             def extra(day, last=last):
                 entry = replace(last, period_start=day)

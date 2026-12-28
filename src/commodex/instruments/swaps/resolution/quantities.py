@@ -17,7 +17,7 @@ from ..enums import QuantityKind
 from ..exposure.volume import QuantityBasis, period_volume
 from ..legs.base import LegInputs, volume_key
 from ..results.diagnostics import ComponentStatus, Severity
-from .pricing import feature_inputs
+from .pricing import election_inputs
 
 __all__ = ["QuantityResult", "resolve_quantities"]
 
@@ -45,7 +45,7 @@ def resolve_quantities(state) -> QuantityResult:
                                         known_at=state.known_at)
                 if value is not None:
                     volumes[key] = Decimal(str(value))
-    inputs = feature_inputs(state, LegInputs(volumes=volumes))
+    inputs = election_inputs(state, LegInputs(volumes=volumes))
     quantities, unknown = {}, 0
     for leg in instrument.legs:
         if leg.quantity_rule.monetary:

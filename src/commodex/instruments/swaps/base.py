@@ -410,6 +410,10 @@ class SwapInstrument:
         self._check_terms()
         periods = {leg.leg_id: leg.periods(self.effective_date, self.termination_date) for leg in self.legs}
         object.__setattr__(self, "_periods", MappingProxyType(periods))
+        if self.features:  # checked against the generated periods (cancellation dates, per-period legs)
+            from .features.application import check_features
+
+            object.__setattr__(self, "features", check_features(self))
         object.__setattr__(self, "_base", self._build_base())
 
     def _check_legs(self) -> None:
@@ -481,10 +485,6 @@ class SwapInstrument:
                 raise InvalidSwapTermsError(f"Feature {feature.feature_id} is held by a role outside the swap")
         if len({f.feature_id for f in self.features}) != len(self.features):
             raise InvalidSwapTermsError("Two features share one id")
-        if self.features:
-            from .features.application import check_features
-
-            check_features(self)
         collateral = self.collateral_terms
         if collateral is not None:
             if not isinstance(collateral, CollateralTerms):

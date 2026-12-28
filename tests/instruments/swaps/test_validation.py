@@ -23,7 +23,9 @@ from commodex.instruments.swaps.exceptions import (
     InvalidElectionError,
     InvalidSwapAmendmentError,
     InvalidSwapContractError,
+    InvalidSwapFeatureError,
     InvalidSwapScheduleError,
+    InvalidSwapTermsError,
     MissingCommonPricingRuleError,
     MissingCurrencyRuleError,
     MissingFixingError,
@@ -275,23 +277,35 @@ class TestElections:
         assert "lapsed" in note.message and "the contracted quantity applies" in note.message
         assert "2027-01-25 17:00 Europe/London" in note.message
 
-    def test_a_deadline_without_a_time_zone_is_read_in_utc_and_says_so(self) -> None:
-        bare = SwapFeature(feature_id="VOL", kind=FeatureKind.VOLUME_RIGHTS, holder="floating_payer",
-                           terms={"minimum": "8000", "maximum": "12000", "notice_deadline": "2027-01-25"})
-        s = swap(instrument_id="V-EL7", features=(bare,))
-        report = validate_elections(s, (self.elect("10000", day=25, hour=23, minute=59),),
-                                    known_at=datetime(2027, 1, 26, tzinfo=UTC))
-        assert report.valid and report.complete  # by the end of the 25th in UTC
-        (note,) = report.notes
-        assert "read in UTC" in note.message
+    def test_a_date_deadline_needs_a_time_zone_from_the_feature_or_the_swap(self) -> None:
+        from commodex.instruments.swaps.conventions import SwapConventions
 
-    def test_an_unreadable_notice_time_zone_is_invalid(self) -> None:
-        wrong = SwapFeature(feature_id="VOL", kind=FeatureKind.VOLUME_RIGHTS, holder="floating_payer",
-                            terms={**self.RIGHT.terms, "notice_timezone": "Mars/Olympus"})
-        report = validate_elections(swap(instrument_id="V-EL8", features=(wrong,)), (),
-                                    known_at=datetime(2027, 1, 10, tzinfo=UTC))
-        assert [f.kind for f in report.findings] == [FindingKind.INVALID_TERMS]
-        assert "unknown notice time zone" in report.findings[0].message
+        bare = SwapFeature(feature_id="VOL", kind=FeatureKind.VOLUME_RIGHTS, holder="floating_payer",
+                           terms={"minimum": "8000", "maximum": "12000", "notice_deadline": "2027-01-25",
+                                  "notice_time": "17:00"})
+        with pytest.raises(InvalidSwapFeatureError, match="needs a time zone"):
+            swap(instrument_id="V-EL7", features=(bare,))
+        s = swap(instrument_id="V-EL7", features=(bare,),
+                 conventions=SwapConventions(notice_timezone="America/New_York"))
+        (feature,) = s.features
+        assert feature.terms["notice_timezone"] == "America/New_York"  # written onto the feature for every reader
+        # 17:00 in New York in January is 22:00 UTC.
+        on_time = validate_elections(s, (self.elect("10000", day=25, hour=21, minute=59),),
+                                     known_at=datetime(2027, 1, 26, tzinfo=UTC))
+        late = validate_elections(s, (self.elect("10000", day=25, hour=22, minute=1),),
+                                  known_at=datetime(2027, 1, 26, tzinfo=UTC))
+        assert on_time.complete and on_time.notes == ()
+        assert late.of(FindingKind.INVALID_TERMS)
+        with pytest.raises(InvalidSwapTermsError, match="unknown notice time zone"):
+            SwapConventions(notice_timezone="Mars/Olympus")
+
+    def test_an_unreadable_notice_time_zone_or_time_is_refused_when_the_feature_is_built(self) -> None:
+        with pytest.raises(InvalidSwapFeatureError, match="unknown notice time zone"):
+            SwapFeature(feature_id="VOL", kind=FeatureKind.VOLUME_RIGHTS, holder="floating_payer",
+                        terms={**self.RIGHT.terms, "notice_timezone": "Mars/Olympus"})
+        with pytest.raises(InvalidSwapFeatureError):
+            SwapFeature(feature_id="VOL", kind=FeatureKind.VOLUME_RIGHTS, holder="floating_payer",
+                        terms={**self.RIGHT.terms, "notice_time": "25:99"})
 
     def test_two_different_valid_elections_conflict(self) -> None:
         s = swap(instrument_id="V-EL4", features=(self.RIGHT,))

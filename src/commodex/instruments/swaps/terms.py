@@ -356,15 +356,30 @@ class SwapFeature:
         from datetime import date as _date
 
         from .features.bounds import bounds_of
-        from .features.extension import extended_termination
+        from .features.cancellation import RUNNING_PERIOD
+        from .features.extension import EXTENSION_BASES, extended_termination
         from .features.participation import participation_of
 
         if self.kind is FeatureKind.BOUNDED:
             bounds_of(self)
         elif self.kind is FeatureKind.PARTICIPATION:
-            participation_of(self, default_reference=0)  # rate and side; the reference is checked on the swap
+            participation_of(self, fixed_price=0)  # rate, side and a stated reference; "fixed_price" is checked
+            #                                       against the swap
         elif self.kind is FeatureKind.EXTENDIBLE:
             extended_termination(self, _date.min)
+            basis = self.terms.get("extension_basis")
+            if basis is not None and basis not in EXTENSION_BASES:
+                raise InvalidSwapFeatureError(f"{self.feature_id}: extension_basis is one of "
+                                              f"{', '.join(EXTENSION_BASES)}, not {basis!r}")
+        if self.holder is not None and ("notice_timezone" in self.terms or "notice_time" in self.terms):
+            from .features.elections import notice_deadline
+
+            notice_deadline(self)  # an unknown zone or an unreadable time is refused now, not at exercise
+        if self.kind is FeatureKind.CANCELLABLE:
+            rule = self.terms.get("running_period")
+            if rule is not None and rule not in RUNNING_PERIOD:
+                raise InvalidSwapFeatureError(f"{self.feature_id}: running_period is one of "
+                                              f"{', '.join(RUNNING_PERIOD)}, not {rule!r}")
 
     @property
     def needs_election(self) -> bool:

@@ -86,6 +86,8 @@
           "terms": {
             "extension_date": "2027-06-30",
             "notice_days": 10,
+            "notice_timezone": "Europe/London",
+            "extension_basis": "same_terms",
             "extended_termination": "2027-12-31"
           }
         }

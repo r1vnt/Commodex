@@ -3,14 +3,13 @@
 With rate ``r`` and reference ``R`` the participating price is
 ``R + r x (P - R)``. ``side`` limits it to moves ``below`` or ``above`` the
 reference (a participating hedge: full protection one way, a share of the
-move the other way); ``both`` applies it to every move, which is linear.
-With no reference the leg takes ``r x P``, a share of the whole price, and
-``side`` must be ``both``.
+move the other way); ``both`` applies it to every move, which is linear. A
+share of the whole price is a reference of ``0``.
 
-The reference is the feature's ``reference_price``. When the terms leave it
-out and the swap has exactly one fixed price, that price is used, and the
-application says so. A one-sided participation is an embedded option; its
-value belongs to Options.
+The reference is always stated: ``reference_price`` is a number, or
+``"fixed_price"`` for the swap's single fixed price. It is never inferred,
+because a reference the parties did not agree changes every payment. A
+one-sided participation is an embedded option; its value belongs to Options.
 """
 
 from __future__ import annotations
@@ -21,9 +20,10 @@ from decimal import Decimal, InvalidOperation
 from ..enums import FeatureKind
 from ..exceptions import InvalidSwapFeatureError
 
-__all__ = ["SIDES", "Participation", "participation_of"]
+__all__ = ["FIXED_PRICE", "SIDES", "Participation", "participation_of"]
 
 SIDES = ("both", "below", "above")
+FIXED_PRICE = "fixed_price"  # reference_price: the swap's single fixed price
 
 
 def _number(value, name: str, feature_id) -> Decimal | None:
@@ -42,7 +42,7 @@ def _number(value, name: str, feature_id) -> Decimal | None:
 class Participation:
     feature_id: str
     rate: Decimal
-    reference: Decimal | None = None
+    reference: Decimal
     side: str = "both"
 
     def __post_init__(self):
@@ -52,24 +52,28 @@ class Participation:
             raise InvalidSwapFeatureError(f"{self.feature_id}: the participation rate is a number of at least 0")
         if self.side not in SIDES:
             raise InvalidSwapFeatureError(f"{self.feature_id}: side is one of {', '.join(SIDES)}, not {self.side!r}")
-        if self.reference is None and self.side != "both":
-            raise InvalidSwapFeatureError(f"{self.feature_id}: a one-sided participation needs a reference price")
+        if self.reference is None:
+            raise InvalidSwapFeatureError(f"{self.feature_id}: a participation states its reference_price (a number, "
+                                          f"or {FIXED_PRICE!r} for the swap's fixed price)")
 
     def apply(self, price: Decimal) -> tuple[Decimal, str | None]:
         """The participating price, and ``"participation"`` when the rate applied."""
-        if self.reference is None:
-            return self.rate * price, "participation"
         move = price - self.reference
         if self.side == "below" and move >= 0 or self.side == "above" and move <= 0:
             return price, None
         return self.reference + self.rate * move, "participation"
 
 
-def participation_of(feature, *, default_reference=None) -> Participation:
-    """The participation a ``participation`` feature states; ``default_reference`` fills a missing reference."""
+def participation_of(feature, *, fixed_price=None) -> Participation:
+    """The participation a ``participation`` feature states; ``fixed_price`` resolves ``"fixed_price"``."""
     if feature.kind is not FeatureKind.PARTICIPATION:
         raise InvalidSwapFeatureError(f"{feature.feature_id} is a {feature.kind.value} feature, not participation")
     terms = feature.terms
-    reference = terms.get("reference_price", default_reference)
+    reference = terms.get("reference_price")
+    if reference == FIXED_PRICE:
+        if fixed_price is None:
+            raise InvalidSwapFeatureError(f"{feature.feature_id}: reference_price {FIXED_PRICE!r} needs a swap with "
+                                          "exactly one fixed price")
+        reference = fixed_price
     return Participation(feature_id=str(feature.feature_id), rate=terms.get("participation_rate"),
                          reference=reference, side=str(terms.get("side", "both")))

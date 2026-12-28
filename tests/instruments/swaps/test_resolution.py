@@ -157,7 +157,7 @@ class TestInputsAndProviders:
         extendible = swap(instrument_id="RES-6", features=(feature,))
         waiting = resolve_swap(extendible, ctx(2, 10))
         assert RequirementKind.ELECTION in {r.kind for r in waiting.unresolved_requirements}
-        assert waiting.components["features"] is ComponentStatus.PARTIAL
+        assert waiting.components["elections"] is ComponentStatus.PARTIAL
         elected = resolve_swap(extendible, ctx(2, 10), SwapResolutionInputs(elections=[
             FeatureElection(feature_id="EXT-1", decided_by="fixed_payer", made_at=at(2, 9), decision="extend")]))
         assert RequirementKind.ELECTION not in {r.kind for r in elected.unresolved_requirements}
@@ -172,7 +172,7 @@ class TestInputsAndProviders:
 class TestSteps:
     def test_steps_can_be_replaced_and_order_is_checked(self) -> None:
         engine = SwapResolutionEngine()
-        assert engine.step_names == ("terms", "features", "schedules", "quantities", "pricing", "amounts",
+        assert engine.step_names == ("terms", "elections", "schedules", "quantities", "features", "pricing", "amounts",
                                      "netting", "outputs")
         seen = []
         custom = engine.with_step(ResolutionStep("netting", lambda state: seen.append("custom") or

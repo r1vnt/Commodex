@@ -23,7 +23,13 @@ from types import MappingProxyType
 
 from ...base.observations import MissingDataPolicy
 from ..base import SwapInstrument
-from ..features.application import FeatureApplication, apply_features
+from ..enums import FeatureKind
+from ..features.application import (
+    ElectionApplication,
+    PriceFeatures,
+    apply_elections,
+    automatic_features,
+)
 from ..features.elections import FeatureElection, review_elections
 from ..legs.base import LegInputs
 from ..pricing.common_pricing import pricing_inputs
@@ -36,16 +42,27 @@ from ..pricing.disruption import (
 from ..results.diagnostics import ComponentStatus, Severity
 from ..terms import SwapFeature
 
-__all__ = ["FeatureElection", "FeatureResult", "PricingResult", "resolve_features", "resolve_pricing"]
+__all__ = ["ElectionResult", "FeatureElection", "FeatureResult", "PricingResult", "election_inputs", "feature_inputs",
+           "resolve_elections", "resolve_features", "resolve_pricing"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ElectionResult:
+    """Elections sorted under the swap's rights, and what the accepted ones changed."""
+
+    elections: tuple[FeatureElection, ...]  # accepted
+    outstanding: tuple[SwapFeature, ...]  # rights that need an election and have none (or conflicting ones)
+    application: ElectionApplication
+    original: SwapInstrument | None = None  # the terms before an extension or cancellation moved them
+    status: ComponentStatus = ComponentStatus.RESOLVED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FeatureResult:
-    elections: tuple[FeatureElection, ...]
-    outstanding: tuple[SwapFeature, ...]  # features that need an election and have none
+    """The automatic price features (bounds, participation) applied to each leg."""
+
+    application: PriceFeatures
     status: ComponentStatus = ComponentStatus.RESOLVED
-    application: FeatureApplication | None = None  # what the features and accepted elections changed
-    original: SwapInstrument | None = None  # the terms before an extension or cancellation moved them
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -55,54 +72,78 @@ class PricingResult:
     status: ComponentStatus = ComponentStatus.RESOLVED
 
 
-def resolve_features(state) -> FeatureResult | None:
-    """Elections sorted under the swap's features, and the features applied.
+def resolve_elections(state) -> ElectionResult | None:
+    """Elections sorted under the swap's rights, and the accepted ones applied.
 
     Invalid, late or conflicting elections are not applied. An accepted
     extension or cancellation moves the termination date, so this step runs
     before the schedules: the ``terms`` result is replaced by the effective
-    terms (the original is kept on the result). Price features and elected
-    volumes reach every leg through the pricing inputs. A feature that cannot
-    be applied is reported as unresolved and nothing is guessed.
+    terms (the original is kept on the result). Elected volumes reach every
+    leg through the quantity and pricing inputs. An election that cannot be
+    applied is reported as unresolved; nothing is guessed.
     """
     instrument = state.terms.instrument
-    if not instrument.features:
+    if not any(f.needs_election for f in instrument.features):
         return None
     review = review_elections(instrument.features, state.inputs.elections, known_at=state.known_at)
-    application = apply_features(instrument, review.accepted, calendar=state.context.calendar)
+    application = apply_elections(instrument, review.accepted, calendar=state.context.calendar)
     for feature_id, reason in application.refused:
-        state.diagnose("features", "feature_not_applied", f"{feature_id} cannot be applied: {reason}",
+        state.diagnose("elections", "election_not_applied", f"{feature_id} cannot be applied: {reason}",
                        Severity.UNRESOLVED)
     for done in application.applied:
-        state.diagnose("features", "feature_applied", f"{done.feature_id} ({done.kind.value}) {done.effect}")
+        state.diagnose("elections", "election_applied", f"{done.feature_id} ({done.kind.value}) {done.effect}")
     original = None
     if application.instrument is not instrument:
         original = instrument
         state.results["terms"] = replace(state.terms, instrument=application.instrument)
     for election, reason in review.refused:
-        state.diagnose("features", "election_refused", f"Election under {election.feature_id} {reason}",
+        state.diagnose("elections", "election_refused", f"Election under {election.feature_id} {reason}",
                        Severity.WARNING)
     for feature_id, found in review.conflicting:
-        state.diagnose("features", "conflicting_elections", f"{len(found)} elections under {feature_id} disagree; "
-                       "none is applied until the parties resolve it", Severity.UNRESOLVED)
+        state.diagnose("elections", "conflicting_elections", f"{len(found)} elections under {feature_id} "
+                       "disagree; none is applied until the parties resolve it", Severity.UNRESOLVED)
     for feature in review.lapsed:
-        state.diagnose("features", "right_lapsed", f"No election under {feature.feature_id} by its deadline; the "
+        state.diagnose("elections", "right_lapsed", f"No election under {feature.feature_id} by its deadline; the "
                        "default applies", Severity.INFO)
     pending = review.outstanding + tuple(f for f in instrument.features if str(f.feature_id) in
                                          {fid for fid, _ in review.conflicting})
-    partial = pending or application.refused
-    return FeatureResult(elections=review.accepted, outstanding=pending,
-                         status=ComponentStatus.PARTIAL if partial else ComponentStatus.RESOLVED,
-                         application=application, original=original)
+    return ElectionResult(elections=review.accepted, outstanding=pending, application=application,
+                          original=original,
+                          status=ComponentStatus.PARTIAL if pending or application.refused
+                          else ComponentStatus.RESOLVED)
+
+
+def resolve_features(state) -> FeatureResult | None:
+    """The automatic price features (bounds, participation) for each leg of the effective terms."""
+    instrument = state.terms.instrument
+    if not any(f.kind in (FeatureKind.BOUNDED, FeatureKind.PARTICIPATION) for f in instrument.features):
+        return None
+    application = automatic_features(instrument)
+    for feature_id, reason in application.refused:
+        state.diagnose("features", "feature_not_applied", f"{feature_id} cannot be applied: {reason}",
+                       Severity.UNRESOLVED)
+    for done in application.applied:
+        state.diagnose("features", "feature_applied", f"{done.feature_id} ({done.kind.value}) {done.effect}")
+    return FeatureResult(application=application,
+                         status=ComponentStatus.PARTIAL if application.refused else ComponentStatus.RESOLVED)
+
+
+def election_inputs(state, inputs: LegInputs) -> LegInputs:
+    """``inputs`` with the volumes accepted elections give later periods."""
+    result = state.results.get("elections")
+    if result is None or not result.application.quantity_overrides:
+        return inputs
+    return replace(inputs, quantity_overrides={**inputs.quantity_overrides,
+                                               **result.application.quantity_overrides})
 
 
 def feature_inputs(state, inputs: LegInputs) -> LegInputs:
-    """``inputs`` with the price features and elected volumes the features step found."""
-    application = state.features.application if getattr(state, "features", None) is not None else None
-    if application is None or not (application.price_features or application.quantity_overrides):
+    """``inputs`` with the elected volumes and the automatic price features."""
+    inputs = election_inputs(state, inputs)
+    result = state.results.get("features")
+    if result is None or not result.application.price_features:
         return inputs
-    return replace(inputs, price_features={**inputs.price_features, **application.price_features},
-                   quantity_overrides={**inputs.quantity_overrides, **application.quantity_overrides})
+    return replace(inputs, price_features={**inputs.price_features, **result.application.price_features})
 
 
 def _benchmark_days(state) -> dict[str, tuple[date, date]]:

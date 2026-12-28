@@ -4,17 +4,16 @@ Named steps run in dependency order, as in the futures engine, and any step
 can be replaced (:meth:`SwapResolutionEngine.with_step`):
 
 1. ``terms``: the version in force at the cutoff;
-2. ``features``: elections sorted and features applied. It runs before the
-   schedules, not after the quantities as in the specification, because an
-   accepted extension or cancellation moves the termination date and so
-   changes the periods; price features and elected volumes are applied
-   later, through the pricing inputs;
+2. ``elections``: elections sorted under the swap's rights and the accepted
+   ones applied. An extension or cancellation moves the termination date, so
+   this runs before the schedules; elected volumes reach the quantities;
 3. ``schedules``: periods, fixing windows and payment dates for each leg;
-4. ``quantities``: scheduled, rate-based or supplied volumes, and elected volumes;
-5. ``pricing``: fixings, fallbacks and common pricing;
-6. ``amounts``: one gross amount for each leg and period, with averages, conversion and rounding;
-7. ``netting``: groups by payment date, currency, parties and agreement;
-8. ``outputs``: contract state, lifecycle events, obligations, cash flows and exposures.
+4. ``quantities``: scheduled, rate-based, supplied or elected volumes;
+5. ``features``: the automatic price features (bounds, participation);
+6. ``pricing``: fixings, fallbacks and common pricing;
+7. ``amounts``: one gross amount for each leg and period, with averages, conversion and rounding;
+8. ``netting``: groups by payment date, currency, parties and agreement;
+9. ``outputs``: contract state, lifecycle events, obligations, cash flows and exposures.
 
 Records come from :class:`SwapResolutionInputs` first and otherwise from the
 context's providers, asked as of the knowledge cutoff. Each step records its
@@ -49,7 +48,12 @@ from ..results.diagnostics import ComponentStatus, Diagnostic, Severity
 from ..results.resolved_swap import ResolvedSwap
 from ..settlement.determination import PaymentRecord
 from ..settlement.termination import CloseoutAmount
-from .pricing import FeatureElection, resolve_features, resolve_pricing
+from .pricing import (
+    FeatureElection,
+    resolve_elections,
+    resolve_features,
+    resolve_pricing,
+)
 from .quantities import resolve_quantities
 from .schedules import resolve_schedules, resolve_terms
 from .settlement import Outputs, generate_outputs, resolve_amounts, resolve_netting
@@ -120,13 +124,17 @@ class SwapResolutionInputs:
     cessations: Sequence[BenchmarkCessation] = ()
     method_changes: Sequence[MethodChange] = ()
     dealer_quotes: Mapping[str, Mapping[date, Sequence[Decimal]]] = field(default_factory=dict)
+    # A physical exchange (``resolution.physical``): records that its deliveries and payments were met, and the
+    # party for each role. A swap takes its parties from its trade instead.
+    exchange_records: Sequence[Any] = ()
+    parties: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         for name in ("published", "elections", "payments", "corrections", "collateral_records", "cessations",
-                     "method_changes"):
+                     "method_changes", "exchange_records"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         for name in ("fallback_terms", "volumes", "expected_volumes", "pinned", "agent_determinations",
-                     "hourly_prices", "contract_prices", "dealer_quotes"):
+                     "hourly_prices", "contract_prices", "dealer_quotes", "parties"):
             object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
         if self.perspective is not None:
             object.__setattr__(self, "perspective", PartyRole(self.perspective))
@@ -173,13 +181,14 @@ class ResolutionStep:
 
 DEFAULT_STEPS = (
     ResolutionStep("terms", resolve_terms),
-    ResolutionStep("features", resolve_features, ("terms",)),
-    ResolutionStep("schedules", resolve_schedules, ("terms", "features")),
-    ResolutionStep("quantities", resolve_quantities, ("schedules", "features")),
+    ResolutionStep("elections", resolve_elections, ("terms",)),
+    ResolutionStep("schedules", resolve_schedules, ("terms", "elections")),
+    ResolutionStep("quantities", resolve_quantities, ("schedules", "elections")),
+    ResolutionStep("features", resolve_features, ("quantities",)),
     ResolutionStep("pricing", resolve_pricing, ("schedules", "quantities", "features")),
     ResolutionStep("amounts", resolve_amounts, ("pricing",)),
     ResolutionStep("netting", resolve_netting, ("amounts",)),
-    ResolutionStep("outputs", generate_outputs, ("amounts", "netting", "features")),
+    ResolutionStep("outputs", generate_outputs, ("amounts", "netting", "elections", "features")),
 )
 
 
@@ -247,7 +256,7 @@ def unmet_requirements(state: ResolutionState) -> tuple[SwapRequirement, ...]:
     """The swap's requirements not met by what is known at the cutoff, in requirement order."""
     instrument = state.terms.instrument
     periods = {(p.leg_id, p.period_id): p for p in state.amounts.periods}
-    elected = {str(e.feature_id) for e in (state.features.elections if state.features is not None else ())}
+    elected = {str(e.feature_id) for e in (state.elections.elections if state.elections is not None else ())}
     unmet = []
     for item in requirements_for(instrument, calendar=state.context.calendar).items:
         period = periods.get((str(item.leg_id), str(item.period_id))) if item.leg_id is not None else None
@@ -368,6 +377,18 @@ def _perspective_party(inputs: SwapResolutionInputs) -> str | None:
     return None if party is None else str(getattr(party, "party_id", party))
 
 
-def resolve_swap(item, context: SwapContext, inputs: SwapResolutionInputs | None = None) -> ResolvedSwap:
-    """Resolve with the default steps."""
+def resolve_swap(item, context: SwapContext, inputs: SwapResolutionInputs | None = None):
+    """Resolve with the default steps.
+
+    A :class:`..contracts.physical_exchange.PhysicalExchange` has no payment
+    legs, so it is resolved by its obligations
+    (:func:`.physical.resolve_physical_exchange`) and returns a
+    ``ResolvedPhysicalExchange``; anything else returns a ``ResolvedSwap``.
+    """
+    from ..contracts.physical_exchange import PhysicalExchange
+
+    if isinstance(item, PhysicalExchange):
+        from .physical import resolve_physical_exchange
+
+        return resolve_physical_exchange(item, context, inputs)
     return SwapResolutionEngine().resolve(item, context, inputs)
